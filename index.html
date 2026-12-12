@@ -449,65 +449,79 @@ async function saveCurrentBill() {
   btn.disabled = false;
 }
 
-// --- PEOPLE & CARDS CRUD ---
+// --- PEOPLE & CARDS CRUD (WITH ERROR ALERTS) ---
 async function quickAddPerson() {
   const name = prompt('Enter person name:');
   if (!name) return;
-  const p = await api({ action: 'addPerson', name, splitwiseId: '' });
-  state.people.push(p); involved.add(p.Display_Name);
-  renderReview();
+  try {
+    const p = await api({ action: 'addPerson', name, splitwiseId: '' });
+    state.people.push(p); involved.add(p.Display_Name);
+    renderReview();
+  } catch (e) { alert('Add person failed: ' + e.message); }
 }
 
 async function addPersonFromTab() {
   const name = document.getElementById('newPersonName').value.trim();
   const sw = document.getElementById('newPersonSw').value.trim();
   if (!name) return;
-  await api({ action: 'addPerson', name, splitwiseId: sw });
-  document.getElementById('newPersonName').value = '';
-  document.getElementById('newPersonSw').value = '';
-  loadInitData();
+  try {
+    await api({ action: 'addPerson', name, splitwiseId: sw });
+    document.getElementById('newPersonName').value = '';
+    document.getElementById('newPersonSw').value = '';
+    loadInitData();
+  } catch (e) { alert('Add person failed: ' + e.message); }
 }
 
 async function editPerson(id, oldName, oldSw) {
   const name = prompt('Edit name:', oldName);
   if (!name) return;
   const sw = prompt('Edit Splitwise User ID (optional):', oldSw || '');
-  await api({ action: 'updatePerson', personId: id, name, splitwiseId: sw || '' });
-  loadInitData();
+  try {
+    await api({ action: 'updatePerson', personId: id, name, splitwiseId: sw || '' });
+    loadInitData();
+  } catch (e) { alert('Edit person failed: ' + e.message); }
 }
 
 async function removePerson(id) {
-  const res = await api({ action: 'deletePerson', personId: id, force: false });
-  if (res.needsConfirm) {
-    if (!confirm('⚠️ ' + res.warning)) return;
-    await api({ action: 'deletePerson', personId: id, force: true });
-  }
-  loadInitData();
+  try {
+    const res = await api({ action: 'deletePerson', personId: id, force: false });
+    if (res.needsConfirm) {
+      if (!confirm('⚠️ ' + res.warning)) return;
+      await api({ action: 'deletePerson', personId: id, force: true });
+    }
+    loadInitData();
+  } catch (e) { alert('Delete person failed: ' + e.message); }
 }
 
 async function addCardFromTab() {
   const label = document.getElementById('newCardLabel').value.trim();
   const owner = document.getElementById('newCardOwner').value;
   if (!label || !owner) return alert('Enter card label and select an owner.');
-  await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner });
-  document.getElementById('newCardLabel').value = '';
-  loadInitData();
+  try {
+    await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner });
+    document.getElementById('newCardLabel').value = '';
+    loadInitData();
+  } catch (e) { alert('Save card failed: ' + e.message); }
 }
 
 async function editCardOwner(hash, label, oldOwner) {
   const owner = prompt(`Assign new owner for ${label} (must match a name in People):`, oldOwner);
   if (!owner) return;
-  await api({ action: 'saveCard', cardHash: hash, maskedLabel: label, owner });
-  loadInitData();
+  try {
+    await api({ action: 'saveCard', cardHash: hash, maskedLabel: label, owner });
+    loadInitData();
+  } catch (e) { alert('Edit card failed: ' + e.message); }
 }
 
 async function removeCard(hash) {
-  const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
-  if (res.needsConfirm) {
-    if (!confirm('⚠️ ' + res.warning)) return;
-    await api({ action: 'deleteCard', cardHash: hash, force: true });
-  }
-  loadInitData();
+  try {
+    const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
+    if (res.needsConfirm) {
+      if (!confirm('⚠️ ' + res.warning)) return;
+      await api({ action: 'deleteCard', cardHash: hash, force: true });
+    }
+    loadInitData();
+  } catch (e) { alert('Delete card failed: ' + e.message); }
 }
 
 // --- RENDERERS ---
