@@ -6,7 +6,7 @@
 <title>Receipt Splitter AI</title>
 <link rel="manifest" href="manifest.json">
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
   * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
   body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
   header { padding:14px 16px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; border-bottom:1px solid #334155; }
@@ -21,8 +21,9 @@
   button.ok { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
   button.err { background:var(--err); border-color:var(--err); font-weight:600; }
   button.sm { padding:5px 9px; font-size:12px; }
-  .pill { padding:6px 12px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:13px; cursor:pointer; }
+  .pill { padding:6px 12px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:13px; cursor:pointer; user-select:none; }
   .pill.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .pill.on2 { background:var(--pri2); color:#fff; border-color:var(--pri2); font-weight:700; }
   .badge { padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600; }
   .badge.ok { background:#14532d; color:#86efac; }
   .badge.warn { background:#78350f; color:#fde68a; }
@@ -109,10 +110,12 @@
         </div>
 
         <div class="row" style="margin-top:10px">
-          <button class="sm" onclick="splitAllEqually()">Split All Equally</button>
+          <button class="sm" onclick="splitAllEqually()">All 1:1</button>
+          <button class="sm" style="border-color:var(--pri2);color:#c4b5fd" onclick="splitAll2to1()">All 2:1</button>
           <span id="reconBadge" class="badge ok">Balanced</span>
         </div>
-        <p id="validationMsg" class="muted" style="color:var(--err);margin:8px 0 0"></p>
+        <p class="muted" style="margin:6px 0 0">Tip: Tap a person on an item to cycle Off → 1x → 2x.</p>
+        <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
       </div>
 
       <div id="itemsList" class="card"></div>
@@ -280,7 +283,7 @@ async function processCurrentFile() {
     currentBill = { ...res.extracted, ...res.meta, imageBase64: base64, duplicate: res.duplicate };
     involved = new Set(state.people.map(p => p.Display_Name));
     currentBill.items.forEach(it => {
-      it.splitBetween = (it.suggestedSplit && it.suggestedSplit.length) ? it.suggestedSplit : Array.from(involved);
+      it.splitBetween = (it.suggestedSplit && it.suggestedSplit.length) ? [...it.suggestedSplit] : Array.from(involved);
     });
     renderReview();
   } catch (e) {
@@ -370,6 +373,15 @@ function splitAllEqually() {
   renderItems(); recalc();
 }
 
+function splitAll2to1() {
+  const arr = Array.from(involved);
+  if (arr.length < 2) return alert('Select at least 2 people in this bill first.');
+  // First selected person gets 2x (e.g. Divya + Charan), others get 1x
+  const weighted = [arr[0], arr[0], ...arr.slice(1)];
+  currentBill.items.forEach(it => it.splitBetween = [...weighted]);
+  renderItems(); recalc();
+}
+
 function renderItems() {
   const invArr = Array.from(involved);
   document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => `
@@ -380,7 +392,12 @@ function renderItems() {
         <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label>
       </div>
       <div class="row" style="margin-top:6px">
-        ${invArr.map(p => `<span class="pill ${it.splitBetween.includes(p)?'on':''}" onclick="toggleItemPerson(${i},'${p}')">${p}</span>`).join('')}
+        ${invArr.map(p => {
+          const cnt = it.splitBetween.filter(x => x === p).length;
+          const cls = cnt >= 2 ? 'on2' : (cnt === 1 ? 'on' : '');
+          const lbl = cnt >= 2 ? `${p} (${cnt}x)` : (cnt === 1 ? `${p} (1x)` : p);
+          return `<span class="pill ${cls}" onclick="toggleItemPerson(${i},'${p}')">${lbl}</span>`;
+        }).join('')}
       </div>
     </div>
   `).join('');
@@ -388,10 +405,18 @@ function renderItems() {
 
 function updateItemPrice(idx, val) { currentBill.items[idx].price = parseFloat(val) || 0; recalc(); }
 function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
+
+// Cycles person portions on an item: Off (0) -> 1x -> 2x -> Off (0)
 function toggleItemPerson(idx, name) {
   const arr = currentBill.items[idx].splitBetween;
-  const pos = arr.indexOf(name);
-  pos >= 0 ? arr.splice(pos, 1) : arr.push(name);
+  const cnt = arr.filter(x => x === name).length;
+  if (cnt === 0) {
+    arr.push(name);
+  } else if (cnt === 1) {
+    arr.push(name);
+  } else {
+    currentBill.items[idx].splitBetween = arr.filter(x => x !== name);
+  }
   renderItems(); recalc();
 }
 
@@ -416,7 +441,7 @@ function recalc() {
     const rem = Math.round((it.totalLine - base * n) * 100);
     it.splitBetween.forEach((p, idx) => {
       const share = +(base + (idx === 0 ? rem / 100 : 0)).toFixed(2);
-      it.shares[p] = share;
+      it.shares[p] = +((it.shares[p] || 0) + share).toFixed(2);
       personTotals[p] = +((personTotals[p] || 0) + share).toFixed(2);
       sumShares = +(sumShares + share).toFixed(2);
     });
