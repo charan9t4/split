@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Receipt Splitter AI</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
+  header { padding:14px 16px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; border-bottom:1px solid #334155; }
+  main { padding:14px; max-width:640px; margin:0 auto; }
+  .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; border:1px solid #334155; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .between { justify-content:space-between; }
+  button, select, input[type=text], input[type=number], input[type=password] {
+    background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:10px 12px; font-size:14px;
+  }
+  button.pri { background:var(--pri); border-color:var(--pri); font-weight:600; }
+  button.ok { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
+  button.err { background:var(--err); border-color:var(--err); font-weight:600; }
+  button.sm { padding:6px 10px; font-size:12px; }
+  .pill { padding:6px 12px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:13px; cursor:pointer; }
+  .pill.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .badge { padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600; }
+  .badge.ok { background:#14532d; color:#86efac; }
+  .badge.warn { background:#78350f; color:#fde68a; }
+  .badge.err { background:#7f1d1d; color:#fca5a5; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid #334155; display:flex; }
+  nav button { flex:1; border:none; background:none; padding:12px 4px; color:var(--muted); border-radius:0; font-size:12px; }
+  nav button.active { color:var(--pri); font-weight:700; border-top:2px solid var(--pri); }
+  .hidden { display:none !important; }
+  .item-row { border-top:1px solid #334155; padding:10px 0; }
+  .muted { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <strong>Receipt Splitter AI</strong>
+  <button class="sm" onclick="openSettings()">⚙️ Setup</button>
+</header>
+
+<main>
+  <!-- SETTINGS MODAL -->
+  <div id="settingsCard" class="card hidden">
+    <h3>API Connection</h3>
+    <input id="apiUrl" type="text" placeholder="Apps Script Web App URL" style="width:100%;margin-bottom:8px">
+    <input id="apiPin" type="password" placeholder="Household PIN" style="width:100%;margin-bottom:10px">
+    <button class="pri" style="width:100%" onclick="saveSettings()">Save & Connect</button>
+  </div>
+
+  <!-- TAB 1: SCAN -->
+  <section id="tab-scan">
+    <div id="uploadBox" class="card">
+      <div class="row">
+        <label class="pill on" style="flex:1;text-align:center">📷 Camera Scan
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files)">
+        </label>
+        <label class="pill on" style="flex:1;text-align:center;background:#475569;border-color:#475569">🖼️ Batch Upload
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)">
+        </label>
+      </div>
+      <p id="scanStatus" class="muted" style="margin:10px 0 0">Select 1 photo with camera or 20–30 bills from gallery.</p>
+    </div>
+
+    <div id="reviewBox" class="hidden">
+      <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
+        <strong style="color:var(--warn)">⚠️ Possible Duplicate Detected</strong>
+        <p id="dupReason" class="muted"></p>
+        <div class="row">
+          <button class="err sm" onclick="nextInQueue()">Discard Duplicate</button>
+          <button class="sm" onclick="overrideDup()">Save Anyway (Override)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <strong id="billTitle">Store</strong>
+          <span id="queueProgress" class="badge warn">Bill 1 of 1</span>
+        </div>
+        <p id="billMeta" class="muted"></p>
+
+        <div class="row" style="margin-top:8px">
+          <label class="muted">Paid By:</label>
+          <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
+        </div>
+        <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
+          <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
+        </label>
+
+        <div style="margin-top:12px">
+          <div class="row between">
+            <span class="muted">People in this bill (tap anytime):</span>
+            <button class="sm" onclick="quickAddPerson()">+ Person</button>
+          </div>
+          <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="sm" onclick="splitAllEqually()">Split All Equally</button>
+          <span id="reconBadge" class="badge ok">Balanced</span>
+        </div>
+      </div>
+
+      <div id="itemsList" class="card"></div>
+
+      <div class="card">
+        <div id="totalsSummary" class="muted" style="margin-bottom:10px"></div>
+        <label class="row" style="margin-bottom:12px">
+          <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
+        </label>
+        <button id="saveBillBtn" class="ok" style="width:100%" onclick="saveCurrentBill()">Save & Next Bill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DASHBOARD -->
+  <section id="tab-dash" class="hidden">
+    <div class="card">
+      <h3>Net Balances</h3>
+      <div id="balancesList"></div>
+    </div>
+    <div class="card">
+      <h3>Recent Bills</h3>
+      <div id="billsHistory"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PEOPLE -->
+  <section id="tab-people" class="hidden">
+    <div class="card">
+      <h3>Add Person</h3>
+      <div class="row">
+        <input id="newPersonName" type="text" placeholder="Name" style="flex:1">
+        <input id="newPersonSw" type="text" placeholder="Splitwise ID (opt)" style="width:130px">
+        <button class="pri" onclick="addPersonFromTab()">Add</button>
+      </div>
+    </div>
+    <div id="peopleList" class="card"></div>
+  </section>
+
+  <!-- TAB 4: CARDS -->
+  <section id="tab-cards" class="hidden">
+    <div class="card">
+      <h3>Saved Cards</h3>
+      <div id="cardsList"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" onclick="showTab('scan', this)">📷 Scan</button>
+  <button onclick="showTab('dash', this)">📊 Dashboard</button>
+  <button onclick="showTab('people', this)">👥 People</button>
+  <button onclick="showTab('cards', this)">💳 Cards</button>
+</nav>
+
+<script>
+let state = { people: [], cards: [], bills: [], balances: [] };
+let queue = [], qIndex = 0, currentBill = null, involved = new Set(), dupOverridden = false;
+
+window.onload = () => {
+  const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
+  if (!url || !pin) return openSettings();
+  loadInitData();
+};
+
+function openSettings() {
+  document.getElementById('apiUrl').value = localStorage.getItem('apiUrl') || '';
+  document.getElementById('apiPin').value = localStorage.getItem('apiPin') || '';
+  document.getElementById('settingsCard').classList.remove('hidden');
+}
+
+function saveSettings() {
+  localStorage.setItem('apiUrl', document.getElementById('apiUrl').value.trim());
+  localStorage.setItem('apiPin', document.getElementById('apiPin').value.trim());
+  document.getElementById('settingsCard').classList.add('hidden');
+  loadInitData();
+}
+
+async function api(payload) {
+  const res = await fetch(localStorage.getItem('apiUrl'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, pin: localStorage.getItem('apiPin') })
+  });
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error);
+  return json.data;
+}
+
+async function loadInitData() {
+  try {
+    state = await api({ action: 'getInitData' });
+    renderDashboard(); renderPeople(); renderCards();
+  } catch (e) { alert('Connection error: ' + e.message); openSettings(); }
+}
+
+function showTab(id, btn) {
+  ['scan','dash','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function handleFiles(fileList) {
+  queue = Array.from(fileList); qIndex = 0;
+  if (queue.length) processCurrentFile();
+}
+
+async function processCurrentFile() {
+  if (qIndex >= queue.length) {
+    document.getElementById('reviewBox').classList.add('hidden');
+    document.getElementById('scanStatus').textContent = 'All bills processed!';
+    return loadInitData();
+  }
+  const file = queue[qIndex];
+  document.getElementById('scanStatus').textContent = `Scanning ${qIndex+1} of ${queue.length} with Gemini...`;
+  document.getElementById('reviewBox').classList.add('hidden');
+  dupOverridden = false;
+
+  const { base64, hash } = await compressAndHash(file);
+  try {
+    const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType: 'image/jpeg', fileHash: hash });
+    if (res.duplicate && res.duplicate.tier === 1) {
+      alert(`Skipped: ${res.duplicate.reason} (${res.duplicate.existing.Store} on ${res.duplicate.existing.Date})`);
+      return nextInQueue();
+    }
+    currentBill = { ...res.extracted, ...res.meta, imageBase64: base64, duplicate: res.duplicate };
+    involved = new Set(state.people.map(p => p.Display_Name));
+    currentBill.items.forEach(it => {
+      it.splitBetween = (it.suggestedSplit && it.suggestedSplit.length) ? it.suggestedSplit : Array.from(involved);
+    });
+    renderReview();
+  } catch (e) {
+    alert('Scan failed: ' + e.message);
+    nextInQueue();
+  }
+}
+
+function renderReview() {
+  document.getElementById('scanStatus').textContent = '';
+  document.getElementById('reviewBox').classList.remove('hidden');
+  document.getElementById('billTitle').textContent = currentBill.store;
+  document.getElementById('queueProgress').textContent = `Bill ${qIndex+1} of ${queue.length}`;
+  document.getElementById('billMeta').textContent = `${currentBill.date} ${currentBill.time || ''} • ${currentBill.maskedLabel} • Printed Total: $${Number(currentBill.grand_total).toFixed(2)}`;
+
+  const dupEl = document.getElementById('dupBanner');
+  if (currentBill.duplicate) {
+    dupEl.classList.remove('hidden');
+    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Previously saved: ${currentBill.duplicate.existing.Store} $${currentBill.duplicate.existing.Grand_Total})`;
+  } else dupEl.classList.add('hidden');
+
+  const sel = document.getElementById('paidBySelect');
+  sel.innerHTML = '<option value="">-- Select Payer --</option>' + state.people.map(p =>
+    `<option value="${p.Display_Name}" ${p.Display_Name === currentBill.autoPaidBy ? 'selected' : ''}>${p.Display_Name}</option>`
+  ).join('');
+
+  const saveCardWrap = document.getElementById('saveCardWrap');
+  if (currentBill.cardHash && !currentBill.autoPaidBy) {
+    saveCardWrap.classList.remove('hidden');
+    document.getElementById('saveCardText').textContent = `Save ${currentBill.maskedLabel} to this person`;
+  } else saveCardWrap.classList.add('hidden');
+
+  renderPeopleChips();
+  renderItems();
+  recalc();
+}
+
+function renderPeopleChips() {
+  document.getElementById('billPeopleChips').innerHTML = state.people.map(p => {
+    const on = involved.has(p.Display_Name);
+    return `<span class="pill ${on?'on':''}" onclick="toggleInvolved('${p.Display_Name}')">${on?'✓ ':''}${p.Display_Name}</span>`;
+  }).join('');
+}
+
+function toggleInvolved(name) {
+  involved.has(name) ? involved.delete(name) : involved.add(name);
+  renderPeopleChips(); renderItems(); recalc();
+}
+
+function splitAllEqually() {
+  const arr = Array.from(involved);
+  currentBill.items.forEach(it => it.splitBetween = [...arr]);
+  renderItems(); recalc();
+}
+
+function renderItems() {
+  const invArr = Array.from(involved);
+  document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => `
+    <div class="item-row">
+      <div class="row between">
+        <strong>${it.name}</strong>
+        <span>$${Number(it.price).toFixed(2)} <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label></span>
+      </div>
+      <div class="row" style="margin-top:6px">
+        ${invArr.map(p => `<span class="pill ${it.splitBetween.includes(p)?'on':''}" onclick="toggleItemPerson(${i},'${p}')">${p}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
+function toggleItemPerson(idx, name) {
+  const arr = currentBill.items[idx].splitBetween;
+  const pos = arr.indexOf(name);
+  pos >= 0 ? arr.splice(pos, 1) : arr.push(name);
+  renderItems(); recalc();
+}
+
+function recalc() {
+  const taxableSum = currentBill.items.filter(i => i.is_taxable).reduce((s, i) => s + Number(i.price), 0);
+  const effRate = taxableSum > 0 ? Number(currentBill.tax || 0) / taxableSum : 0;
+  const extras = Number(currentBill.tip || 0) + Number(currentBill.fees || 0);
+  const sub = Number(currentBill.subtotal || 0) || currentBill.items.reduce((s, i) => s + Number(i.price), 0);
+  const personTotals = {};
+  let calcGrand = 0;
+
+  currentBill.items.forEach(it => {
+    it.itemTax = it.is_taxable ? +(Number(it.price) * effRate).toFixed(4) : 0;
+    it.extraShare = sub > 0 ? +((Number(it.price) / sub) * extras).toFixed(4) : 0;
+    it.totalLine = +(Number(it.price) + it.itemTax + it.extraShare).toFixed(2);
+    calcGrand += it.totalLine;
+
+    it.shares = {};
+    const n = it.splitBetween.length || 1;
+    const base = Math.floor((it.totalLine / n) * 100) / 100;
+    let rem = Math.round((it.totalLine - base * n) * 100);
+    it.splitBetween.forEach((p, idx) => {
+      const share = +(base + (idx === 0 ? rem / 100 : 0)).toFixed(2);
+      it.shares[p] = share;
+      personTotals[p] = +((personTotals[p] || 0) + share).toFixed(2);
+    });
+  });
+
+  currentBill.personTotals = personTotals;
+  const diff = +(calcGrand - Number(currentBill.grand_total)).toFixed(2);
+  const badge = document.getElementById('reconBadge');
+  badge.className = 'badge ' + (Math.abs(diff) <= 0.05 ? 'ok' : 'err');
+  badge.textContent = Math.abs(diff) <= 0.05 ? 'Balanced ($0.00 diff)' : `Diff: $${diff.toFixed(2)}`;
+  document.getElementById('totalsSummary').innerHTML = Object.entries(personTotals).map(([k,v]) => `<strong>${k}:</strong> $${v.toFixed(2)}`).join(' • ');
+}
+
+function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
+function nextInQueue() { qIndex++; processCurrentFile(); }
+
+async function saveCurrentBill() {
+  const paidBy = document.getElementById('paidBySelect').value;
+  if (!paidBy) return alert('Please select who paid.');
+  const btn = document.getElementById('saveBillBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    currentBill.paidBy = paidBy;
+    currentBill.saveCardMapping = !document.getElementById('saveCardWrap').classList.contains('hidden') && document.getElementById('saveCardChk').checked;
+    currentBill.auditNote = dupOverridden ? 'Duplicate warning overridden by user' : '';
+    await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
+    nextInQueue();
+  } catch (e) { alert('Save failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'Save & Next Bill';
+}
+
+async function quickAddPerson() {
+  const name = prompt('Enter person name:');
+  if (!name) return;
+  const p = await api({ action: 'addPerson', name, splitwiseId: '' });
+  state.people.push(p); involved.add(p.Display_Name);
+  renderReview();
+}
+
+async function addPersonFromTab() {
+  const name = document.getElementById('newPersonName').value.trim();
+  const sw = document.getElementById('newPersonSw').value.trim();
+  if (!name) return;
+  await api({ action: 'addPerson', name, splitwiseId: sw });
+  document.getElementById('newPersonName').value = '';
+  document.getElementById('newPersonSw').value = '';
+  loadInitData();
+}
+
+function renderDashboard() {
+  document.getElementById('balancesList').innerHTML = state.balances.map(b =>
+    `<div class="row between" style="padding:6px 0;border-top:1px solid #334155">
+      <strong>${b.name}</strong>
+      <span style="color:${b.net>=0?'var(--ok)':'var(--err)'}">${b.net>=0?'+':''}$${b.net.toFixed(2)}</span>
+    </div>`
+  ).join('') || '<p class="muted">No bills saved yet.</p>';
+
+  document.getElementById('billsHistory').innerHTML = state.bills.map(b =>
+    `<div style="padding:8px 0;border-top:1px solid #334155">
+      <div class="row between"><strong>${b.Store} ($${Number(b.Grand_Total).toFixed(2)})</strong><span class="badge ok">${b.Splitwise_Status}</span></div>
+      <div class="muted">${b.Date} • Paid by ${b.Paid_By} • <a href="${b.Drive_URL}" target="_blank" style="color:var(--pri)">View Photo</a></div>
+    </div>`
+  ).join('') || '<p class="muted">No bills yet.</p>';
+}
+
+function renderPeople() {
+  document.getElementById('peopleList').innerHTML = state.people.map(p =>
+    `<div class="row between" style="padding:6px 0;border-top:1px solid #334155"><strong>${p.Display_Name}</strong><span class="muted">SW ID: ${p.Splitwise_User_ID || 'None'}</span></div>`
+  ).join('') || '<p class="muted">Add your household members above first.</p>';
+}
+
+function renderCards() {
+  document.getElementById('cardsList').innerHTML = state.cards.map(c =>
+    `<div class="row between" style="padding:8px 0;border-top:1px solid #334155">
+      <div><strong>${c.Masked_Label}</strong><div class="muted">Hash: ${c.Card_Hash}</div></div>
+      <span class="badge ok">${c.Owner_Name}</span>
+    </div>`
+  ).join('') || '<p class="muted">Cards appear here automatically as you scan bills.</p>';
+}
+
+function compressAndHash(file) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = async () => {
+      const max = 1800, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.85);
+      const base64 = dataUrl.split(',')[1];
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+      resolve({ base64, hash });
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+</script>
+</body>
+</html>
