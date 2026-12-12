@@ -57,10 +57,10 @@
     <div id="uploadBox" class="card">
       <div class="row">
         <label class="pill on" style="flex:1;text-align:center">📷 Camera Scan
-          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files)">
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files); this.value='';">
         </label>
         <label class="pill on" style="flex:1;text-align:center;background:#475569;border-color:#475569">🖼️ Batch Upload
-          <input type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)">
+          <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="handleFiles(this.files); this.value='';">
         </label>
       </div>
       <p id="scanStatus" class="muted" style="margin:10px 0 0">Select 1 photo with camera or batch upload from gallery.</p>
@@ -252,7 +252,16 @@ async function processCurrentFile() {
   dupOverridden = false;
 
   statusEl.textContent = `Compressing bill ${qIndex+1} of ${queue.length}...`;
-  const { base64, hash } = await compressAndHash(file);
+  let base64, hash, mimeType;
+  try {
+    const processed = await compressAndHash(file);
+    base64 = processed.base64;
+    hash = processed.hash;
+    mimeType = processed.mimeType || 'image/jpeg';
+  } catch (e) {
+    alert('Could not process file: ' + e.message);
+    return nextInQueue();
+  }
 
   let secs = 0;
   statusEl.textContent = `Scanning ${qIndex+1} of ${queue.length} with Gemini... (0s)`;
@@ -262,7 +271,7 @@ async function processCurrentFile() {
   }, 1000);
 
   try {
-    const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType: 'image/jpeg', fileHash: hash }, 45000);
+    const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType, fileHash: hash }, 45000);
     clearInterval(tick);
     if (res.duplicate && res.duplicate.tier === 1) {
       alert(`Skipped: ${res.duplicate.reason} (${res.duplicate.existing.Store} on ${res.duplicate.existing.Date})`);
@@ -596,19 +605,65 @@ function renderCards() {
 }
 
 function compressAndHash(file) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    const fallbackHash = str => {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8) + '_' + str.length;
+    };
+
+    const computeHash = async (base64) => {
+      try {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      return fallbackHash(base64);
+    };
+
+    const rawFallback = () => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result).split(',')[1];
+          const hash = await computeHash(base64);
+          resolve({ base64, hash, mimeType: file.type || 'image/jpeg' });
+        } catch (e) { reject(e); }
+      };
+      reader.onerror = () => reject(new Error('Could not read file.'));
+      reader.readAsDataURL(file);
+    };
+
+    if (file.type === 'application/pdf' || /heic|heif/i.test(file.type || file.name)) {
+      return rawFallback();
+    }
+
+    const objUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = async () => {
-      const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = img.width * scale; c.height = img.height * scale;
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const base64 = c.toDataURL('image/jpeg', 0.72).split(',')[1];
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
-      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-      resolve({ base64, hash });
+      try {
+        URL.revokeObjectURL(objUrl);
+        const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const base64 = c.toDataURL('image/jpeg', 0.72).split(',')[1];
+        const hash = await computeHash(base64);
+        resolve({ base64, hash, mimeType: 'image/jpeg' });
+      } catch (e) {
+        rawFallback();
+      }
     };
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      rawFallback();
+    };
+    img.src = objUrl;
   });
 }
 </script>
