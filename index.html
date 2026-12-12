@@ -15,12 +15,12 @@
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .between { justify-content:space-between; }
   button, select, input[type=text], input[type=number], input[type=password] {
-    background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:10px 12px; font-size:14px;
+    background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:14px;
   }
   button.pri { background:var(--pri); border-color:var(--pri); font-weight:600; }
   button.ok { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
   button.err { background:var(--err); border-color:var(--err); font-weight:600; }
-  button.sm { padding:6px 10px; font-size:12px; }
+  button.sm { padding:5px 9px; font-size:12px; }
   .pill { padding:6px 12px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:13px; cursor:pointer; }
   .pill.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
   .badge { padding:4px 8px; border-radius:6px; font-size:12px; font-weight:600; }
@@ -32,7 +32,9 @@
   nav button.active { color:var(--pri); font-weight:700; border-top:2px solid var(--pri); }
   .hidden { display:none !important; }
   .item-row { border-top:1px solid #334155; padding:10px 0; }
+  .item-row.unassigned { border-left:3px solid var(--err); padding-left:8px; }
   .muted { color:var(--muted); font-size:12px; }
+  .price-in { width:78px; text-align:right; padding:4px 6px; }
 </style>
 </head>
 <body>
@@ -43,7 +45,6 @@
 </header>
 
 <main>
-  <!-- SETTINGS MODAL -->
   <div id="settingsCard" class="card hidden">
     <h3>API Connection</h3>
     <input id="apiUrl" type="text" placeholder="Apps Script Web App URL" style="width:100%;margin-bottom:8px">
@@ -51,7 +52,7 @@
     <button class="pri" style="width:100%" onclick="saveSettings()">Save & Connect</button>
   </div>
 
-  <!-- TAB 1: SCAN -->
+  <!-- TAB 1: SCAN & REVIEW -->
   <section id="tab-scan">
     <div id="uploadBox" class="card">
       <div class="row">
@@ -62,7 +63,7 @@
           <input type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)">
         </label>
       </div>
-      <p id="scanStatus" class="muted" style="margin:10px 0 0">Select 1 photo with camera or 20–30 bills from gallery.</p>
+      <p id="scanStatus" class="muted" style="margin:10px 0 0">Select 1 photo with camera or batch upload from gallery.</p>
     </div>
 
     <div id="reviewBox" class="hidden">
@@ -71,7 +72,7 @@
         <p id="dupReason" class="muted"></p>
         <div class="row">
           <button class="err sm" onclick="nextInQueue()">Discard Duplicate</button>
-          <button class="sm" onclick="overrideDup()">Save Anyway (Override)</button>
+          <button class="sm" onclick="overrideDup()">Save Anyway</button>
         </div>
       </div>
 
@@ -83,6 +84,15 @@
         <p id="billMeta" class="muted"></p>
 
         <div class="row" style="margin-top:8px">
+          <label class="muted">Tax $:</label>
+          <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)">
+          <label class="muted">Tip $:</label>
+          <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)">
+          <label class="muted">Total $:</label>
+          <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)">
+        </div>
+
+        <div class="row" style="margin-top:10px">
           <label class="muted">Paid By:</label>
           <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
         </div>
@@ -92,7 +102,7 @@
 
         <div style="margin-top:12px">
           <div class="row between">
-            <span class="muted">People in this bill (tap anytime):</span>
+            <span class="muted">People in this bill:</span>
             <button class="sm" onclick="quickAddPerson()">+ Person</button>
           </div>
           <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
@@ -102,16 +112,20 @@
           <button class="sm" onclick="splitAllEqually()">Split All Equally</button>
           <span id="reconBadge" class="badge ok">Balanced</span>
         </div>
+        <p id="validationMsg" class="muted" style="color:var(--err);margin:8px 0 0"></p>
       </div>
 
       <div id="itemsList" class="card"></div>
 
       <div class="card">
         <div id="totalsSummary" class="muted" style="margin-bottom:10px"></div>
-        <label class="row" style="margin-bottom:12px">
+        <label id="swToggleWrap" class="row" style="margin-bottom:12px">
           <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
         </label>
-        <button id="saveBillBtn" class="ok" style="width:100%" onclick="saveCurrentBill()">Save & Next Bill</button>
+        <div class="row">
+          <button id="cancelEditBtn" class="sm hidden" onclick="cancelEditMode()">Cancel Edit</button>
+          <button id="saveBillBtn" class="ok" style="flex:1" onclick="saveCurrentBill()">Save & Next Bill</button>
+        </div>
       </div>
     </div>
   </section>
@@ -119,7 +133,7 @@
   <!-- TAB 2: DASHBOARD -->
   <section id="tab-dash" class="hidden">
     <div class="card">
-      <h3>Net Balances</h3>
+      <div class="row between"><h3>Net Balances</h3><button class="sm" onclick="loadInitData()">🔄 Refresh</button></div>
       <div id="balancesList"></div>
     </div>
     <div class="card">
@@ -131,10 +145,10 @@
   <!-- TAB 3: PEOPLE -->
   <section id="tab-people" class="hidden">
     <div class="card">
-      <h3>Add Person</h3>
+      <h3>Add Person (Saves to Cloud)</h3>
       <div class="row">
         <input id="newPersonName" type="text" placeholder="Name" style="flex:1">
-        <input id="newPersonSw" type="text" placeholder="Splitwise ID (opt)" style="width:130px">
+        <input id="newPersonSw" type="text" placeholder="Splitwise ID (opt)" style="width:125px">
         <button class="pri" onclick="addPersonFromTab()">Add</button>
       </div>
     </div>
@@ -144,22 +158,27 @@
   <!-- TAB 4: CARDS -->
   <section id="tab-cards" class="hidden">
     <div class="card">
-      <h3>Saved Cards</h3>
-      <div id="cardsList"></div>
+      <h3>Add Card Manually</h3>
+      <div class="row">
+        <input id="newCardLabel" type="text" placeholder="e.g. VISA **** 4821" style="flex:1">
+        <select id="newCardOwner"></select>
+        <button class="pri" onclick="addCardFromTab()">Save</button>
+      </div>
     </div>
+    <div id="cardsList" class="card"></div>
   </section>
 </main>
 
 <nav>
-  <button class="active" onclick="showTab('scan', this)">📷 Scan</button>
-  <button onclick="showTab('dash', this)">📊 Dashboard</button>
-  <button onclick="showTab('people', this)">👥 People</button>
-  <button onclick="showTab('cards', this)">💳 Cards</button>
+  <button id="nav-scan" class="active" onclick="showTab('scan', this)">📷 Scan</button>
+  <button id="nav-dash" onclick="showTab('dash', this)">📊 Dashboard</button>
+  <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
+  <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
 </nav>
 
 <script>
 let state = { people: [], cards: [], bills: [], balances: [] };
-let queue = [], qIndex = 0, currentBill = null, involved = new Set(), dupOverridden = false;
+let queue = [], qIndex = 0, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false;
 
 window.onload = () => {
   const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
@@ -201,10 +220,12 @@ async function loadInitData() {
 function showTab(id, btn) {
   ['scan','dash','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  (btn || document.getElementById('nav-'+id)).classList.add('active');
 }
 
+// --- SCAN & EDIT BILL ---
 async function handleFiles(fileList) {
+  isEditMode = false;
   queue = Array.from(fileList); qIndex = 0;
   if (queue.length) processCurrentFile();
 }
@@ -239,32 +260,65 @@ async function processCurrentFile() {
   }
 }
 
+async function editSavedBill(billId) {
+  try {
+    const data = await api({ action: 'getBillDetails', billId });
+    isEditMode = true;
+    currentBill = data;
+    const namesInBill = new Set(state.people.map(p => p.Display_Name));
+    data.items.forEach(it => it.splitBetween.forEach(n => namesInBill.add(n)));
+    involved = namesInBill;
+    showTab('scan');
+    renderReview();
+  } catch (e) { alert('Could not load bill: ' + e.message); }
+}
+
+function cancelEditMode() {
+  isEditMode = false; currentBill = null;
+  document.getElementById('reviewBox').classList.add('hidden');
+  showTab('dash');
+}
+
 function renderReview() {
   document.getElementById('scanStatus').textContent = '';
   document.getElementById('reviewBox').classList.remove('hidden');
   document.getElementById('billTitle').textContent = currentBill.store;
-  document.getElementById('queueProgress').textContent = `Bill ${qIndex+1} of ${queue.length}`;
-  document.getElementById('billMeta').textContent = `${currentBill.date} ${currentBill.time || ''} • ${currentBill.maskedLabel} • Printed Total: $${Number(currentBill.grand_total).toFixed(2)}`;
+  document.getElementById('queueProgress').textContent = isEditMode ? `Editing ${currentBill.billId}` : `Bill ${qIndex+1} of ${queue.length}`;
+  document.getElementById('billMeta').textContent = `${currentBill.date} ${currentBill.time || ''} • ${currentBill.maskedLabel || ''}`;
+
+  document.getElementById('editTax').value = Number(currentBill.tax || 0).toFixed(2);
+  document.getElementById('editTip').value = Number(currentBill.tip || 0).toFixed(2);
+  document.getElementById('editTotal').value = Number(currentBill.grand_total || 0).toFixed(2);
+
+  document.getElementById('cancelEditBtn').classList.toggle('hidden', !isEditMode);
+  document.getElementById('swToggleWrap').classList.toggle('hidden', isEditMode);
+  document.getElementById('saveBillBtn').textContent = isEditMode ? 'Update Saved Bill in Cloud' : 'Save & Next Bill';
 
   const dupEl = document.getElementById('dupBanner');
-  if (currentBill.duplicate) {
+  if (!isEditMode && currentBill.duplicate) {
     dupEl.classList.remove('hidden');
     document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Previously saved: ${currentBill.duplicate.existing.Store} $${currentBill.duplicate.existing.Grand_Total})`;
   } else dupEl.classList.add('hidden');
 
+  const selectedPayer = isEditMode ? currentBill.paidBy : currentBill.autoPaidBy;
   const sel = document.getElementById('paidBySelect');
   sel.innerHTML = '<option value="">-- Select Payer --</option>' + state.people.map(p =>
-    `<option value="${p.Display_Name}" ${p.Display_Name === currentBill.autoPaidBy ? 'selected' : ''}>${p.Display_Name}</option>`
+    `<option value="${p.Display_Name}" ${p.Display_Name === selectedPayer ? 'selected' : ''}>${p.Display_Name}</option>`
   ).join('');
 
   const saveCardWrap = document.getElementById('saveCardWrap');
-  if (currentBill.cardHash && !currentBill.autoPaidBy) {
+  if (!isEditMode && currentBill.cardHash && !currentBill.autoPaidBy) {
     saveCardWrap.classList.remove('hidden');
     document.getElementById('saveCardText').textContent = `Save ${currentBill.maskedLabel} to this person`;
   } else saveCardWrap.classList.add('hidden');
 
   renderPeopleChips();
   renderItems();
+  recalc();
+}
+
+function updateHeaderNum(field, val) {
+  currentBill[field] = parseFloat(val) || 0;
   recalc();
 }
 
@@ -289,10 +343,11 @@ function splitAllEqually() {
 function renderItems() {
   const invArr = Array.from(involved);
   document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => `
-    <div class="item-row">
+    <div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
       <div class="row between">
-        <strong>${it.name}</strong>
-        <span>$${Number(it.price).toFixed(2)} <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label></span>
+        <strong style="flex:1">${it.name}</strong>
+        <input type="number" step="0.01" class="price-in" value="${Number(it.price).toFixed(2)}" onchange="updateItemPrice(${i}, this.value)">
+        <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label>
       </div>
       <div class="row" style="margin-top:6px">
         ${invArr.map(p => `<span class="pill ${it.splitBetween.includes(p)?'on':''}" onclick="toggleItemPerson(${i},'${p}')">${p}</span>`).join('')}
@@ -301,6 +356,7 @@ function renderItems() {
   `).join('');
 }
 
+function updateItemPrice(idx, val) { currentBill.items[idx].price = parseFloat(val) || 0; recalc(); }
 function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
 function toggleItemPerson(idx, name) {
   const arr = currentBill.items[idx].splitBetween;
@@ -313,53 +369,87 @@ function recalc() {
   const taxableSum = currentBill.items.filter(i => i.is_taxable).reduce((s, i) => s + Number(i.price), 0);
   const effRate = taxableSum > 0 ? Number(currentBill.tax || 0) / taxableSum : 0;
   const extras = Number(currentBill.tip || 0) + Number(currentBill.fees || 0);
-  const sub = Number(currentBill.subtotal || 0) || currentBill.items.reduce((s, i) => s + Number(i.price), 0);
+  const itemsSub = currentBill.items.reduce((s, i) => s + Number(i.price), 0);
+  currentBill.subtotal = +itemsSub.toFixed(2);
   const personTotals = {};
-  let calcGrand = 0;
+  let sumShares = 0, unassignedCount = 0;
 
   currentBill.items.forEach(it => {
     it.itemTax = it.is_taxable ? +(Number(it.price) * effRate).toFixed(4) : 0;
-    it.extraShare = sub > 0 ? +((Number(it.price) / sub) * extras).toFixed(4) : 0;
+    it.extraShare = itemsSub > 0 ? +((Number(it.price) / itemsSub) * extras).toFixed(4) : 0;
     it.totalLine = +(Number(it.price) + it.itemTax + it.extraShare).toFixed(2);
-    calcGrand += it.totalLine;
 
     it.shares = {};
-    const n = it.splitBetween.length || 1;
+    if (!it.splitBetween.length) { unassignedCount++; return; }
+    const n = it.splitBetween.length;
     const base = Math.floor((it.totalLine / n) * 100) / 100;
-    let rem = Math.round((it.totalLine - base * n) * 100);
+    const rem = Math.round((it.totalLine - base * n) * 100);
     it.splitBetween.forEach((p, idx) => {
       const share = +(base + (idx === 0 ? rem / 100 : 0)).toFixed(2);
       it.shares[p] = share;
       personTotals[p] = +((personTotals[p] || 0) + share).toFixed(2);
+      sumShares = +(sumShares + share).toFixed(2);
     });
   });
 
   currentBill.personTotals = personTotals;
-  const diff = +(calcGrand - Number(currentBill.grand_total)).toFixed(2);
+  currentBill._sumShares = sumShares;
+  currentBill._unassigned = unassignedCount;
+  const diff = +(sumShares - Number(currentBill.grand_total)).toFixed(2);
+  currentBill._diff = diff;
+
   const badge = document.getElementById('reconBadge');
-  badge.className = 'badge ' + (Math.abs(diff) <= 0.05 ? 'ok' : 'err');
-  badge.textContent = Math.abs(diff) <= 0.05 ? 'Balanced ($0.00 diff)' : `Diff: $${diff.toFixed(2)}`;
-  document.getElementById('totalsSummary').innerHTML = Object.entries(personTotals).map(([k,v]) => `<strong>${k}:</strong> $${v.toFixed(2)}`).join(' • ');
+  const vMsg = document.getElementById('validationMsg');
+  if (unassignedCount > 0) {
+    badge.className = 'badge err'; badge.textContent = `${unassignedCount} Unassigned Item(s)`;
+    vMsg.textContent = 'Every item must be assigned to at least 1 person before saving.';
+  } else if (Math.abs(diff) > 0.02) {
+    badge.className = 'badge err'; badge.textContent = `Mismatch: $${diff.toFixed(2)}`;
+    vMsg.textContent = `Split sum ($${sumShares.toFixed(2)}) does not match Bill Total ($${Number(currentBill.grand_total).toFixed(2)}). Edit item prices/tax/total above to balance.`;
+  } else {
+    badge.className = 'badge ok'; badge.textContent = 'Balanced ($0.00 diff)';
+    vMsg.textContent = '';
+  }
+
+  document.getElementById('totalsSummary').innerHTML =
+    Object.entries(personTotals).map(([k,v]) => `<strong>${k}:</strong> $${v.toFixed(2)}`).join(' • ') +
+    `<div class="muted" style="margin-top:4px">Split Sum: $${sumShares.toFixed(2)} / Bill Total: $${Number(currentBill.grand_total).toFixed(2)}</div>`;
 }
 
 function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
 function nextInQueue() { qIndex++; processCurrentFile(); }
 
 async function saveCurrentBill() {
+  recalc();
   const paidBy = document.getElementById('paidBySelect').value;
-  if (!paidBy) return alert('Please select who paid.');
+  if (!paidBy) return alert('Validation Error: Please select who paid for this bill.');
+  if (currentBill._unassigned > 0) return alert(`Validation Error: ${currentBill._unassigned} item(s) have no people selected.`);
+  if (Math.abs(currentBill._diff) > 0.02) {
+    const ok = confirm(`Validation Warning: Split sum ($${currentBill._sumShares.toFixed(2)}) differs from Bill Total ($${Number(currentBill.grand_total).toFixed(2)}) by $${currentBill._diff.toFixed(2)}.\n\nTap Cancel to fix the numbers, or OK to force-save anyway.`);
+    if (!ok) return;
+  }
+
   const btn = document.getElementById('saveBillBtn');
-  btn.disabled = true; btn.textContent = 'Saving...';
+  btn.disabled = true; btn.textContent = 'Saving to Cloud...';
   try {
     currentBill.paidBy = paidBy;
-    currentBill.saveCardMapping = !document.getElementById('saveCardWrap').classList.contains('hidden') && document.getElementById('saveCardChk').checked;
-    currentBill.auditNote = dupOverridden ? 'Duplicate warning overridden by user' : '';
-    await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
-    nextInQueue();
+    if (isEditMode) {
+      await api({ action: 'updateBill', bill: currentBill });
+      isEditMode = false;
+      document.getElementById('reviewBox').classList.add('hidden');
+      await loadInitData();
+      showTab('dash');
+    } else {
+      currentBill.saveCardMapping = !document.getElementById('saveCardWrap').classList.contains('hidden') && document.getElementById('saveCardChk').checked;
+      currentBill.auditNote = dupOverridden ? 'Duplicate warning overridden' : '';
+      await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
+      nextInQueue();
+    }
   } catch (e) { alert('Save failed: ' + e.message); }
-  btn.disabled = false; btn.textContent = 'Save & Next Bill';
+  btn.disabled = false;
 }
 
+// --- PEOPLE & CARDS CRUD ---
 async function quickAddPerson() {
   const name = prompt('Enter person name:');
   if (!name) return;
@@ -378,6 +468,49 @@ async function addPersonFromTab() {
   loadInitData();
 }
 
+async function editPerson(id, oldName, oldSw) {
+  const name = prompt('Edit name:', oldName);
+  if (!name) return;
+  const sw = prompt('Edit Splitwise User ID (optional):', oldSw || '');
+  await api({ action: 'updatePerson', personId: id, name, splitwiseId: sw || '' });
+  loadInitData();
+}
+
+async function removePerson(id) {
+  const res = await api({ action: 'deletePerson', personId: id, force: false });
+  if (res.needsConfirm) {
+    if (!confirm('⚠️ ' + res.warning)) return;
+    await api({ action: 'deletePerson', personId: id, force: true });
+  }
+  loadInitData();
+}
+
+async function addCardFromTab() {
+  const label = document.getElementById('newCardLabel').value.trim();
+  const owner = document.getElementById('newCardOwner').value;
+  if (!label || !owner) return alert('Enter card label and select an owner.');
+  await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner });
+  document.getElementById('newCardLabel').value = '';
+  loadInitData();
+}
+
+async function editCardOwner(hash, label, oldOwner) {
+  const owner = prompt(`Assign new owner for ${label} (must match a name in People):`, oldOwner);
+  if (!owner) return;
+  await api({ action: 'saveCard', cardHash: hash, maskedLabel: label, owner });
+  loadInitData();
+}
+
+async function removeCard(hash) {
+  const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
+  if (res.needsConfirm) {
+    if (!confirm('⚠️ ' + res.warning)) return;
+    await api({ action: 'deleteCard', cardHash: hash, force: true });
+  }
+  loadInitData();
+}
+
+// --- RENDERERS ---
 function renderDashboard() {
   document.getElementById('balancesList').innerHTML = state.balances.map(b =>
     `<div class="row between" style="padding:6px 0;border-top:1px solid #334155">
@@ -388,7 +521,13 @@ function renderDashboard() {
 
   document.getElementById('billsHistory').innerHTML = state.bills.map(b =>
     `<div style="padding:8px 0;border-top:1px solid #334155">
-      <div class="row between"><strong>${b.Store} ($${Number(b.Grand_Total).toFixed(2)})</strong><span class="badge ok">${b.Splitwise_Status}</span></div>
+      <div class="row between">
+        <strong>${b.Store} ($${Number(b.Grand_Total).toFixed(2)})</strong>
+        <div class="row">
+          <button class="sm" onclick="editSavedBill('${b.Bill_ID}')">✏️ Edit</button>
+          <span class="badge ok">${b.Splitwise_Status}</span>
+        </div>
+      </div>
       <div class="muted">${b.Date} • Paid by ${b.Paid_By} • <a href="${b.Drive_URL}" target="_blank" style="color:var(--pri)">View Photo</a></div>
     </div>`
   ).join('') || '<p class="muted">No bills yet.</p>';
@@ -396,17 +535,29 @@ function renderDashboard() {
 
 function renderPeople() {
   document.getElementById('peopleList').innerHTML = state.people.map(p =>
-    `<div class="row between" style="padding:6px 0;border-top:1px solid #334155"><strong>${p.Display_Name}</strong><span class="muted">SW ID: ${p.Splitwise_User_ID || 'None'}</span></div>`
+    `<div class="row between" style="padding:8px 0;border-top:1px solid #334155">
+      <div><strong>${p.Display_Name}</strong><div class="muted">SW ID: ${p.Splitwise_User_ID || 'None'}</div></div>
+      <div class="row">
+        <button class="sm" onclick="editPerson('${p.Person_ID}','${p.Display_Name}','${p.Splitwise_User_ID || ''}')">✏️</button>
+        <button class="err sm" onclick="removePerson('${p.Person_ID}')">🗑️</button>
+      </div>
+    </div>`
   ).join('') || '<p class="muted">Add your household members above first.</p>';
+
+  document.getElementById('newCardOwner').innerHTML = '<option value="">Owner...</option>' +
+    state.people.map(p => `<option value="${p.Display_Name}">${p.Display_Name}</option>`).join('');
 }
 
 function renderCards() {
   document.getElementById('cardsList').innerHTML = state.cards.map(c =>
     `<div class="row between" style="padding:8px 0;border-top:1px solid #334155">
-      <div><strong>${c.Masked_Label}</strong><div class="muted">Hash: ${c.Card_Hash}</div></div>
-      <span class="badge ok">${c.Owner_Name}</span>
+      <div><strong>${c.Masked_Label}</strong><div class="muted">Owner: ${c.Owner_Name} • Hash: ${c.Card_Hash}</div></div>
+      <div class="row">
+        <button class="sm" onclick="editCardOwner('${c.Card_Hash}','${c.Masked_Label}','${c.Owner_Name}')">✏️</button>
+        <button class="err sm" onclick="removeCard('${c.Card_Hash}')">🗑️</button>
+      </div>
     </div>`
-  ).join('') || '<p class="muted">Cards appear here automatically as you scan bills.</p>';
+  ).join('') || '<p class="muted">Cards appear here automatically as you scan bills or add them above.</p>';
 }
 
 function compressAndHash(file) {
@@ -417,8 +568,7 @@ function compressAndHash(file) {
       const c = document.createElement('canvas');
       c.width = img.width * scale; c.height = img.height * scale;
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/jpeg', 0.85);
-      const base64 = dataUrl.split(',')[1];
+      const base64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
       const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
       resolve({ base64, hash });
