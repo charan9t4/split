@@ -8,6 +8,7 @@
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155; }
   * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+  html, body { overscroll-behavior-y: contain; }
   body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
   header { padding:12px 14px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); }
   main { padding:12px; max-width:680px; margin:0 auto; }
@@ -36,17 +37,18 @@
   .badge.err { background:#7f1d1d; color:#fca5a5; }
   .badge.info { background:#1e3a8a; color:#93c5fd; }
   nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); display:flex; z-index:20; }
-  nav button { flex:1; border:none; background:none; padding:11px 2px; color:var(--muted); border-radius:0; font-size:11px; }
+  nav button { flex:1; border:none; background:none; padding:10px 2px; color:var(--muted); border-radius:0; font-size:10px; }
   nav button.active { color:var(--pri); font-weight:700; border-top:2px solid var(--pri); }
   .hidden { display:none !important; }
   .item-row { border-top:1px solid var(--line); padding:10px 0; }
   .item-row.unassigned { border-left:3px solid var(--err); padding-left:8px; }
   .muted { color:var(--muted); font-size:12px; }
-  .price-in { width:76px; text-align:right; padding:5px 6px; }
-  .name-in { flex:1; min-width:120px; padding:5px 8px; }
+  .price-in { width:74px; text-align:right; padding:5px 6px; }
+  .name-in { flex:1; min-width:110px; padding:5px 8px; }
   .share-line { font-size:12px; color:#cbd5e1; margin-top:6px; background:var(--card2); padding:5px 8px; border-radius:6px; }
-
-  /* Adaptive Breakdown Table */
+  .lookup-box { margin-top:6px; padding:8px; background:#0c1930; border:1px solid var(--pri); border-radius:8px; font-size:12px; }
+  .q-row { padding:10px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; }
+  .q-row:hover { background:#162032; }
   .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; }
   table.split-tbl { width:100%; border-collapse:collapse; font-size:12px; min-width:340px; }
   table.split-tbl th, table.split-tbl td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
@@ -56,25 +58,26 @@
   table.split-tbl tfoot td { background:#0b1220; font-weight:700; color:#fff; border-top:2px solid #475569; }
   table.split-tbl tfoot td:first-child { background:#0b1220; }
   .mult { color:#c4b5fd; font-size:10px; font-weight:700; }
-
-  /* 3-Section Summary Boxes Below Table */
   .sum-sec { padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:8px; margin-top:8px; font-size:13px; }
   .sum-sec.final { border-color:var(--ok); background:#071a12; }
   .sum-title { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); font-weight:700; margin-bottom:6px; }
   .sum-row { display:flex; justify-content:space-between; align-items:center; padding:3px 0; gap:8px; }
-
-  /* Charts */
-  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
   .kpi { background:var(--card2); padding:10px; border-radius:8px; text-align:center; border:1px solid var(--line); }
   .kpi strong { display:block; font-size:16px; margin-top:2px; }
-  .bar-row { margin-bottom:9px; }
+  .bar-row { margin-bottom:10px; }
   .bar-track { height:10px; background:#0f172a; border-radius:6px; overflow:hidden; margin-top:4px; }
   .bar-fill { height:100%; background:var(--pri); border-radius:6px; }
   .bar-fill.alt { background:var(--pri2); }
-
-  /* Modal */
-  .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.8); z-index:50; display:flex; align-items:flex-end; justify-content:center; padding:10px; }
-  .modal-box { background:var(--card); width:100%; max-width:640px; max-height:85vh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
+  .person-card { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .overlay-bg { position:fixed; inset:0; background:rgba(2,6,23,0.88); z-index:40; display:flex; justify-content:center; align-items:flex-end; }
+  .overlay-sheet { background:var(--bg); width:100%; max-width:680px; height:94vh; border-radius:16px 16px 0 0; border-top:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; }
+  .overlay-head { padding:12px 14px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .overlay-body { flex:1; overflow-y:auto; padding:12px; }
+  .overlay-foot { padding:10px 14px; background:var(--card); border-top:1px solid var(--line); }
+  .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.86); z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; }
+  .modal-box { background:var(--card); width:100%; max-width:640px; max-height:88vh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
+  .photo-img { width:100%; max-height:72vh; object-fit:contain; border-radius:8px; background:#000; }
 </style>
 </head>
 <body>
@@ -88,7 +91,6 @@
 </header>
 
 <main>
-  <!-- SETTINGS -->
   <div id="settingsCard" class="card hidden">
     <h3>API Connection & Your PIN</h3>
     <input id="apiUrl" type="text" placeholder="Apps Script Web App URL" style="width:100%;margin-bottom:8px">
@@ -96,9 +98,18 @@
     <button class="pri" style="width:100%" onclick="saveSettings()">Save & Connect</button>
   </div>
 
-  <!-- TAB 1: SCAN / ADD -->
+  <div id="recoveryCard" class="card hidden" style="border-color:var(--warn);background:#1c1917">
+    <strong style="color:var(--warn)">🔄 Unfinished Batch Found</strong>
+    <p id="recoveryText" class="muted" style="color:#fde68a;margin:6px 0 10px"></p>
+    <div class="row">
+      <button class="pri sm" style="flex:1" onclick="resumeSavedBatch()">Resume Remaining</button>
+      <button class="err sm" onclick="startFreshBatch()">Start Fresh</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: SCAN & BATCH QUEUE -->
   <section id="tab-scan">
-    <div id="uploadBox" class="card">
+    <div class="card">
       <div class="row">
         <label class="pill on" style="flex:1;text-align:center">📷 Camera
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files); this.value='';">
@@ -113,97 +124,25 @@
         <textarea id="aiTextInput" placeholder="e.g. Urban Pita 2026-12-13, chicken shawarma 18, falafel 12, tax 2.61, tip 5, total 37.61"></textarea>
         <button class="pri sm" style="margin-top:6px;width:100%" onclick="submitTextToAI()">Parse with Gemini AI</button>
       </div>
-      <p id="scanStatus" class="muted" style="margin:10px 0 0">Upload photos, parse expense text with AI, or enter manually.</p>
+      <p id="scanStatus" class="muted" style="margin:10px 0 0">Upload photos (scan-on-demand), parse text with AI, or enter manually.</p>
     </div>
 
-    <div id="reviewBox" class="hidden">
-      <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
-        <strong style="color:var(--warn)">⚠️ Possible Duplicate Detected</strong>
-        <p id="dupReason" class="muted"></p>
+    <div id="batchQueueCard" class="card hidden">
+      <div class="row between" style="margin-bottom:8px">
+        <div>
+          <h3 style="margin:0">Batch Queue</h3>
+          <div id="batchSummaryLine" class="muted"></div>
+        </div>
         <div class="row">
-          <button class="err sm" onclick="nextInQueue()">Discard</button>
-          <button class="sm" onclick="overrideDup()">Save Anyway</button>
+          <button class="pri sm" onclick="openNextPendingInQueue()">▶ Next Pending</button>
+          <button class="sm" onclick="startFreshBatch()">Clear</button>
         </div>
       </div>
-
-      <div class="card">
-        <div class="row between" style="margin-bottom:8px">
-          <input id="editStore" type="text" placeholder="Store / Place" style="flex:1;font-weight:700" onchange="currentBill.store=this.value">
-          <span id="queueProgress" class="badge warn">Bill 1 of 1</span>
-        </div>
-        <div class="row" style="margin-bottom:8px">
-          <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value">
-          <span id="billMeta" class="muted"></span>
-        </div>
-
-        <div class="row" style="margin-top:6px">
-          <label class="muted">Tax:</label>
-          <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)">
-          <label class="muted">Tip:</label>
-          <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)">
-          <label class="muted">Fees:</label>
-          <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)">
-          <label class="muted">Total:</label>
-          <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)">
-        </div>
-
-        <div class="row" style="margin-top:10px">
-          <label class="muted">Paid By:</label>
-          <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
-        </div>
-        <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
-          <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
-        </label>
-
-        <div style="margin-top:10px">
-          <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
-        </div>
-
-        <div style="margin-top:12px">
-          <div class="row between">
-            <span class="muted">People in this bill:</span>
-            <div class="row">
-              <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
-              <button class="sm" onclick="quickAddPerson()">+ Person</button>
-            </div>
-          </div>
-          <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
-        </div>
-
-        <div class="row" style="margin-top:10px">
-          <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
-          <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
-          <span id="splitModeBadge" class="badge info">Split: 1:1</span>
-          <button class="sm" onclick="addManualItemRow()">+ Item</button>
-          <span id="reconBadge" class="badge ok">Balanced</span>
-        </div>
-        <p class="muted" style="margin:6px 0 0">Tap a person on an item to cycle Off → 1x → 2x. New bills default to 1:1.</p>
-        <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
-      </div>
-
-      <div id="itemsList" class="card"></div>
-
-      <!-- LIVE ADAPTIVE FINAL BREAKDOWN TABLE + 3-SECTION SUMMARY BELOW -->
-      <div class="card">
-        <h3>Final Bill Breakdown</h3>
-        <div id="liveBreakdownTable" class="tbl-wrap"></div>
-        <div id="liveOverallSummary"></div>
-      </div>
-
-      <div class="card">
-        <div id="totalsSummary" class="muted" style="margin-bottom:10px"></div>
-        <label id="swToggleWrap" class="row" style="margin-bottom:12px">
-          <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
-        </label>
-        <div class="row">
-          <button id="cancelEditBtn" class="sm hidden" onclick="cancelEditMode()">Cancel</button>
-          <button id="saveBillBtn" class="ok" style="flex:1" onclick="saveCurrentBill()">Save & Next Bill</button>
-        </div>
-      </div>
+      <div id="batchQueueList"></div>
     </div>
   </section>
 
-  <!-- TAB 2: DASHBOARD & SEARCH -->
+  <!-- TAB 2: BILLS & SEARCH -->
   <section id="tab-dash" class="hidden">
     <div class="card">
       <div class="row between"><h3>Net Balances</h3><button class="sm" onclick="loadInitData()">🔄 Refresh</button></div>
@@ -223,7 +162,30 @@
     </div>
   </section>
 
-  <!-- TAB 3: CHARTS -->
+  <!-- TAB 3: ITEMS ANALYTICS -->
+  <section id="tab-items" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">Items Purchased</h3>
+        <span id="itemsCountBadge" class="badge info">0 items</span>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="itemSearch" type="text" placeholder="Search item or store..." style="flex:1" oninput="renderItemsAnalytics()">
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <select id="itemMonthFilter" style="flex:1" onchange="renderItemsAnalytics()"></select>
+        <select id="itemPersonFilter" style="flex:1" onchange="renderItemsAnalytics()"></select>
+        <select id="itemSortBy" style="flex:1" onchange="renderItemsAnalytics()">
+          <option value="total">Sort: Total $</option>
+          <option value="count">Sort: Qty Bought</option>
+          <option value="recent">Sort: Most Recent</option>
+        </select>
+      </div>
+      <div id="itemsAnalyticsWrap" class="tbl-wrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CHARTS -->
   <section id="tab-charts" class="hidden">
     <div class="card">
       <div class="row between" style="margin-bottom:10px">
@@ -231,6 +193,15 @@
         <select id="chartMonthFilter" onchange="renderCharts()"></select>
       </div>
       <div id="chartKpis" class="kpi-grid"></div>
+      <div id="sharedVsPersonalChart"></div>
+    </div>
+    <div class="card">
+      <h3>Person Spend & Balance</h3>
+      <div class="row muted" style="margin-bottom:8px;font-size:11px">
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri);border-radius:2px"></span> Paid at Checkout</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri2);border-radius:2px"></span> Actual Spend (Share)</span>
+      </div>
+      <div id="personChart"></div>
     </div>
     <div class="card">
       <h3>Monthly Spend</h3>
@@ -240,13 +211,9 @@
       <h3>Spend by Store</h3>
       <div id="storeChart"></div>
     </div>
-    <div class="card">
-      <h3>Paid vs. Owed by Person</h3>
-      <div id="personChart"></div>
-    </div>
   </section>
 
-  <!-- TAB 4: PEOPLE -->
+  <!-- TAB 5: PEOPLE -->
   <section id="tab-people" class="hidden">
     <div class="card">
       <h3>Add Person (Saves to Cloud)</h3>
@@ -266,7 +233,7 @@
     </div>
   </section>
 
-  <!-- TAB 5: CARDS -->
+  <!-- TAB 6: CARDS -->
   <section id="tab-cards" class="hidden">
     <div class="card">
       <h3>Add Card Manually</h3>
@@ -280,7 +247,112 @@
   </section>
 </main>
 
-<!-- MODAL FOR BILL BREAKDOWN / HISTORY -->
+<!-- UNIFIED FULL-SCREEN BILL OVERLAY -->
+<div id="billOverlay" class="overlay-bg hidden">
+  <div class="overlay-sheet">
+    <div class="overlay-head">
+      <div class="row" style="gap:6px">
+        <strong id="overlayTitle">Bill Review</strong>
+        <span id="overlayStatusBadge" class="badge info">Pending</span>
+      </div>
+      <div class="row" style="gap:6px">
+        <button id="viewReceiptBtn" class="sm pri hidden" onclick="openReceiptPhotoPopup()">🧾 View Bill</button>
+        <button class="sm" onclick="closeBillOverlay()">✕</button>
+      </div>
+    </div>
+
+    <div class="overlay-body">
+      <div id="overlayLoading" class="card hidden" style="text-align:center;padding:24px">
+        <strong id="overlayLoadingText">Scanning with Gemini AI...</strong>
+      </div>
+
+      <div id="overlayContent">
+        <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
+          <strong style="color:var(--warn)">⚠️ Already Exists / Possible Duplicate</strong>
+          <p id="dupReason" class="muted"></p>
+          <div class="row">
+            <button id="openExistingDupBtn" class="pri sm" onclick="openExistingFromDup()">Open Saved Bill</button>
+            <button class="sm" onclick="overrideDup()">Keep as New Anyway</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:8px">
+            <input id="editStore" type="text" placeholder="Store / Place" style="flex:1;font-weight:700" onchange="currentBill.store=this.value">
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value">
+            <span id="billMeta" class="muted"></span>
+          </div>
+
+          <div class="row" style="margin-top:6px">
+            <label class="muted">Tax: <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)"></label>
+            <label class="muted">Tip: <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)"></label>
+            <label class="muted">Fees: <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)"></label>
+            <label class="muted">Total: <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)"></label>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <label class="muted">Paid By:</label>
+            <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
+          </div>
+          <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
+            <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
+          </label>
+
+          <div style="margin-top:10px">
+            <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="row between">
+              <span class="muted">People in this bill:</span>
+              <div class="row">
+                <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
+                <button class="sm" onclick="quickAddPerson()">+ Person</button>
+              </div>
+            </div>
+            <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
+            <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
+            <span id="splitModeBadge" class="badge info">Split: 1:1</span>
+            <button class="sm" onclick="addManualItemRow()">+ Item</button>
+            <span id="reconBadge" class="badge ok">Balanced</span>
+          </div>
+          <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item name.</p>
+          <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
+        </div>
+
+        <div id="itemsList" class="card"></div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:8px">
+            <h3 style="margin:0">Final Bill Breakdown</h3>
+            <button class="sm" onclick="copyCurrentBillWhatsApp()">📋 Copy Summary</button>
+          </div>
+          <div id="liveBreakdownTable" class="tbl-wrap"></div>
+          <div id="liveOverallSummary"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-foot">
+      <div id="totalsSummary" class="muted" style="margin-bottom:6px"></div>
+      <label id="swToggleWrap" class="row muted" style="margin-bottom:8px">
+        <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
+      </label>
+      <div class="row">
+        <button id="skipBillBtn" class="sm hidden" onclick="skipCurrentBill()">⏭️ Skip Bill</button>
+        <button id="saveBillBtn" class="ok" style="flex:1" onclick="saveCurrentBill()">Save & Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC MODAL (HISTORY / RECEIPT PHOTO) -->
 <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
   <div class="modal-box">
     <div class="row between" style="margin-bottom:10px">
@@ -294,23 +366,75 @@
 <nav>
   <button id="nav-scan" class="active" onclick="showTab('scan', this)">📷 Scan</button>
   <button id="nav-dash" onclick="showTab('dash', this)">📊 Bills</button>
+  <button id="nav-items" onclick="showTab('items', this)">🛒 Items</button>
   <button id="nav-charts" onclick="showTab('charts', this)">📈 Charts</button>
   <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
   <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
 </nav>
 
 <script>
-let state = { currentUser: '', people: [], cards: [], bills: [], balances: [] };
-let queue = [], qIndex = 0, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false;
+let state = { currentUser: '', people: [], cards: [], bills: [], items: [], catalog: [], balances: [] };
+let batchQueue = [];
+let activeQueueId = null, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false, activePhotoSrc = '';
+let lookupCache = {};
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-window.onload = () => {
+// --- INDEXEDDB ---
+const IDB_NAME = 'ReceiptSplitterDB', IDB_STORE = 'batchFiles';
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbSet(k, v) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbGet(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readonly'); const r = tx.objectStore(IDB_STORE).get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbDel(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbClearAll() { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+
+function persistQueueMeta() { localStorage.setItem('batchQueueMeta', JSON.stringify(batchQueue)); renderBatchQueue(); }
+function hasPendingBatchItems() { return batchQueue.some(q => q.status === 'pending' || q.status === 'ready'); }
+
+window.addEventListener('beforeunload', (e) => {
+  if (hasPendingBatchItems()) { e.preventDefault(); e.returnValue = ''; }
+});
+
+window.onload = async () => {
   const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
   if (!url || !pin) return openSettings();
-  loadInitData();
+  await loadInitData();
+  checkSavedBatchRecovery();
 };
+
+function checkSavedBatchRecovery() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('batchQueueMeta') || '[]');
+    if (Array.isArray(saved) && saved.length) {
+      batchQueue = saved;
+      const done = batchQueue.filter(q => q.status === 'saved' || q.status === 'already_exists').length;
+      const rem = batchQueue.filter(q => q.status === 'pending' || q.status === 'ready' || q.status === 'skipped').length;
+      renderBatchQueue();
+      if (rem > 0) {
+        document.getElementById('recoveryText').textContent = `${done} of ${batchQueue.length} bills were already processed. Do you want to Resume Remaining (${rem}) or Start Fresh?`;
+        document.getElementById('recoveryCard').classList.remove('hidden');
+      }
+    }
+  } catch (_) {}
+}
+
+function resumeSavedBatch() { document.getElementById('recoveryCard').classList.add('hidden'); openNextPendingInQueue(); }
+async function startFreshBatch() {
+  if (hasPendingBatchItems() && !confirm('Clear current batch queue and start fresh?')) return;
+  batchQueue = []; activeQueueId = null;
+  localStorage.removeItem('batchQueueMeta');
+  try { await idbClearAll(); } catch (_) {}
+  document.getElementById('recoveryCard').classList.add('hidden');
+  renderBatchQueue();
+}
 
 function openSettings() {
   document.getElementById('apiUrl').value = localStorage.getItem('apiUrl') || '';
@@ -325,7 +449,6 @@ function saveSettings() {
   loadInitData();
 }
 
-// --- DEFAULT PEOPLE FOR NEW BILLS ---
 function getDefaultPeopleList() {
   const allNames = state.people.map(p => p.Display_Name);
   try {
@@ -337,30 +460,18 @@ function getDefaultPeopleList() {
   } catch (_) {}
   return allNames;
 }
-
-function saveDefaultPeopleList(namesArr) {
-  localStorage.setItem('defaultBillPeople', JSON.stringify(namesArr));
-  renderPeople();
-}
-
+function saveDefaultPeopleList(namesArr) { localStorage.setItem('defaultBillPeople', JSON.stringify(namesArr)); renderPeople(); }
 function saveCurrentAsDefaultPeople() {
   const arr = Array.from(involved);
   if (!arr.length) return alert('Select at least 1 person first.');
   saveDefaultPeopleList(arr);
   const btn = document.getElementById('saveDefBtn');
-  btn.textContent = '✓ Saved!';
-  setTimeout(() => { btn.textContent = '⭐ Save Default'; }, 1500);
+  btn.textContent = '✓ Saved!'; setTimeout(() => { btn.textContent = '⭐ Save Default'; }, 1500);
 }
-
 function togglePersonDefault(idx) {
-  const name = state.people[idx].Display_Name;
-  const cur = new Set(getDefaultPeopleList());
-  if (cur.has(name)) {
-    if (cur.size <= 1) return alert('At least 1 person must remain selected as default.');
-    cur.delete(name);
-  } else {
-    cur.add(name);
-  }
+  const name = state.people[idx].Display_Name, cur = new Set(getDefaultPeopleList());
+  if (cur.has(name)) { if (cur.size <= 1) return alert('Keep at least 1 default person.'); cur.delete(name); }
+  else cur.add(name);
   saveDefaultPeopleList(Array.from(cur));
 }
 
@@ -369,10 +480,8 @@ async function api(payload, timeoutMs = 45000) {
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(localStorage.getItem('apiUrl'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...payload, pin: localStorage.getItem('apiPin') }),
-      signal: ctrl.signal
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, pin: localStorage.getItem('apiPin') }), signal: ctrl.signal
     });
     const json = await res.json();
     if (!json.ok) throw new Error(json.error);
@@ -380,24 +489,23 @@ async function api(payload, timeoutMs = 45000) {
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('Request timed out. Check Apps Script Executions.');
     throw e;
-  } finally {
-    clearTimeout(timer);
-  }
+  } finally { clearTimeout(timer); }
 }
 
 async function loadInitData() {
   try {
     state = await api({ action: 'getInitData' });
     document.getElementById('userBadge').textContent = `Signed in as: ${state.currentUser || 'Admin'}`;
-    renderDashboard(); renderChartsInit(); renderPeople(); renderCards();
+    renderDashboard(); renderItemsAnalyticsInit(); renderChartsInit(); renderPeople(); renderCards();
   } catch (e) { alert('Connection error: ' + e.message); openSettings(); }
 }
 
 function showTab(id, btn) {
-  ['scan','dash','charts','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
+  ['scan','dash','items','charts','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   (btn || document.getElementById('nav-'+id)).classList.add('active');
   if (id === 'charts') renderCharts();
+  if (id === 'items') renderItemsAnalytics();
 }
 
 function openModal(title, html) {
@@ -407,30 +515,149 @@ function openModal(title, html) {
 }
 function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
 
-// --- INPUT MODES: PHOTO, AI TEXT, MANUAL ---
-function toggleTextAiBox() {
-  document.getElementById('textAiBox').classList.toggle('hidden');
+// --- BATCH UPLOAD & QUEUE ---
+async function handleFiles(fileList) {
+  const files = Array.from(fileList);
+  if (!files.length) return;
+  const statusEl = document.getElementById('scanStatus');
+  document.getElementById('recoveryCard').classList.add('hidden');
+
+  const existingHashes = new Map(state.bills.filter(b => b.File_Hash).map(b => [String(b.File_Hash), b]));
+  for (let i = 0; i < files.length; i++) {
+    statusEl.textContent = `Preparing ${i+1} of ${files.length}...`;
+    try {
+      const processed = await compressAndHash(files[i]);
+      const qid = 'Q' + Date.now() + '_' + i;
+      const dupBill = existingHashes.get(processed.hash);
+      if (dupBill) {
+        batchQueue.push({
+          id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType,
+          status: 'already_exists', existingBillId: dupBill.Bill_ID,
+          label: `${dupBill.Store} ($${Number(dupBill.Grand_Total).toFixed(2)})`, dupReason: 'Exact same photo already uploaded'
+        });
+      } else {
+        await idbSet(qid, processed.base64);
+        batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'pending', label: files[i].name });
+      }
+    } catch (e) { console.error(e); }
+  }
+  statusEl.textContent = `Added ${files.length} bill(s) to queue. Tap any bill or Next Pending to scan.`;
+  persistQueueMeta();
+  openNextPendingInQueue();
 }
+
+function renderBatchQueue() {
+  const card = document.getElementById('batchQueueCard');
+  if (!batchQueue.length) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  const counts = { saved:0, pending:0, ready:0, skipped:0, already_exists:0 };
+  batchQueue.forEach(q => counts[q.status] = (counts[q.status] || 0) + 1);
+  document.getElementById('batchSummaryLine').textContent =
+    `${counts.saved} Saved • ${counts.pending + counts.ready} Pending • ${counts.already_exists} Already Exists • ${counts.skipped} Skipped`;
+
+  const badgeMap = {
+    pending: '<span class="badge info">Pending</span>', ready: '<span class="badge warn">Ready</span>',
+    saved: '<span class="badge ok">Saved</span>', skipped: '<span class="badge warn">Skipped</span>',
+    already_exists: '<span class="badge err">Already Exists</span>'
+  };
+  document.getElementById('batchQueueList').innerHTML = batchQueue.map((q, idx) => `
+    <div class="q-row" onclick="openQueueItem('${esc(q.id)}')">
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div>
+        <div class="muted">${esc(q.fileName)}</div>
+      </div>
+      ${badgeMap[q.status] || ''}
+    </div>`).join('');
+}
+
+function openNextPendingInQueue() {
+  const next = batchQueue.find(q => q.status === 'pending' || q.status === 'ready');
+  if (next) openQueueItem(next.id);
+  else closeBillOverlay();
+}
+
+async function openQueueItem(qid) {
+  const q = batchQueue.find(x => x.id === qid);
+  if (!q) return;
+  activeQueueId = qid; lookupCache = {};
+  if ((q.status === 'already_exists' || q.status === 'saved') && q.existingBillId) {
+    return openSavedBillOverlay(q.existingBillId, q.status === 'already_exists' ? 'Already Exists' : 'Saved');
+  }
+
+  openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of ${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
+  const base64 = await idbGet(qid);
+  activePhotoSrc = base64 ? `data:${q.mimeType || 'image/jpeg'};base64,${base64}` : '';
+  document.getElementById('viewReceiptBtn').classList.toggle('hidden', !activePhotoSrc);
+
+  if (q.extracted) { isEditMode = false; loadExtractedIntoReview(q.extracted, base64 || ''); return; }
+  if (!base64) { closeBillOverlay(); return alert('Image data missing from browser storage. Please re-upload.'); }
+
+  document.getElementById('overlayLoading').classList.remove('hidden');
+  document.getElementById('overlayContent').classList.add('hidden');
+  let secs = 0;
+  document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (0s)`;
+  const tick = setInterval(() => { secs++; document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (${secs}s)`; }, 1000);
+
+  try {
+    const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType: q.mimeType || 'image/jpeg', fileHash: q.hash });
+    clearInterval(tick);
+    document.getElementById('overlayLoading').classList.add('hidden');
+    document.getElementById('overlayContent').classList.remove('hidden');
+
+    if (res.duplicate && res.duplicate.tier === 1) {
+      q.status = 'already_exists'; q.existingBillId = res.duplicate.existing.Bill_ID;
+      q.label = `${res.duplicate.existing.Store} ($${Number(res.duplicate.existing.Grand_Total).toFixed(2)})`;
+      persistQueueMeta();
+      return openSavedBillOverlay(q.existingBillId, 'Already Exists');
+    }
+
+    q.extracted = res;
+    q.label = `${res.extracted.store || q.fileName} ($${Number(res.extracted.grand_total || 0).toFixed(2)})`;
+    q.status = res.duplicate ? 'already_exists' : 'ready';
+    if (res.duplicate && res.duplicate.existing) q.existingBillId = res.duplicate.existing.Bill_ID;
+    persistQueueMeta();
+    isEditMode = false;
+    loadExtractedIntoReview(res, base64);
+  } catch (e) {
+    clearInterval(tick);
+    document.getElementById('overlayLoading').classList.add('hidden');
+    document.getElementById('overlayContent').classList.remove('hidden');
+    alert('Scan failed: ' + e.message);
+    closeBillOverlay();
+  }
+}
+
+function skipCurrentBill() {
+  if (!activeQueueId) return closeBillOverlay();
+  const q = batchQueue.find(x => x.id === activeQueueId);
+  if (q && q.status !== 'saved') { q.status = 'skipped'; persistQueueMeta(); }
+  const next = batchQueue.find(x => x.id !== activeQueueId && (x.status === 'pending' || x.status === 'ready'));
+  if (next) openQueueItem(next.id);
+  else closeBillOverlay();
+}
+
+function toggleTextAiBox() { document.getElementById('textAiBox').classList.toggle('hidden'); }
 
 async function submitTextToAI() {
   const txt = document.getElementById('aiTextInput').value.trim();
   if (!txt) return alert('Enter or paste expense text first.');
-  isEditMode = false; queue = [{}]; qIndex = 0; dupOverridden = false;
-  const statusEl = document.getElementById('scanStatus');
-  statusEl.textContent = 'Parsing text with Gemini AI...';
+  activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {};
+  openOverlayShell('AI Text Expense', 'Parsing', 'info', false);
+  document.getElementById('overlayLoading').classList.remove('hidden');
+  document.getElementById('overlayContent').classList.add('hidden');
+  document.getElementById('overlayLoadingText').textContent = 'Parsing text with Gemini AI...';
   try {
     const res = await api({ action: 'parseTextReceipt', text: txt });
     document.getElementById('aiTextInput').value = '';
     document.getElementById('textAiBox').classList.add('hidden');
+    document.getElementById('overlayLoading').classList.add('hidden');
+    document.getElementById('overlayContent').classList.remove('hidden');
     loadExtractedIntoReview(res, '');
-  } catch (e) {
-    statusEl.textContent = '';
-    alert('AI text parse failed: ' + e.message);
-  }
+  } catch (e) { closeBillOverlay(); alert('AI text parse failed: ' + e.message); }
 }
 
 function startManualBill() {
-  isEditMode = false; queue = [{}]; qIndex = 0; dupOverridden = false;
+  activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {}; dupOverridden = false;
   const defPeople = getDefaultPeopleList();
   involved = new Set(defPeople);
   currentBill = {
@@ -438,50 +665,59 @@ function startManualBill() {
     subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '',
     autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
     imageBase64: '', duplicate: null,
-    items: [{ name: '', price: 0, discount: 0, is_taxable: false, splitBetween: [...defPeople] }]
+    items: [{ name: '', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: [...defPeople] }]
   };
+  openOverlayShell('Manual Expense', 'New', 'info', false);
   renderReview();
 }
 
-async function handleFiles(fileList) {
-  isEditMode = false;
-  queue = Array.from(fileList); qIndex = 0;
-  if (queue.length) processCurrentFile();
+async function openSavedBillOverlay(billId, statusLabel) {
+  try {
+    lookupCache = {};
+    const data = await api({ action: 'getBillDetails', billId });
+    isEditMode = true; currentBill = data;
+    const namesInBill = new Set();
+    data.items.forEach(it => it.splitBetween.forEach(n => namesInBill.add(n)));
+    involved = namesInBill.size ? namesInBill : new Set(getDefaultPeopleList());
+    activePhotoSrc = data.driveUrl || '';
+    const badgeCls = statusLabel === 'Already Exists' ? 'err' : 'ok';
+    openOverlayShell(`${data.store} (${data.billId})`, statusLabel || 'Saved', badgeCls, Boolean(activeQueueId));
+    renderReview();
+  } catch (e) { alert('Could not load bill: ' + e.message); }
 }
 
-async function processCurrentFile() {
-  if (qIndex >= queue.length) {
-    document.getElementById('reviewBox').classList.add('hidden');
-    document.getElementById('scanStatus').textContent = 'All bills processed!';
-    return loadInitData();
+function openExistingFromDup() {
+  if (currentBill && currentBill.duplicate && currentBill.duplicate.existing) {
+    openSavedBillOverlay(currentBill.duplicate.existing.Bill_ID, 'Already Exists');
   }
-  const file = queue[qIndex];
-  const statusEl = document.getElementById('scanStatus');
-  document.getElementById('reviewBox').classList.add('hidden');
-  dupOverridden = false;
+}
 
-  statusEl.textContent = `Compressing bill ${qIndex+1} of ${queue.length}...`;
-  let processed;
-  try { processed = await compressAndHash(file); }
-  catch (e) { alert('Could not process file: ' + e.message); return nextInQueue(); }
+function openOverlayShell(title, badgeText, badgeCls, showSkip) {
+  document.getElementById('overlayTitle').textContent = title;
+  const b = document.getElementById('overlayStatusBadge');
+  b.textContent = badgeText; b.className = 'badge ' + (badgeCls || 'info');
+  document.getElementById('skipBillBtn').classList.toggle('hidden', !showSkip);
+  document.getElementById('overlayLoading').classList.add('hidden');
+  document.getElementById('overlayContent').classList.remove('hidden');
+  document.getElementById('billOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
 
-  let secs = 0;
-  statusEl.textContent = `Scanning ${qIndex+1} of ${queue.length} with Gemini... (0s)`;
-  const tick = setInterval(() => { secs++; statusEl.textContent = `Scanning ${qIndex+1} of ${queue.length} with Gemini... (${secs}s)`; }, 1000);
+function closeBillOverlay() {
+  document.getElementById('billOverlay').classList.add('hidden');
+  document.body.style.overflow = '';
+  isEditMode = false; activeQueueId = null;
+}
 
-  try {
-    const res = await api({ action: 'scanReceipt', imageBase64: processed.base64, mimeType: processed.mimeType || 'image/jpeg', fileHash: processed.hash });
-    clearInterval(tick);
-    if (res.duplicate && res.duplicate.tier === 1) {
-      alert(`Skipped: ${res.duplicate.reason} (${res.duplicate.existing.Store} on ${res.duplicate.existing.Date})`);
-      return nextInQueue();
-    }
-    loadExtractedIntoReview(res, processed.base64);
-  } catch (e) {
-    clearInterval(tick);
-    alert('Scan failed: ' + e.message);
-    nextInQueue();
+function openReceiptPhotoPopup() {
+  if (!activePhotoSrc) return alert('No receipt photo attached to this bill.');
+  let imgSrc = activePhotoSrc, driveLinkHtml = '';
+  if (activePhotoSrc.includes('drive.google.com')) {
+    const m = activePhotoSrc.match(/\/d\/([a-zA-Z0-9_-]+)/) || activePhotoSrc.match(/id=([a-zA-Z0-9_-]+)/);
+    if (m) imgSrc = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600`;
+    driveLinkHtml = `<div style="margin-top:8px;text-align:center"><a href="${esc(activePhotoSrc)}" target="_blank" style="color:var(--pri);font-size:13px">Open full-res in Google Drive ↗</a></div>`;
   }
+  openModal('Receipt Photo', `<img class="photo-img" src="${esc(imgSrc)}" alt="Receipt">${driveLinkHtml}`);
 }
 
 function loadExtractedIntoReview(res, base64) {
@@ -489,55 +725,33 @@ function loadExtractedIntoReview(res, base64) {
   const defPeople = getDefaultPeopleList();
   involved = new Set(defPeople);
   currentBill.items = (currentBill.items || []).map(it => ({
-    ...it,
-    discount: Number(it.discount || 0),
-    splitBetween: [...defPeople]
+    ...it, raw_name: it.raw_name || it.name || '', item_code: it.item_code || '',
+    discount: Number(it.discount || 0), splitBetween: [...defPeople]
   }));
   renderReview();
 }
 
-async function editSavedBill(billId) {
-  try {
-    const data = await api({ action: 'getBillDetails', billId });
-    isEditMode = true;
-    currentBill = data;
-    const namesInBill = new Set();
-    data.items.forEach(it => it.splitBetween.forEach(n => namesInBill.add(n)));
-    involved = namesInBill.size ? namesInBill : new Set(getDefaultPeopleList());
-    showTab('scan');
-    renderReview();
-  } catch (e) { alert('Could not load bill: ' + e.message); }
-}
-
-function cancelEditMode() {
-  isEditMode = false; currentBill = null;
-  document.getElementById('reviewBox').classList.add('hidden');
-  showTab('dash');
-}
-
 // --- REVIEW SCREEN & MATH ---
 function renderReview() {
-  document.getElementById('scanStatus').textContent = '';
-  document.getElementById('reviewBox').classList.remove('hidden');
   document.getElementById('editStore').value = currentBill.store || '';
   document.getElementById('editDate').value = currentBill.date || todayISO();
-  document.getElementById('queueProgress').textContent = isEditMode ? `Editing ${currentBill.billId}` : `Bill ${qIndex+1} of ${queue.length}`;
   document.getElementById('billMeta').textContent = currentBill.maskedLabel || '';
-
   document.getElementById('editTax').value = Number(currentBill.tax || 0).toFixed(2);
   document.getElementById('editTip').value = Number(currentBill.tip || 0).toFixed(2);
   document.getElementById('editFees').value = Number(currentBill.fees || 0).toFixed(2);
   document.getElementById('editTotal').value = Number(currentBill.grand_total || 0).toFixed(2);
   document.getElementById('editNotes').value = currentBill.notes || '';
+  document.getElementById('viewReceiptBtn').classList.toggle('hidden', !activePhotoSrc);
 
-  document.getElementById('cancelEditBtn').classList.toggle('hidden', !isEditMode && queue.length > 0 && currentBill.maskedLabel !== 'Manual Entry');
   document.getElementById('swToggleWrap').classList.toggle('hidden', isEditMode);
-  document.getElementById('saveBillBtn').textContent = isEditMode ? 'Update Saved Bill in Cloud' : 'Save & Next Bill';
+  document.getElementById('saveBillBtn').textContent = isEditMode ? 'Update Saved Bill' : (activeQueueId ? 'Save & Next Bill' : 'Save Bill');
 
   const dupEl = document.getElementById('dupBanner');
   if (!isEditMode && currentBill.duplicate) {
     dupEl.classList.remove('hidden');
-    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Previously saved: ${currentBill.duplicate.existing.Store} $${currentBill.duplicate.existing.Grand_Total})`;
+    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Saved: ${currentBill.duplicate.existing.Store} $${currentBill.duplicate.existing.Grand_Total})`;
+    document.getElementById('overlayStatusBadge').textContent = 'Already Exists';
+    document.getElementById('overlayStatusBadge').className = 'badge err';
   } else dupEl.classList.add('hidden');
 
   const selectedPayer = isEditMode ? currentBill.paidBy : currentBill.autoPaidBy;
@@ -551,8 +765,7 @@ function renderReview() {
     document.getElementById('saveCardText').textContent = `Save ${currentBill.maskedLabel} to this person`;
   } else saveCardWrap.classList.add('hidden');
 
-  renderPeopleChips();
-  recalc();
+  renderPeopleChips(); recalc();
 }
 
 function updateHeaderNum(field, val) { currentBill[field] = parseFloat(val) || 0; recalc(); }
@@ -568,14 +781,9 @@ function toggleInvolvedIdx(idx) {
   const name = state.people[idx].Display_Name;
   if (involved.has(name)) {
     involved.delete(name);
-    currentBill.items.forEach(it => {
-      it.splitBetween = it.splitBetween.filter(p => p !== name);
-    });
-  } else {
-    involved.add(name);
-  }
-  renderPeopleChips();
-  recalc();
+    currentBill.items.forEach(it => { it.splitBetween = it.splitBetween.filter(p => p !== name); });
+  } else involved.add(name);
+  renderPeopleChips(); recalc();
 }
 
 function splitAllEqually() {
@@ -594,85 +802,110 @@ function splitAll2to1() {
 }
 
 function updateSplitModeIndicator() {
-  const b11 = document.getElementById('btnSplit11');
-  const b21 = document.getElementById('btnSplit21');
-  const badge = document.getElementById('splitModeBadge');
-  const invArr = Array.from(involved);
-  const items = currentBill.items || [];
+  const b11 = document.getElementById('btnSplit11'), b21 = document.getElementById('btnSplit21'), badge = document.getElementById('splitModeBadge');
+  const invArr = Array.from(involved), items = currentBill.items || [];
+  const isAll11 = items.length > 0 && invArr.length > 0 && items.every(it => it.splitBetween.length === invArr.length && invArr.every(p => it.splitBetween.filter(x => x === p).length === 1));
+  const isAll21 = items.length > 0 && invArr.length >= 2 && items.every(it => it.splitBetween.length === invArr.length + 1 && invArr.every((p, idx) => it.splitBetween.filter(x => x === p).length === (idx === 0 ? 2 : 1)));
 
-  const isAll11 = items.length > 0 && invArr.length > 0 && items.every(it => {
-    if (it.splitBetween.length !== invArr.length) return false;
-    return invArr.every(p => it.splitBetween.filter(x => x === p).length === 1);
-  });
-
-  const isAll21 = items.length > 0 && invArr.length >= 2 && items.every(it => {
-    if (it.splitBetween.length !== invArr.length + 1) return false;
-    return invArr.every((p, idx) => it.splitBetween.filter(x => x === p).length === (idx === 0 ? 2 : 1));
-  });
-
-  b11.className = 'sm' + (isAll11 ? ' active-11' : '');
-  b11.textContent = isAll11 ? '✓ All 1:1' : 'All 1:1';
-
-  b21.className = 'sm' + (isAll21 ? ' active-21' : '');
-  b21.textContent = isAll21 ? '✓ All 2:1' : 'All 2:1';
-
-  if (isAll11) {
-    badge.className = 'badge info'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: 1:1';
-  } else if (isAll21) {
-    badge.className = 'badge info'; badge.style.background = '#4c1d95'; badge.style.color = '#ddd6fe'; badge.textContent = 'Split: 2:1';
-  } else {
-    badge.className = 'badge warn'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: Custom';
-  }
+  b11.className = 'sm' + (isAll11 ? ' active-11' : ''); b11.textContent = isAll11 ? '✓ All 1:1' : 'All 1:1';
+  b21.className = 'sm' + (isAll21 ? ' active-21' : ''); b21.textContent = isAll21 ? '✓ All 2:1' : 'All 2:1';
+  if (isAll11) { badge.className = 'badge info'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: 1:1'; }
+  else if (isAll21) { badge.className = 'badge info'; badge.style.background = '#4c1d95'; badge.style.color = '#ddd6fe'; badge.textContent = 'Split: 2:1'; }
+  else { badge.className = 'badge warn'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: Custom'; }
 }
 
 function addManualItemRow() {
-  currentBill.items.push({ name: 'New Item', price: 0, discount: 0, is_taxable: false, splitBetween: Array.from(involved) });
+  currentBill.items.push({ name: 'New Item', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: Array.from(involved) });
   recalc();
 }
-
-function removeItemRow(idx) {
-  currentBill.items.splice(idx, 1);
-  recalc();
-}
-
+function removeItemRow(idx) { currentBill.items.splice(idx, 1); delete lookupCache[idx]; recalc(); }
 function updateItemName(idx, val) { currentBill.items[idx].name = val; renderLiveBreakdownTable(); }
 function updateItemPrice(idx, val) { currentBill.items[idx].price = parseFloat(val) || 0; recalc(); }
 function updateItemDiscount(idx, val) {
   const it = currentBill.items[idx];
-  const oldDisc = Number(it.discount || 0);
-  const newDisc = Math.max(0, parseFloat(val) || 0);
+  const oldDisc = Number(it.discount || 0), newDisc = Math.max(0, parseFloat(val) || 0);
   it.price = +(Number(it.price || 0) - (newDisc - oldDisc)).toFixed(2);
-  it.discount = newDisc;
-  recalc();
+  it.discount = newDisc; recalc();
 }
 function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
-
 function toggleItemPerson(idx, pIdx) {
-  const invArr = Array.from(involved);
-  const name = invArr[pIdx];
-  const arr = currentBill.items[idx].splitBetween;
+  const name = Array.from(involved)[pIdx], arr = currentBill.items[idx].splitBetween;
   const cnt = arr.filter(x => x === name).length;
   if (cnt === 0 || cnt === 1) arr.push(name);
   else currentBill.items[idx].splitBetween = arr.filter(x => x !== name);
   recalc();
 }
 
+// --- ON-DEMAND ITEM LOOKUP (ONE VS ALL) ---
+async function lookupItemAt(idx) {
+  const it = currentBill.items[idx];
+  lookupCache[idx] = { loading: true }; renderItems();
+  try {
+    const res = await api({
+      action: 'lookupItemName',
+      store: document.getElementById('editStore').value || currentBill.store || '',
+      itemCode: it.item_code || '', rawName: it.raw_name || it.name || ''
+    });
+    lookupCache[idx] = { suggested: res.actualName, source: res.source };
+  } catch (e) { delete lookupCache[idx]; alert('Lookup failed: ' + e.message); }
+  renderItems();
+}
+
+function applyLookupJustThis(idx) {
+  const sug = lookupCache[idx] && lookupCache[idx].suggested;
+  if (sug) currentBill.items[idx].name = sug;
+  delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
+}
+
+async function applyLookupAllAndCatalog(idx) {
+  const it = currentBill.items[idx], sug = lookupCache[idx] && lookupCache[idx].suggested;
+  if (!sug) return;
+  const store = document.getElementById('editStore').value || currentBill.store || '';
+  const code = it.item_code || '', raw = it.raw_name || it.name || '';
+  it.name = sug;
+
+  batchQueue.forEach(q => {
+    if ((q.status === 'ready' || q.status === 'skipped') && q.extracted && q.extracted.extracted && q.extracted.extracted.items) {
+      q.extracted.extracted.items.forEach(qit => {
+        if ((code && qit.item_code === code) || (raw && (qit.raw_name || qit.name) === raw)) qit.name = sug;
+      });
+    }
+  });
+  persistQueueMeta();
+  delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
+  try { await api({ action: 'saveCatalogItem', store, itemCode: code, rawName: raw, actualName: sug }); }
+  catch (e) { console.error('Catalog save failed:', e); }
+}
+function dismissLookup(idx) { delete lookupCache[idx]; renderItems(); }
+
 function renderItems() {
   const invArr = Array.from(involved);
   document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => {
     const shareParts = Object.entries(it.shares || {}).map(([k, v]) => `<strong>${esc(k)}:</strong> $${Number(v).toFixed(2)}`);
-    const taxNote = (it.itemTax > 0 || it.extraShare > 0)
-      ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)`
-      : '';
-    const discBadge = Number(it.discount || 0) > 0
-      ? ` <span class="badge ok">Disc -$${Number(it.discount).toFixed(2)}</span>`
-      : '';
+    const taxNote = (it.itemTax > 0 || it.extraShare > 0) ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)` : '';
+    const discBadge = Number(it.discount || 0) > 0 ? ` <span class="badge ok">Disc -$${Number(it.discount).toFixed(2)}</span>` : '';
+    const lk = lookupCache[i];
+    let lookupHtml = '';
+    if (lk && lk.loading) lookupHtml = `<div class="lookup-box">Looking up item name...</div>`;
+    else if (lk && lk.suggested) {
+      lookupHtml = `
+        <div class="lookup-box">
+          <div>Suggested (${lk.source === 'catalog' ? 'Catalog' : 'AI'}): <strong>${esc(lk.suggested)}</strong></div>
+          <div class="row" style="margin-top:6px">
+            <button class="sm" onclick="applyLookupJustThis(${i})">Just This Bill</button>
+            <button class="sm pri" onclick="applyLookupAllAndCatalog(${i})">Apply to All Pending & Save</button>
+            <button class="sm" onclick="dismissLookup(${i})">✕</button>
+          </div>
+        </div>`;
+    }
     return `
       <div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
         <div class="row between">
           <input type="text" class="name-in" value="${esc(it.name)}" placeholder="Item name" onchange="updateItemName(${i}, this.value)">
+          <button class="sm" onclick="lookupItemAt(${i})" title="Look up full item name">🔍</button>
           <button class="sm" onclick="removeItemRow(${i})" title="Remove item">✕</button>
         </div>
+        ${lookupHtml}
         <div class="row" style="margin-top:6px">
           <label class="muted">Net $: <input type="number" step="0.01" class="price-in" value="${Number(it.price).toFixed(2)}" onchange="updateItemPrice(${i}, this.value)"></label>
           <label class="muted">Disc -$: <input type="number" step="0.01" class="price-in" style="width:66px;color:#86efac" value="${Number(it.discount || 0).toFixed(2)}" onchange="updateItemDiscount(${i}, this.value)"></label>
@@ -696,99 +929,54 @@ function renderItems() {
 
 function buildBreakdownTableHtml(bill) {
   const peopleSet = new Set();
-  (bill.items || []).forEach(it => {
-    (it.splitBetween || []).forEach(p => peopleSet.add(p));
-    Object.keys(it.shares || {}).forEach(p => peopleSet.add(p));
-  });
-  const cols = Array.from(peopleSet);
-  const colTotals = Object.fromEntries(cols.map(c => [c, 0]));
+  (bill.items || []).forEach(it => { (it.splitBetween || []).forEach(p => peopleSet.add(p)); Object.keys(it.shares || {}).forEach(p => peopleSet.add(p)); });
+  const cols = Array.from(peopleSet), colTotals = Object.fromEntries(cols.map(c => [c, 0]));
   let grand = 0;
-
   const rowsHtml = (bill.items || []).map(it => {
     grand += Number(it.totalLine || 0);
     const cells = cols.map(p => {
-      const amt = Number((it.shares || {})[p] || 0);
-      const cnt = (it.splitBetween || []).filter(x => x === p).length;
+      const amt = Number((it.shares || {})[p] || 0), cnt = (it.splitBetween || []).filter(x => x === p).length;
       colTotals[p] += amt;
       if (!amt && !cnt) return `<td class="muted">—</td>`;
       return `<td>$${amt.toFixed(2)} <span class="mult">${cnt ? cnt+'x' : ''}</span></td>`;
     }).join('');
     return `<tr><td title="${esc(it.name)}">${esc(it.name)}</td>${cells}<td><strong>$${Number(it.totalLine || 0).toFixed(2)}</strong></td></tr>`;
   }).join('');
-
-  return `
-    <table class="split-tbl">
-      <thead><tr><th>Item</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead>
-      <tbody>${rowsHtml}</tbody>
-      <tfoot><tr><td>Grand Total</td>${cols.map(c => `<td>$${colTotals[c].toFixed(2)}</td>`).join('')}<td>$${grand.toFixed(2)}</td></tr></tfoot>
-    </table>`;
+  return `<table class="split-tbl"><thead><tr><th>Item</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td>Grand Total</td>${cols.map(c => `<td>$${colTotals[c].toFixed(2)}</td>`).join('')}<td>$${grand.toFixed(2)}</td></tr></tfoot></table>`;
 }
 
 function buildOverallSummaryHtml(bill) {
   const peopleSet = new Set();
-  (bill.items || []).forEach(it => {
-    (it.splitBetween || []).forEach(p => peopleSet.add(p));
-    Object.keys(it.shares || {}).forEach(p => peopleSet.add(p));
-  });
+  (bill.items || []).forEach(it => { (it.splitBetween || []).forEach(p => peopleSet.add(p)); Object.keys(it.shares || {}).forEach(p => peopleSet.add(p)); });
   const cols = Array.from(peopleSet);
   let commonTotal = 0, grandTotal = 0;
-  const commonByPerson = Object.fromEntries(cols.map(c => [c, 0]));
-  const personalByPerson = Object.fromEntries(cols.map(c => [c, 0]));
-  const overallByPerson = Object.fromEntries(cols.map(c => [c, 0]));
-
+  const commonByPerson = Object.fromEntries(cols.map(c => [c, 0])), personalByPerson = Object.fromEntries(cols.map(c => [c, 0])), overallByPerson = Object.fromEntries(cols.map(c => [c, 0]));
   (bill.items || []).forEach(it => {
-    const uniquePeople = Array.from(new Set(it.splitBetween || []));
-    const lineTot = Number(it.totalLine || 0);
+    const uniq = Array.from(new Set(it.splitBetween || [])), lineTot = Number(it.totalLine || 0);
     grandTotal += lineTot;
-    Object.entries(it.shares || {}).forEach(([p, v]) => {
-      if (overallByPerson[p] !== undefined) overallByPerson[p] += Number(v);
-    });
-    if (uniquePeople.length > 1) {
+    Object.entries(it.shares || {}).forEach(([p, v]) => { if (overallByPerson[p] !== undefined) overallByPerson[p] += Number(v); });
+    if (uniq.length > 1) {
       commonTotal += lineTot;
-      Object.entries(it.shares || {}).forEach(([p, v]) => {
-        if (commonByPerson[p] !== undefined) commonByPerson[p] += Number(v);
-      });
-    } else if (uniquePeople.length === 1) {
-      const p = uniquePeople[0];
-      if (personalByPerson[p] !== undefined) personalByPerson[p] += lineTot;
-    }
+      Object.entries(it.shares || {}).forEach(([p, v]) => { if (commonByPerson[p] !== undefined) commonByPerson[p] += Number(v); });
+    } else if (uniq.length === 1 && personalByPerson[uniq[0]] !== undefined) personalByPerson[uniq[0]] += lineTot;
   });
-
   if (!cols.length) return '';
   return `
     <div class="sum-sec">
       <div class="sum-title">1. Common (Shared)</div>
       <div class="sum-row" style="border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px">
-        <strong>Common Overall</strong>
-        <strong style="color:#93c5fd">$${commonTotal.toFixed(2)}</strong>
+        <strong>Common Overall</strong><strong style="color:#93c5fd">$${commonTotal.toFixed(2)}</strong>
       </div>
-      ${cols.map(c => `
-        <div class="sum-row">
-          <span class="muted">${esc(c)} (Split Common)</span>
-          <span>$${commonByPerson[c].toFixed(2)}</span>
-        </div>`).join('')}
+      ${cols.map(c => `<div class="sum-row"><span class="muted">${esc(c)} (Split Common)</span><span>$${commonByPerson[c].toFixed(2)}</span></div>`).join('')}
     </div>
-
     <div class="sum-sec">
       <div class="sum-title">2. Personal Overall</div>
-      ${cols.map(c => `
-        <div class="sum-row">
-          <span>${esc(c)} Personal</span>
-          <strong>$${personalByPerson[c].toFixed(2)}</strong>
-        </div>`).join('')}
+      ${cols.map(c => `<div class="sum-row"><span>${esc(c)} Personal</span><strong>$${personalByPerson[c].toFixed(2)}</strong></div>`).join('')}
     </div>
-
     <div class="sum-sec final">
       <div class="sum-title" style="color:#86efac">3. Overall Final Total (Personal + Common)</div>
-      ${cols.map(c => `
-        <div class="sum-row">
-          <span><strong>${esc(c)}</strong> <span class="muted">($${personalByPerson[c].toFixed(2)} + $${commonByPerson[c].toFixed(2)})</span></span>
-          <strong style="color:var(--ok);font-size:14px">$${overallByPerson[c].toFixed(2)}</strong>
-        </div>`).join('')}
-      <div class="sum-row" style="border-top:1px solid #14532d;margin-top:6px;padding-top:6px">
-        <strong>Bill Grand Total</strong>
-        <strong>$${grandTotal.toFixed(2)}</strong>
-      </div>
+      ${cols.map(c => `<div class="sum-row"><span><strong>${esc(c)}</strong> <span class="muted">($${personalByPerson[c].toFixed(2)} + $${commonByPerson[c].toFixed(2)})</span></span><strong style="color:var(--ok);font-size:14px">$${overallByPerson[c].toFixed(2)}</strong></div>`).join('')}
+      <div class="sum-row" style="border-top:1px solid #14532d;margin-top:6px;padding-top:6px"><strong>Bill Grand Total</strong><strong>$${grandTotal.toFixed(2)}</strong></div>
     </div>`;
 }
 
@@ -803,25 +991,18 @@ function recalc() {
   const extras = Number(currentBill.tip || 0) + Number(currentBill.fees || 0);
   const itemsSub = currentBill.items.reduce((s, i) => s + Number(i.price), 0);
   currentBill.subtotal = +itemsSub.toFixed(2);
-
   if (currentBill.maskedLabel === 'Manual Entry' && !isEditMode && Number(currentBill.grand_total) === 0 && itemsSub > 0) {
     currentBill.grand_total = +(itemsSub + Number(currentBill.tax || 0) + extras).toFixed(2);
     document.getElementById('editTotal').value = currentBill.grand_total.toFixed(2);
   }
-
-  const personTotals = {};
-  let sumShares = 0, unassignedCount = 0;
-
+  const personTotals = {}; let sumShares = 0, unassignedCount = 0;
   currentBill.items.forEach(it => {
     it.itemTax = it.is_taxable ? +(Number(it.price) * effRate).toFixed(4) : 0;
     it.extraShare = itemsSub > 0 ? +((Number(it.price) / itemsSub) * extras).toFixed(4) : 0;
     it.totalLine = +(Number(it.price) + it.itemTax + it.extraShare).toFixed(2);
-
     it.shares = {};
     if (!it.splitBetween.length) { unassignedCount++; return; }
-    const n = it.splitBetween.length;
-    const base = Math.floor((it.totalLine / n) * 100) / 100;
-    const rem = Math.round((it.totalLine - base * n) * 100);
+    const n = it.splitBetween.length, base = Math.floor((it.totalLine / n) * 100) / 100, rem = Math.round((it.totalLine - base * n) * 100);
     it.splitBetween.forEach((p, idx) => {
       const share = +(base + (idx === 0 ? rem / 100 : 0)).toFixed(2);
       it.shares[p] = +((it.shares[p] || 0) + share).toFixed(2);
@@ -829,409 +1010,249 @@ function recalc() {
       sumShares = +(sumShares + share).toFixed(2);
     });
   });
+  currentBill.personTotals = personTotals; currentBill._sumShares = sumShares; currentBill._unassigned = unassignedCount;
+  const diff = +(sumShares - Number(currentBill.grand_total)).toFixed(2); currentBill._diff = diff;
+  updateSplitModeIndicator(); renderItems(); renderLiveBreakdownTable();
 
-  currentBill.personTotals = personTotals;
-  currentBill._sumShares = sumShares;
-  currentBill._unassigned = unassignedCount;
-  const diff = +(sumShares - Number(currentBill.grand_total)).toFixed(2);
-  currentBill._diff = diff;
-
-  updateSplitModeIndicator();
-  renderItems();
-  renderLiveBreakdownTable();
-
-  const badge = document.getElementById('reconBadge');
-  const vMsg = document.getElementById('validationMsg');
-  if (unassignedCount > 0) {
-    badge.className = 'badge err'; badge.textContent = `${unassignedCount} Unassigned`;
-    vMsg.textContent = 'Every item must be assigned to at least 1 person.';
-  } else if (Math.abs(diff) > 0.02) {
-    badge.className = 'badge err'; badge.textContent = `Mismatch: $${diff.toFixed(2)}`;
-    vMsg.textContent = `Split sum ($${sumShares.toFixed(2)}) ≠ Bill Total ($${Number(currentBill.grand_total).toFixed(2)}). Adjust prices/tax/total.`;
-  } else {
-    badge.className = 'badge ok'; badge.textContent = 'Balanced ($0.00 diff)';
-    vMsg.textContent = '';
-  }
+  const badge = document.getElementById('reconBadge'), vMsg = document.getElementById('validationMsg');
+  if (unassignedCount > 0) { badge.className = 'badge err'; badge.textContent = `${unassignedCount} Unassigned`; vMsg.textContent = 'Every item must be assigned to at least 1 person.'; }
+  else if (Math.abs(diff) > 0.02) { badge.className = 'badge err'; badge.textContent = `Mismatch: $${diff.toFixed(2)}`; vMsg.textContent = `Split sum ($${sumShares.toFixed(2)}) ≠ Bill Total ($${Number(currentBill.grand_total).toFixed(2)}).`; }
+  else { badge.className = 'badge ok'; badge.textContent = 'Balanced ($0.00 diff)'; vMsg.textContent = ''; }
 
   document.getElementById('totalsSummary').innerHTML =
     Object.entries(personTotals).map(([k,v]) => `<strong>${esc(k)}:</strong> $${v.toFixed(2)}`).join(' • ') +
-    `<div class="muted" style="margin-top:4px">Split Sum: $${sumShares.toFixed(2)} / Bill Total: $${Number(currentBill.grand_total).toFixed(2)}</div>`;
+    ` &nbsp;|&nbsp; Total: <strong>$${Number(currentBill.grand_total).toFixed(2)}</strong>`;
 }
 
 function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
-function nextInQueue() { qIndex++; processCurrentFile(); }
+function copyCurrentBillWhatsApp() {
+  const totals = {};
+  const lines = (currentBill.items || []).map(it => {
+    Object.entries(it.shares || {}).forEach(([k, v]) => totals[k] = (totals[k] || 0) + Number(v));
+    return `• ${it.name} ($${Number(it.totalLine).toFixed(2)}): ${Object.entries(it.shares || {}).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(', ')}`;
+  });
+  const txt = `${currentBill.store} (${currentBill.date}) — Total: $${Number(currentBill.grand_total).toFixed(2)} (Paid by ${document.getElementById('paidBySelect').value || currentBill.paidBy})\n` +
+    (currentBill.notes ? `Note: ${currentBill.notes}\n` : '') + lines.join('\n') + '\n\nTotals: ' + Object.entries(totals).map(([k, v]) => `${k}: $${v.toFixed(2)}`).join(' | ');
+  copyText(txt);
+}
+async function copyText(str) { try { await navigator.clipboard.writeText(str); alert('Copied!'); } catch (_) { prompt('Copy summary:', str); } }
 
 async function saveCurrentBill() {
   recalc();
   currentBill.store = document.getElementById('editStore').value.trim() || 'Expense';
   currentBill.date = document.getElementById('editDate').value || todayISO();
   currentBill.notes = document.getElementById('editNotes').value.trim();
-
   const paidBy = document.getElementById('paidBySelect').value;
-  if (!paidBy) return alert('Validation Error: Select who paid.');
-  if (!currentBill.items.length) return alert('Validation Error: Add at least 1 item.');
-  if (currentBill._unassigned > 0) return alert(`Validation Error: ${currentBill._unassigned} item(s) have no people selected.`);
-  if (Math.abs(currentBill._diff) > 0.02) {
-    if (!confirm(`Split sum ($${currentBill._sumShares.toFixed(2)}) differs from Bill Total ($${Number(currentBill.grand_total).toFixed(2)}) by $${currentBill._diff.toFixed(2)}. Save anyway?`)) return;
-  }
+  if (!paidBy) return alert('Select who paid.');
+  if (!currentBill.items.length) return alert('Add at least 1 item.');
+  if (currentBill._unassigned > 0) return alert(`${currentBill._unassigned} item(s) have no people selected.`);
+  if (Math.abs(currentBill._diff) > 0.02 && !confirm(`Split sum ($${currentBill._sumShares.toFixed(2)}) ≠ Bill Total ($${Number(currentBill.grand_total).toFixed(2)}). Save anyway?`)) return;
 
-  const btn = document.getElementById('saveBillBtn');
-  btn.disabled = true; btn.textContent = 'Saving...';
+  const btn = document.getElementById('saveBillBtn'); btn.disabled = true; btn.textContent = 'Saving...';
   try {
     currentBill.paidBy = paidBy;
     if (isEditMode) {
       await api({ action: 'updateBill', bill: currentBill });
-      isEditMode = false;
-      document.getElementById('reviewBox').classList.add('hidden');
       await loadInitData();
-      showTab('dash');
+      if (activeQueueId) openNextPendingInQueue(); else closeBillOverlay();
     } else {
       currentBill.saveCardMapping = !document.getElementById('saveCardWrap').classList.contains('hidden') && document.getElementById('saveCardChk').checked;
       currentBill.auditNote = dupOverridden ? 'Duplicate overridden' : '';
-      await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
-      if (queue.length > 1) nextInQueue();
-      else {
-        document.getElementById('reviewBox').classList.add('hidden');
-        document.getElementById('scanStatus').textContent = 'Bill saved to cloud!';
-        await loadInitData();
-      }
+      const savedRes = await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
+      if (activeQueueId) {
+        const q = batchQueue.find(x => x.id === activeQueueId);
+        if (q) { q.status = 'saved'; q.existingBillId = savedRes.billId; q.label = `${currentBill.store} ($${Number(currentBill.grand_total).toFixed(2)})`; delete q.extracted; try { await idbDel(activeQueueId); } catch (_) {} persistQueueMeta(); }
+        await loadInitData(); openNextPendingInQueue();
+      } else { await loadInitData(); closeBillOverlay(); }
     }
   } catch (e) { alert('Save failed: ' + e.message); }
   btn.disabled = false;
 }
 
-// --- DASHBOARD, SEARCH, VIEW, HISTORY, DELETE, SPLITWISE ---
+// --- DASHBOARD ---
 function renderDashboard() {
-  document.getElementById('balancesList').innerHTML = state.balances.map(b =>
-    `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)">
-      <strong>${esc(b.name)}</strong>
-      <span style="color:${b.net>=0?'var(--ok)':'var(--err)'}">${b.net>=0?'+':''}$${b.net.toFixed(2)}</span>
-    </div>`
-  ).join('') || '<p class="muted">No bills saved yet.</p>';
+  const activeBalances = state.balances.filter(b => b.paid > 0 || b.owed > 0);
+  document.getElementById('balancesList').innerHTML = activeBalances.map(b => {
+    const status = b.net >= 0 ? `Gets back $${b.net.toFixed(2)}` : `Owes $${Math.abs(b.net).toFixed(2)}`;
+    return `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><strong>${esc(b.name)}</strong><span class="badge ${b.net>=0?'ok':'err'}">${status}</span></div>`;
+  }).join('') || '<p class="muted">No bills saved yet.</p>';
   renderBillsList();
 }
-
-function clearSearch() {
-  document.getElementById('searchQuery').value = '';
-  document.getElementById('searchFrom').value = '';
-  document.getElementById('searchTo').value = '';
-  renderBillsList();
-}
-
+function clearSearch() { document.getElementById('searchQuery').value = ''; document.getElementById('searchFrom').value = ''; document.getElementById('searchTo').value = ''; renderBillsList(); }
 function renderBillsList() {
-  const q = (document.getElementById('searchQuery').value || '').trim().toLowerCase();
-  const from = document.getElementById('searchFrom').value;
-  const to = document.getElementById('searchTo').value;
-
-  const filtered = state.bills.filter(b => {
-    if (from && b.Date < from) return false;
-    if (to && b.Date > to) return false;
-    if (q) {
-      const hay = [b.Store, b.Paid_By, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
+  const q = (document.getElementById('searchQuery').value || '').trim().toLowerCase(), from = document.getElementById('searchFrom').value, to = document.getElementById('searchTo').value;
+  const filtered = state.bills.filter(b => (!from || b.Date >= from) && (!to || b.Date <= to) && (!q || [b.Store, b.Paid_By, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase().includes(q)));
   document.getElementById('billsHistory').innerHTML = filtered.map(b => {
     const isSynced = b.Splitwise_Status === 'Synced';
-    return `
-      <div style="padding:10px 0;border-top:1px solid var(--line)">
-        <div class="row between">
-          <strong>${esc(b.Store)} ($${Number(b.Grand_Total).toFixed(2)})</strong>
-          <span class="badge ${isSynced?'ok':'warn'}">${esc(b.Splitwise_Status || 'Saved')}</span>
-        </div>
-        <div class="muted" style="margin:3px 0">
-          ${esc(b.Date)} • Paid by ${esc(b.Paid_By)}
-          ${b.Drive_URL ? ` • <a href="${esc(b.Drive_URL)}" target="_blank" style="color:var(--pri)">Photo</a>` : ''}
-        </div>
-        ${b.Notes ? `<div class="muted" style="color:#cbd5e1;margin-bottom:4px">📝 ${esc(b.Notes)}</div>` : ''}
-        <div class="row" style="margin-top:6px">
-          <button class="sm" onclick="viewBillModal('${esc(b.Bill_ID)}')">📋 View</button>
-          <button class="sm" onclick="editSavedBill('${esc(b.Bill_ID)}')">✏️ Edit</button>
-          <button class="sm" onclick="viewHistoryModal('${esc(b.Bill_ID)}')">🕒 History</button>
-          ${!isSynced ? `<button class="sm pri" onclick="pushBillSplitwise('${esc(b.Bill_ID)}')">↗️ Splitwise</button>` : ''}
-          <button class="sm err" onclick="deleteSavedBill('${esc(b.Bill_ID)}','${esc(b.Store)}')">🗑️</button>
-        </div>
-      </div>`;
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')"><strong>${esc(b.Store)} ($${Number(b.Grand_Total).toFixed(2)})</strong><span class="badge ${isSynced?'ok':'warn'}">${esc(b.Splitwise_Status || 'Saved')}</span></div>
+      <div class="muted" style="margin:3px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div>
+      ${b.Notes ? `<div class="muted" style="color:#cbd5e1;margin-bottom:4px">📝 ${esc(b.Notes)}</div>` : ''}
+      <div class="row" style="margin-top:6px">
+        <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')">📋 View / Edit</button>
+        <button class="sm" onclick="viewHistoryModal('${esc(b.Bill_ID)}')">🕒 History</button>
+        ${!isSynced ? `<button class="sm pri" onclick="pushBillSplitwise('${esc(b.Bill_ID)}')">↗️ Splitwise</button>` : ''}
+        <button class="sm err" onclick="deleteSavedBill('${esc(b.Bill_ID)}','${esc(b.Store)}')">🗑️</button>
+      </div></div>`;
   }).join('') || '<p class="muted">No matching bills found.</p>';
 }
-
-async function viewBillModal(billId) {
-  try {
-    const bill = await api({ action: 'getBillDetails', billId });
-    const summaryText = buildWhatsAppText(bill);
-    const html = `
-      <div class="muted" style="margin-bottom:8px">
-        ${esc(bill.date)} • Paid by <strong>${esc(bill.paidBy)}</strong>
-        ${bill.createdBy ? ` • Created by ${esc(bill.createdBy)}` : ''}
-      </div>
-      ${bill.notes ? `<div class="share-line" style="margin-bottom:8px">📝 ${esc(bill.notes)}</div>` : ''}
-      <div class="tbl-wrap">${buildBreakdownTableHtml(bill)}</div>
-      ${buildOverallSummaryHtml(bill)}
-      <button class="pri sm" style="margin-top:10px;width:100%" onclick="copyText(${JSON.stringify(summaryText)})">📋 Copy Summary for WhatsApp / SMS</button>`;
-    openModal(`${bill.store} ($${Number(bill.grand_total).toFixed(2)})`, html);
-  } catch (e) { alert('Could not load bill: ' + e.message); }
-}
-
-function buildWhatsAppText(bill) {
-  const totals = {};
-  const lines = (bill.items || []).map(it => {
-    Object.entries(it.shares || {}).forEach(([k, v]) => totals[k] = (totals[k] || 0) + Number(v));
-    const sh = Object.entries(it.shares || {}).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(', ');
-    return `• ${it.name} ($${Number(it.totalLine).toFixed(2)}): ${sh}`;
-  });
-  return `${bill.store} (${bill.date}) — Total: $${Number(bill.grand_total).toFixed(2)} (Paid by ${bill.paidBy})\n` +
-    (bill.notes ? `Note: ${bill.notes}\n` : '') +
-    lines.join('\n') + '\n\nTotals: ' +
-    Object.entries(totals).map(([k, v]) => `${k}: $${v.toFixed(2)}`).join(' | ');
-}
-
-async function copyText(str) {
-  try { await navigator.clipboard.writeText(str); alert('Copied to clipboard!'); }
-  catch (_) { prompt('Copy summary:', str); }
-}
-
 async function viewHistoryModal(billId) {
   try {
     const logs = await api({ action: 'getBillHistory', billId });
-    const html = logs.length ? logs.map(l => `
-      <div style="padding:8px 0;border-bottom:1px solid var(--line)">
-        <div class="row between">
-          <strong>${esc(l.Action)} by ${esc(l.Edited_By)}</strong>
-          <span class="muted">${new Date(l.Timestamp).toLocaleString()}</span>
-        </div>
-        <div class="muted" style="color:#cbd5e1;margin-top:3px">${esc(l.Changes_Summary)}</div>
-      </div>`).join('') : '<p class="muted">No edit history recorded for this bill yet.</p>';
-    openModal(`Edit History (${billId})`, html);
+    openModal(`Edit History (${billId})`, logs.length ? logs.map(l => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(l.Action)} by ${esc(l.Edited_By)}</strong><span class="muted">${new Date(l.Timestamp).toLocaleString()}</span></div><div class="muted" style="color:#cbd5e1;margin-top:3px">${esc(l.Changes_Summary)}</div></div>`).join('') : '<p class="muted">No edit history recorded yet.</p>');
   } catch (e) { alert('Could not load history: ' + e.message); }
 }
+async function deleteSavedBill(billId, store) { if (!confirm(`Delete "${store}" (${billId})?`)) return; try { await api({ action: 'deleteBill', billId }); loadInitData(); } catch (e) { alert('Delete failed: ' + e.message); } }
+async function pushBillSplitwise(billId) { if (!confirm('Push this bill to Splitwise now?')) return; try { await api({ action: 'pushSavedBillToSplitwise', billId }); alert('Synced!'); loadInitData(); } catch (e) { alert('Push failed: ' + e.message); } }
 
-async function deleteSavedBill(billId, store) {
-  if (!confirm(`Delete "${store}" (${billId})? This removes the bill and its items from Google Sheets.`)) return;
-  try {
-    await api({ action: 'deleteBill', billId });
-    loadInitData();
-  } catch (e) { alert('Delete failed: ' + e.message); }
+// --- ITEMS ANALYTICS ---
+function renderItemsAnalyticsInit() {
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const mSel = document.getElementById('itemMonthFilter'), prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
+  const pSel = document.getElementById('itemPersonFilter'), prevP = pSel.value;
+  pSel.innerHTML = '<option value="ALL">All People</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  if (prevP) pSel.value = prevP;
+}
+function renderItemsAnalytics() {
+  const q = (document.getElementById('itemSearch').value || '').trim().toLowerCase();
+  const mFilter = document.getElementById('itemMonthFilter').value || 'ALL', pFilter = document.getElementById('itemPersonFilter').value || 'ALL', sortBy = document.getElementById('itemSortBy').value || 'total';
+  const agg = {};
+  (state.items || []).forEach(it => {
+    if (mFilter !== 'ALL' && !String(it.date || '').startsWith(mFilter)) return;
+    let amt = Number(it.total || 0);
+    if (pFilter !== 'ALL') { const pAmt = Number((it.shares || {})[pFilter] || 0); if (pAmt <= 0) return; amt = pAmt; }
+    if (q && !(it.name.toLowerCase().includes(q) || (it.store || '').toLowerCase().includes(q))) return;
+    const key = it.name.trim().toUpperCase();
+    if (!agg[key]) agg[key] = { name: it.name.trim(), count: 0, total: 0, lastDate: it.date, lastStore: it.store };
+    agg[key].count++; agg[key].total += amt;
+    if (it.date > agg[key].lastDate) { agg[key].lastDate = it.date; agg[key].lastStore = it.store; }
+  });
+  const rows = Object.values(agg).sort((a, b) => sortBy === 'count' ? (b.count - a.count || b.total - a.total) : (sortBy === 'recent' ? (b.lastDate || '').localeCompare(a.lastDate || '') : b.total - a.total));
+  document.getElementById('itemsCountBadge').textContent = `${rows.length} items`;
+  document.getElementById('itemsAnalyticsWrap').innerHTML = rows.length ? `<table class="split-tbl"><thead><tr><th>Item</th><th>Qty</th><th>Total</th><th>Avg</th><th>Last Bought</th></tr></thead><tbody>${rows.map(r => `<tr><td title="${esc(r.name)}">${esc(r.name)}</td><td>${r.count}</td><td><strong>$${r.total.toFixed(2)}</strong></td><td>$${(r.total/r.count).toFixed(2)}</td><td class="muted">${esc(r.lastStore)} (${esc(r.lastDate)})</td></tr>`).join('')}</tbody></table>` : '<p class="muted" style="padding:10px">No matching items found.</p>';
 }
 
-async function pushBillSplitwise(billId) {
-  if (!confirm('Push this bill to Splitwise now?')) return;
-  try {
-    await api({ action: 'pushSavedBillToSplitwise', billId });
-    alert('Synced to Splitwise!');
-    loadInitData();
-  } catch (e) { alert('Splitwise push failed: ' + e.message); }
-}
-
-// --- CHARTS TAB ---
+// --- CHARTS ---
 function renderChartsInit() {
   const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
-  const sel = document.getElementById('chartMonthFilter');
-  const prev = sel.value;
+  const sel = document.getElementById('chartMonthFilter'), prev = sel.value;
   sel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
   if (prev && (prev === 'ALL' || months.includes(prev))) sel.value = prev;
 }
-
 function renderCharts() {
   const mFilter = document.getElementById('chartMonthFilter').value || 'ALL';
   const bills = mFilter === 'ALL' ? state.bills : state.bills.filter(b => String(b.Date || '').startsWith(mFilter));
-  const totalSpend = bills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
-  const avgBill = bills.length ? totalSpend / bills.length : 0;
+  const items = mFilter === 'ALL' ? (state.items || []) : (state.items || []).filter(it => String(it.date || '').startsWith(mFilter));
+  const totalSpend = bills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0), avgBill = bills.length ? totalSpend / bills.length : 0;
+  document.getElementById('chartKpis').innerHTML = `<div class="kpi"><span class="muted">Total Spend</span><strong>$${totalSpend.toFixed(2)}</strong></div><div class="kpi"><span class="muted">Bills</span><strong>${bills.length}</strong></div><div class="kpi"><span class="muted">Avg Bill</span><strong>$${avgBill.toFixed(2)}</strong></div>`;
 
-  document.getElementById('chartKpis').innerHTML = `
-    <div class="kpi"><span class="muted">Total Spend</span><strong>$${totalSpend.toFixed(2)}</strong></div>
-    <div class="kpi"><span class="muted">Bills</span><strong>${bills.length}</strong></div>
-    <div class="kpi"><span class="muted">Avg Bill</span><strong>$${avgBill.toFixed(2)}</strong></div>`;
-
-  const byMonth = {};
-  state.bills.forEach(b => {
-    const m = String(b.Date || '').slice(0, 7) || 'Unknown';
-    byMonth[m] = (byMonth[m] || 0) + Number(b.Grand_Total || 0);
+  let sharedSum = 0, personalSum = 0; const paidMap = {}, shareMap = {};
+  bills.forEach(b => { if (b.Paid_By) paidMap[b.Paid_By] = (paidMap[b.Paid_By] || 0) + Number(b.Grand_Total || 0); });
+  items.forEach(it => {
+    if (new Set(it.splitBetween || []).size > 1) sharedSum += Number(it.total || 0); else personalSum += Number(it.total || 0);
+    Object.entries(it.shares || {}).forEach(([p, v]) => { shareMap[p] = (shareMap[p] || 0) + Number(v || 0); });
   });
-  const mEntries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8);
-  const maxM = Math.max(...mEntries.map(e => e[1]), 1);
-  document.getElementById('monthlyChart').innerHTML = mEntries.map(([m, v]) => `
-    <div class="bar-row">
-      <div class="row between"><span>${esc(m)}</span><strong>$${v.toFixed(2)}</strong></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxM*100).toFixed(1)}%"></div></div>
-    </div>`).join('') || '<p class="muted">No data yet.</p>';
+  const spTot = sharedSum + personalSum || 1;
+  document.getElementById('sharedVsPersonalChart').innerHTML = `<div class="muted" style="margin-bottom:4px">Shared: <strong>$${sharedSum.toFixed(2)}</strong> (${Math.round(sharedSum/spTot*100)}%) • Personal: <strong>$${personalSum.toFixed(2)}</strong> (${Math.round(personalSum/spTot*100)}%)</div><div class="bar-track" style="display:flex"><div style="width:${(sharedSum/spTot*100).toFixed(1)}%;background:var(--pri)"></div><div style="width:${(personalSum/spTot*100).toFixed(1)}%;background:var(--pri2)"></div></div>`;
 
-  const byStore = {};
-  bills.forEach(b => {
-    const st = (b.Store || 'Other').trim();
-    byStore[st] = (byStore[st] || 0) + Number(b.Grand_Total || 0);
-  });
-  const sEntries = Object.entries(byStore).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const maxS = Math.max(...sEntries.map(e => e[1]), 1);
-  document.getElementById('storeChart').innerHTML = sEntries.map(([st, v]) => `
-    <div class="bar-row">
-      <div class="row between"><span>${esc(st)}</span><strong>$${v.toFixed(2)} <span class="muted">(${(v/(totalSpend||1)*100).toFixed(0)}%)</span></strong></div>
-      <div class="bar-track"><div class="bar-fill alt" style="width:${(v/maxS*100).toFixed(1)}%"></div></div>
-    </div>`).join('') || '<p class="muted">No data for this period.</p>';
+  const personNames = Array.from(new Set([...Object.keys(paidMap), ...Object.keys(shareMap)])).filter(n => (paidMap[n] || 0) > 0 || (shareMap[n] || 0) > 0);
+  const maxP = Math.max(...personNames.flatMap(n => [paidMap[n] || 0, shareMap[n] || 0]), 1);
+  document.getElementById('personChart').innerHTML = personNames.map(name => {
+    const paid = paidMap[name] || 0, share = shareMap[name] || 0, net = +(paid - share).toFixed(2);
+    const badge = Math.abs(net) < 0.02 ? '<span class="badge ok">Settled</span>' : (net > 0 ? `<span class="badge ok">Gets back $${net.toFixed(2)}</span>` : `<span class="badge err">Owes $${Math.abs(net).toFixed(2)}</span>`);
+    return `<div class="person-card"><div class="row between" style="margin-bottom:6px"><strong>${esc(name)}</strong>${badge}</div><div class="row between muted"><span>Paid at Checkout</span><strong style="color:#93c5fd">$${paid.toFixed(2)}</strong></div><div class="bar-track" style="margin-bottom:6px"><div class="bar-fill" style="width:${(paid/maxP*100).toFixed(1)}%"></div></div><div class="row between muted"><span>Actual Spend (Share)</span><strong style="color:#c4b5fd">$${share.toFixed(2)}</strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(share/maxP*100).toFixed(1)}%"></div></div></div>`;
+  }).join('') || '<p class="muted">No spend recorded for this period.</p>';
 
-  const maxP = Math.max(...state.balances.flatMap(b => [b.paid, b.owed]), 1);
-  document.getElementById('personChart').innerHTML = state.balances.map(b => `
-    <div class="bar-row">
-      <div class="row between"><strong>${esc(b.name)}</strong><span class="muted">Paid $${b.paid.toFixed(2)} • Share $${b.owed.toFixed(2)}</span></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${(b.paid/maxP*100).toFixed(1)}%"></div></div>
-      <div class="bar-track"><div class="bar-fill alt" style="width:${(b.owed/maxP*100).toFixed(1)}%"></div></div>
-    </div>`).join('') || '<p class="muted">No data yet.</p>';
+  const byMonth = {}; state.bills.forEach(b => { const m = String(b.Date || '').slice(0, 7) || 'Unknown'; byMonth[m] = (byMonth[m] || 0) + Number(b.Grand_Total || 0); });
+  const mEntries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8), maxM = Math.max(...mEntries.map(e => e[1]), 1);
+  document.getElementById('monthlyChart').innerHTML = mEntries.map(([m, v]) => `<div class="bar-row"><div class="row between"><span>${esc(m)}</span><strong>$${v.toFixed(2)}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${(v/maxM*100).toFixed(1)}%"></div></div></div>`).join('') || '<p class="muted">No data yet.</p>';
+
+  const byStore = {}; bills.forEach(b => { const st = (b.Store || 'Other').trim(); byStore[st] = (byStore[st] || 0) + Number(b.Grand_Total || 0); });
+  const sEntries = Object.entries(byStore).sort((a, b) => b[1] - a[1]).slice(0, 10), maxS = Math.max(...sEntries.map(e => e[1]), 1);
+  document.getElementById('storeChart').innerHTML = sEntries.map(([st, v]) => `<div class="bar-row"><div class="row between"><span>${esc(st)}</span><strong>$${v.toFixed(2)} <span class="muted">(${(v/(totalSpend||1)*100).toFixed(0)}%)</span></strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(v/maxS*100).toFixed(1)}%"></div></div></div>`).join('') || '<p class="muted">No data for this period.</p>';
 }
 
 // --- PEOPLE & CARDS CRUD ---
 async function quickAddPerson() {
-  const name = prompt('Enter person name:');
-  if (!name) return;
+  const name = prompt('Enter person name:'); if (!name) return;
   const pin = prompt('Assign a personal PIN for ' + name + ' (optional):') || '';
-  try {
-    const p = await api({ action: 'addPerson', name, splitwiseId: '', personPin: pin });
-    state.people.push(p); involved.add(p.Display_Name);
-    renderReview();
-  } catch (e) { alert('Add person failed: ' + e.message); }
+  try { const p = await api({ action: 'addPerson', name, splitwiseId: '', personPin: pin }); state.people.push(p); involved.add(p.Display_Name); renderReview(); }
+  catch (e) { alert('Add person failed: ' + e.message); }
 }
-
 async function addPersonFromTab() {
-  const name = document.getElementById('newPersonName').value.trim();
-  const sw = document.getElementById('newPersonSw').value.trim();
-  const pin = document.getElementById('newPersonPin').value.trim();
+  const name = document.getElementById('newPersonName').value.trim(), sw = document.getElementById('newPersonSw').value.trim(), pin = document.getElementById('newPersonPin').value.trim();
   if (!name) return;
-  try {
-    await api({ action: 'addPerson', name, splitwiseId: sw, personPin: pin });
-    document.getElementById('newPersonName').value = '';
-    document.getElementById('newPersonSw').value = '';
-    document.getElementById('newPersonPin').value = '';
-    loadInitData();
-  } catch (e) { alert('Add person failed: ' + e.message); }
+  try { await api({ action: 'addPerson', name, splitwiseId: sw, personPin: pin }); document.getElementById('newPersonName').value = ''; document.getElementById('newPersonSw').value = ''; document.getElementById('newPersonPin').value = ''; loadInitData(); }
+  catch (e) { alert('Add person failed: ' + e.message); }
 }
-
 async function editPerson(idx) {
-  const p = state.people[idx];
-  const name = prompt('Edit name:', p.Display_Name);
-  if (!name) return;
-  const sw = prompt('Edit Splitwise User ID (optional):', p.Splitwise_User_ID || '');
-  const pin = prompt('Set new Personal PIN (leave blank to keep current):', '');
-  try {
-    await api({ action: 'updatePerson', personId: p.Person_ID, name, splitwiseId: sw || '', personPin: pin || '' });
-    loadInitData();
-  } catch (e) { alert('Edit person failed: ' + e.message); }
+  const p = state.people[idx], name = prompt('Edit name:', p.Display_Name); if (!name) return;
+  const sw = prompt('Edit Splitwise User ID (optional):', p.Splitwise_User_ID || ''), pin = prompt('Set new Personal PIN (leave blank to keep current):', '');
+  try { await api({ action: 'updatePerson', personId: p.Person_ID, name, splitwiseId: sw || '', personPin: pin || '' }); loadInitData(); }
+  catch (e) { alert('Edit person failed: ' + e.message); }
 }
-
 async function removePerson(id) {
   try {
     const res = await api({ action: 'deletePerson', personId: id, force: false });
-    if (res.needsConfirm) {
-      if (!confirm('⚠️ ' + res.warning)) return;
-      await api({ action: 'deletePerson', personId: id, force: true });
-    }
+    if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deletePerson', personId: id, force: true }); }
     loadInitData();
   } catch (e) { alert('Delete person failed: ' + e.message); }
 }
-
 async function addCardFromTab() {
-  const label = document.getElementById('newCardLabel').value.trim();
-  const owner = document.getElementById('newCardOwner').value;
+  const label = document.getElementById('newCardLabel').value.trim(), owner = document.getElementById('newCardOwner').value;
   if (!label || !owner) return alert('Enter card label and select an owner.');
-  try {
-    await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner });
-    document.getElementById('newCardLabel').value = '';
-    loadInitData();
-  } catch (e) { alert('Save card failed: ' + e.message); }
+  try { await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner }); document.getElementById('newCardLabel').value = ''; loadInitData(); }
+  catch (e) { alert('Save card failed: ' + e.message); }
 }
-
 async function editCardOwner(idx) {
-  const c = state.cards[idx];
-  const owner = prompt(`Assign new owner for ${c.Masked_Label} (must match a name in People):`, c.Owner_Name);
-  if (!owner) return;
-  try {
-    await api({ action: 'saveCard', cardHash: c.Card_Hash, maskedLabel: c.Masked_Label, owner });
-    loadInitData();
-  } catch (e) { alert('Edit card failed: ' + e.message); }
+  const c = state.cards[idx], owner = prompt(`Assign new owner for ${c.Masked_Label}:`, c.Owner_Name); if (!owner) return;
+  try { await api({ action: 'saveCard', cardHash: c.Card_Hash, maskedLabel: c.Masked_Label, owner }); loadInitData(); }
+  catch (e) { alert('Edit card failed: ' + e.message); }
 }
-
 async function removeCard(hash) {
   try {
     const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
-    if (res.needsConfirm) {
-      if (!confirm('⚠️ ' + res.warning)) return;
-      await api({ action: 'deleteCard', cardHash: hash, force: true });
-    }
+    if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deleteCard', cardHash: hash, force: true }); }
     loadInitData();
   } catch (e) { alert('Delete card failed: ' + e.message); }
 }
-
 function renderPeople() {
   const defSet = new Set(getDefaultPeopleList());
   document.getElementById('peopleList').innerHTML = state.people.map((p, idx) => {
     const isDef = defSet.has(p.Display_Name);
-    return `
-      <div class="row between" style="padding:8px 0;border-top:1px solid var(--line)">
-        <div>
-          <strong>${esc(p.Display_Name)}</strong>
-          <div class="muted">PIN: ${p.Has_PIN ? '🔒 Set' : 'Not set'} • SW ID: ${esc(p.Splitwise_User_ID || 'None')}</div>
-        </div>
-        <div class="row">
-          <button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button>
-          <button class="sm" onclick="editPerson(${idx})">✏️</button>
-          <button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️</button>
-        </div>
-      </div>`;
+    return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(p.Display_Name)}</strong><div class="muted">PIN: ${p.Has_PIN ? '🔒 Set' : 'Not set'} • SW ID: ${esc(p.Splitwise_User_ID || 'None')}</div></div><div class="row"><button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button><button class="sm" onclick="editPerson(${idx})">✏️</button><button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️</button></div></div>`;
   }).join('') || '<p class="muted">Add your household members above first.</p>';
-
-  document.getElementById('newCardOwner').innerHTML = '<option value="">Owner...</option>' +
-    state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  document.getElementById('newCardOwner').innerHTML = '<option value="">Owner...</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
 }
-
 function renderCards() {
   document.getElementById('cardsList').innerHTML = state.cards.map((c, idx) =>
-    `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)">
-      <div><strong>${esc(c.Masked_Label)}</strong><div class="muted">Owner: ${esc(c.Owner_Name)} • Hash: ${esc(c.Card_Hash)}</div></div>
-      <div class="row">
-        <button class="sm" onclick="editCardOwner(${idx})">✏️</button>
-        <button class="err sm" onclick="removeCard('${esc(c.Card_Hash)}')">🗑️</button>
-      </div>
-    </div>`
+    `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(c.Masked_Label)}</strong><div class="muted">Owner: ${esc(c.Owner_Name)} • Hash: ${esc(c.Card_Hash)}</div></div><div class="row"><button class="sm" onclick="editCardOwner(${idx})">✏️</button><button class="err sm" onclick="removeCard('${esc(c.Card_Hash)}')">🗑️</button></div></div>`
   ).join('') || '<p class="muted">Cards appear automatically as you scan bills or add them above.</p>';
 }
 
 // --- IMAGE COMPRESSION & HASHING ---
 function compressAndHash(file) {
   return new Promise((resolve, reject) => {
-    const fallbackHash = str => {
-      let h = 2166136261;
-      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return ('00000000' + (h >>> 0).toString(16)).slice(-8) + '_' + str.length;
-    };
+    const fallbackHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8) + '_' + str.length; };
     const computeHash = async (base64) => {
-      try {
-        if (window.crypto && crypto.subtle) {
-          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64));
-          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-      } catch (_) {}
+      try { if (window.crypto && crypto.subtle) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); } } catch (_) {}
       return fallbackHash(base64);
     };
     const rawFallback = () => {
       const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const base64 = String(reader.result).split(',')[1];
-          resolve({ base64, hash: await computeHash(base64), mimeType: file.type || 'image/jpeg' });
-        } catch (e) { reject(e); }
-      };
+      reader.onload = async () => { try { const base64 = String(reader.result).split(',')[1]; resolve({ base64, hash: await computeHash(base64), mimeType: file.type || 'image/jpeg' }); } catch (e) { reject(e); } };
       reader.onerror = () => reject(new Error('Could not read file.'));
       reader.readAsDataURL(file);
     };
     if (file.type === 'application/pdf' || /heic|heif/i.test(file.type || file.name)) return rawFallback();
-
-    const objUrl = URL.createObjectURL(file);
-    const img = new Image();
+    const objUrl = URL.createObjectURL(file), img = new Image();
     img.onload = async () => {
       try {
         URL.revokeObjectURL(objUrl);
         const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         const base64 = c.toDataURL('image/jpeg', 0.72).split(',')[1];
         resolve({ base64, hash: await computeHash(base64), mimeType: 'image/jpeg' });
