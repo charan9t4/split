@@ -1,1268 +1,799 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Receipt Splitter AI</title>
-<link rel="manifest" href="manifest.json">
-<style>
-  :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --line:#334155; }
-  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
-  html, body { overscroll-behavior-y: contain; }
-  body { margin:0; background:var(--bg); color:var(--text); padding-bottom:76px; }
-  header { padding:12px 14px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); }
-  main { padding:12px; max-width:680px; margin:0 auto; }
-  h3 { margin:0 0 10px; font-size:16px; }
-  .card { background:var(--card); border-radius:12px; padding:13px; margin-bottom:12px; border:1px solid var(--line); }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .between { justify-content:space-between; }
-  button, select, input[type=text], input[type=number], input[type=password], input[type=date], textarea {
-    background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:14px;
-  }
-  textarea { width:100%; resize:vertical; min-height:76px; }
-  button { cursor:pointer; }
-  button.pri { background:var(--pri); border-color:var(--pri); font-weight:600; color:#fff; }
-  button.ok { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
-  button.err { background:var(--err); border-color:var(--err); font-weight:600; color:#fff; }
-  button.sm { padding:5px 9px; font-size:12px; }
-  button.active-11 { background:var(--pri); border-color:var(--pri); color:#fff; font-weight:700; box-shadow:0 0 0 2px rgba(59,130,246,0.35); }
-  button.active-21 { background:var(--pri2); border-color:var(--pri2); color:#fff; font-weight:700; box-shadow:0 0 0 2px rgba(139,92,246,0.35); }
-  button.def-on { background:#1e3a8a; border-color:var(--pri); color:#bfdbfe; font-weight:600; }
-  .pill { padding:6px 11px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:13px; cursor:pointer; user-select:none; }
-  .pill.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
-  .pill.on2 { background:var(--pri2); color:#fff; border-color:var(--pri2); font-weight:700; }
-  .badge { padding:3px 7px; border-radius:6px; font-size:11px; font-weight:600; }
-  .badge.ok { background:#14532d; color:#86efac; }
-  .badge.warn { background:#78350f; color:#fde68a; }
-  .badge.err { background:#7f1d1d; color:#fca5a5; }
-  .badge.info { background:#1e3a8a; color:#93c5fd; }
-  nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); display:flex; z-index:20; }
-  nav button { flex:1; border:none; background:none; padding:10px 2px; color:var(--muted); border-radius:0; font-size:10px; }
-  nav button.active { color:var(--pri); font-weight:700; border-top:2px solid var(--pri); }
-  .hidden { display:none !important; }
-  .item-row { border-top:1px solid var(--line); padding:10px 0; }
-  .item-row.unassigned { border-left:3px solid var(--err); padding-left:8px; }
-  .muted { color:var(--muted); font-size:12px; }
-  .price-in { width:74px; text-align:right; padding:5px 6px; }
-  .name-in { flex:1; min-width:110px; padding:5px 8px; }
-  .share-line { font-size:12px; color:#cbd5e1; margin-top:6px; background:var(--card2); padding:5px 8px; border-radius:6px; }
-  .lookup-box { margin-top:6px; padding:8px; background:#0c1930; border:1px solid var(--pri); border-radius:8px; font-size:12px; }
-  .q-row { padding:10px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; }
-  .q-row:hover { background:#162032; }
-  .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; }
-  table.split-tbl { width:100%; border-collapse:collapse; font-size:12px; min-width:340px; }
-  table.split-tbl th, table.split-tbl td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
-  table.split-tbl th:first-child, table.split-tbl td:first-child { text-align:left; position:sticky; left:0; background:var(--card); z-index:1; max-width:140px; overflow:hidden; text-overflow:ellipsis; }
-  table.split-tbl thead th { background:#0b1220; color:var(--muted); font-weight:600; }
-  table.split-tbl thead th:first-child { background:#0b1220; }
-  table.split-tbl tfoot td { background:#0b1220; font-weight:700; color:#fff; border-top:2px solid #475569; }
-  table.split-tbl tfoot td:first-child { background:#0b1220; }
-  .mult { color:#c4b5fd; font-size:10px; font-weight:700; }
-  .sum-sec { padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:8px; margin-top:8px; font-size:13px; }
-  .sum-sec.final { border-color:var(--ok); background:#071a12; }
-  .sum-title { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); font-weight:700; margin-bottom:6px; }
-  .sum-row { display:flex; justify-content:space-between; align-items:center; padding:3px 0; gap:8px; }
-  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
-  .kpi { background:var(--card2); padding:10px; border-radius:8px; text-align:center; border:1px solid var(--line); }
-  .kpi strong { display:block; font-size:16px; margin-top:2px; }
-  .bar-row { margin-bottom:10px; }
-  .bar-track { height:10px; background:#0f172a; border-radius:6px; overflow:hidden; margin-top:4px; }
-  .bar-fill { height:100%; background:var(--pri); border-radius:6px; }
-  .bar-fill.alt { background:var(--pri2); }
-  .person-card { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
-  .overlay-bg { position:fixed; inset:0; background:rgba(2,6,23,0.88); z-index:40; display:flex; justify-content:center; align-items:flex-end; }
-  .overlay-sheet { background:var(--bg); width:100%; max-width:680px; height:94vh; border-radius:16px 16px 0 0; border-top:1px solid var(--line); display:flex; flex-direction:column; overflow:hidden; }
-  .overlay-head { padding:12px 14px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .overlay-body { flex:1; overflow-y:auto; padding:12px; }
-  .overlay-foot { padding:10px 14px; background:var(--card); border-top:1px solid var(--line); }
-  .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.86); z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; }
-  .modal-box { background:var(--card); width:100%; max-width:640px; max-height:88vh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
-  .photo-img { width:100%; max-height:72vh; object-fit:contain; border-radius:8px; background:#000; }
-</style>
-</head>
-<body>
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-<header>
-  <div>
-    <strong>Receipt Splitter AI</strong>
-    <div id="userBadge" class="muted">Not connected</div>
-  </div>
-  <button class="sm" onclick="openSettings()">⚙️ Setup</button>
-</header>
-
-<main>
-  <div id="settingsCard" class="card hidden">
-    <h3>API Connection & Your PIN</h3>
-    <input id="apiUrl" type="text" placeholder="Apps Script Web App URL" style="width:100%;margin-bottom:8px">
-    <input id="apiPin" type="password" placeholder="Your Personal PIN (or Admin PIN)" style="width:100%;margin-bottom:10px">
-    <button class="pri" style="width:100%" onclick="saveSettings()">Save & Connect</button>
-  </div>
-
-  <div id="recoveryCard" class="card hidden" style="border-color:var(--warn);background:#1c1917">
-    <strong style="color:var(--warn)">🔄 Unfinished Batch Found</strong>
-    <p id="recoveryText" class="muted" style="color:#fde68a;margin:6px 0 10px"></p>
-    <div class="row">
-      <button class="pri sm" style="flex:1" onclick="resumeSavedBatch()">Resume Remaining</button>
-      <button class="err sm" onclick="startFreshBatch()">Start Fresh</button>
-    </div>
-  </div>
-
-  <!-- TAB 1: SCAN & BATCH QUEUE -->
-  <section id="tab-scan">
-    <div class="card">
-      <div class="row">
-        <label class="pill on" style="flex:1;text-align:center">📷 Camera
-          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files); this.value='';">
-        </label>
-        <label class="pill on" style="flex:1;text-align:center;background:#475569;border-color:#475569">🖼️ Batch
-          <input type="file" accept="image/*,application/pdf" multiple class="hidden" onchange="handleFiles(this.files); this.value='';">
-        </label>
-        <button class="sm" onclick="toggleTextAiBox()">💬 AI Text</button>
-        <button class="sm" onclick="startManualBill()">✍️ Manual</button>
-      </div>
-      <div id="textAiBox" class="hidden" style="margin-top:10px">
-        <textarea id="aiTextInput" placeholder="e.g. Urban Pita 2026-12-13, chicken shawarma 18, falafel 12, tax 2.61, tip 5, total 37.61"></textarea>
-        <button class="pri sm" style="margin-top:6px;width:100%" onclick="submitTextToAI()">Parse with Gemini AI</button>
-      </div>
-      <p id="scanStatus" class="muted" style="margin:10px 0 0">Upload photos (scan-on-demand), parse text with AI, or enter manually.</p>
-    </div>
-
-    <div id="batchQueueCard" class="card hidden">
-      <div class="row between" style="margin-bottom:8px">
-        <div>
-          <h3 style="margin:0">Batch Queue</h3>
-          <div id="batchSummaryLine" class="muted"></div>
-        </div>
-        <div class="row">
-          <button class="pri sm" onclick="openNextPendingInQueue()">▶ Next Pending</button>
-          <button class="sm" onclick="startFreshBatch()">Clear</button>
-        </div>
-      </div>
-      <div id="batchQueueList"></div>
-    </div>
-  </section>
-
-  <!-- TAB 2: BILLS & SEARCH -->
-  <section id="tab-dash" class="hidden">
-    <div class="card">
-      <div class="row between"><h3>Net Balances</h3><button class="sm" onclick="loadInitData()">🔄 Refresh</button></div>
-      <div id="balancesList"></div>
-    </div>
-    <div class="card">
-      <h3>Search & Bills</h3>
-      <div class="row" style="margin-bottom:8px">
-        <input id="searchQuery" type="text" placeholder="Search store, item, or notes..." style="flex:1" oninput="renderBillsList()">
-      </div>
-      <div class="row" style="margin-bottom:10px">
-        <input id="searchFrom" type="date" style="flex:1" onchange="renderBillsList()">
-        <input id="searchTo" type="date" style="flex:1" onchange="renderBillsList()">
-        <button class="sm" onclick="clearSearch()">Clear</button>
-      </div>
-      <div id="billsHistory"></div>
-    </div>
-  </section>
-
-  <!-- TAB 3: ITEMS ANALYTICS -->
-  <section id="tab-items" class="hidden">
-    <div class="card">
-      <div class="row between" style="margin-bottom:8px">
-        <h3 style="margin:0">Items Purchased</h3>
-        <span id="itemsCountBadge" class="badge info">0 items</span>
-      </div>
-      <div class="row" style="margin-bottom:8px">
-        <input id="itemSearch" type="text" placeholder="Search item or store..." style="flex:1" oninput="renderItemsAnalytics()">
-      </div>
-      <div class="row" style="margin-bottom:10px">
-        <select id="itemMonthFilter" style="flex:1" onchange="renderItemsAnalytics()"></select>
-        <select id="itemPersonFilter" style="flex:1" onchange="renderItemsAnalytics()"></select>
-        <select id="itemSortBy" style="flex:1" onchange="renderItemsAnalytics()">
-          <option value="total">Sort: Total $</option>
-          <option value="count">Sort: Qty Bought</option>
-          <option value="recent">Sort: Most Recent</option>
-        </select>
-      </div>
-      <div id="itemsAnalyticsWrap" class="tbl-wrap"></div>
-    </div>
-  </section>
-
-  <!-- TAB 4: CHARTS -->
-  <section id="tab-charts" class="hidden">
-    <div class="card">
-      <div class="row between" style="margin-bottom:10px">
-        <h3 style="margin:0">Spending Analytics</h3>
-        <select id="chartMonthFilter" onchange="renderCharts()"></select>
-      </div>
-      <div id="chartKpis" class="kpi-grid"></div>
-      <div id="sharedVsPersonalChart"></div>
-    </div>
-    <div class="card">
-      <h3>Person Spend & Balance</h3>
-      <div class="row muted" style="margin-bottom:8px;font-size:11px">
-        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri);border-radius:2px"></span> Paid at Checkout</span>
-        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri2);border-radius:2px"></span> Actual Spend (Share)</span>
-      </div>
-      <div id="personChart"></div>
-    </div>
-    <div class="card">
-      <h3>Monthly Spend</h3>
-      <div id="monthlyChart"></div>
-    </div>
-    <div class="card">
-      <h3>Spend by Store</h3>
-      <div id="storeChart"></div>
-    </div>
-  </section>
-
-  <!-- TAB 5: PEOPLE -->
-  <section id="tab-people" class="hidden">
-    <div class="card">
-      <h3>Add Person (Saves to Cloud)</h3>
-      <div class="row">
-        <input id="newPersonName" type="text" placeholder="Name" style="flex:1">
-        <input id="newPersonPin" type="password" placeholder="Personal PIN" style="width:115px">
-      </div>
-      <div class="row" style="margin-top:8px">
-        <input id="newPersonSw" type="text" placeholder="Splitwise User ID (optional)" style="flex:1">
-        <button class="pri" onclick="addPersonFromTab()">Add</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Household Members</h3>
-      <p class="muted" style="margin:0 0 8px">Tap <strong>⭐ Default</strong> to choose who is auto-selected (1:1) on every new bill.</p>
-      <div id="peopleList"></div>
-    </div>
-  </section>
-
-  <!-- TAB 6: CARDS -->
-  <section id="tab-cards" class="hidden">
-    <div class="card">
-      <h3>Add Card Manually</h3>
-      <div class="row">
-        <input id="newCardLabel" type="text" placeholder="e.g. VISA **** 4821" style="flex:1">
-        <select id="newCardOwner"></select>
-        <button class="pri" onclick="addCardFromTab()">Save</button>
-      </div>
-    </div>
-    <div id="cardsList" class="card"></div>
-  </section>
-</main>
-
-<!-- UNIFIED FULL-SCREEN BILL OVERLAY -->
-<div id="billOverlay" class="overlay-bg hidden">
-  <div class="overlay-sheet">
-    <div class="overlay-head">
-      <div class="row" style="gap:6px">
-        <strong id="overlayTitle">Bill Review</strong>
-        <span id="overlayStatusBadge" class="badge info">Pending</span>
-      </div>
-      <div class="row" style="gap:6px">
-        <button id="viewReceiptBtn" class="sm pri hidden" onclick="openReceiptPhotoPopup()">🧾 View Bill</button>
-        <button class="sm" onclick="closeBillOverlay()">✕</button>
-      </div>
-    </div>
-
-    <div class="overlay-body">
-      <div id="overlayLoading" class="card hidden" style="text-align:center;padding:24px">
-        <strong id="overlayLoadingText">Scanning with Gemini AI...</strong>
-      </div>
-
-      <div id="overlayContent">
-        <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
-          <strong style="color:var(--warn)">⚠️ Already Exists / Possible Duplicate</strong>
-          <p id="dupReason" class="muted"></p>
-          <div class="row">
-            <button id="openExistingDupBtn" class="pri sm" onclick="openExistingFromDup()">Open Saved Bill</button>
-            <button class="sm" onclick="overrideDup()">Keep as New Anyway</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="row between" style="margin-bottom:8px">
-            <input id="editStore" type="text" placeholder="Store / Place" style="flex:1;font-weight:700" onchange="currentBill.store=this.value">
-          </div>
-          <div class="row" style="margin-bottom:8px">
-            <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value">
-            <span id="billMeta" class="muted"></span>
-          </div>
-
-          <div class="row" style="margin-top:6px">
-            <label class="muted">Tax: <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)"></label>
-            <label class="muted">Tip: <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)"></label>
-            <label class="muted">Fees: <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)"></label>
-            <label class="muted">Total: <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)"></label>
-          </div>
-
-          <div class="row" style="margin-top:10px">
-            <label class="muted">Paid By:</label>
-            <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
-          </div>
-          <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
-            <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
-          </label>
-
-          <div style="margin-top:10px">
-            <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
-          </div>
-
-          <div style="margin-top:12px">
-            <div class="row between">
-              <span class="muted">People in this bill:</span>
-              <div class="row">
-                <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
-                <button class="sm" onclick="quickAddPerson()">+ Person</button>
-              </div>
-            </div>
-            <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
-          </div>
-
-          <div class="row" style="margin-top:10px">
-            <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
-            <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
-            <span id="splitModeBadge" class="badge info">Split: 1:1</span>
-            <button class="sm" onclick="addManualItemRow()">+ Item</button>
-            <span id="reconBadge" class="badge ok">Balanced</span>
-          </div>
-          <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item name.</p>
-          <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
-        </div>
-
-        <div id="itemsList" class="card"></div>
-
-        <div class="card">
-          <div class="row between" style="margin-bottom:8px">
-            <h3 style="margin:0">Final Bill Breakdown</h3>
-            <button class="sm" onclick="copyCurrentBillWhatsApp()">📋 Copy Summary</button>
-          </div>
-          <div id="liveBreakdownTable" class="tbl-wrap"></div>
-          <div id="liveOverallSummary"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="overlay-foot">
-      <div id="totalsSummary" class="muted" style="margin-bottom:6px"></div>
-      <label id="swToggleWrap" class="row muted" style="margin-bottom:8px">
-        <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
-      </label>
-      <div class="row">
-        <button id="skipBillBtn" class="sm hidden" onclick="skipCurrentBill()">⏭️ Skip Bill</button>
-        <button id="saveBillBtn" class="ok" style="flex:1" onclick="saveCurrentBill()">Save & Next</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- GENERIC MODAL (HISTORY / RECEIPT PHOTO) -->
-<div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
-  <div class="modal-box">
-    <div class="row between" style="margin-bottom:10px">
-      <strong id="modalTitle">Details</strong>
-      <button class="sm" onclick="closeModal()">✕ Close</button>
-    </div>
-    <div id="modalBody"></div>
-  </div>
-</div>
-
-<nav>
-  <button id="nav-scan" class="active" onclick="showTab('scan', this)">📷 Scan</button>
-  <button id="nav-dash" onclick="showTab('dash', this)">📊 Bills</button>
-  <button id="nav-items" onclick="showTab('items', this)">🛒 Items</button>
-  <button id="nav-charts" onclick="showTab('charts', this)">📈 Charts</button>
-  <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
-  <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
-</nav>
-
-<script>
-let state = { currentUser: '', people: [], cards: [], bills: [], items: [], catalog: [], balances: [] };
-let batchQueue = [];
-let activeQueueId = null, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false, activePhotoSrc = '';
-let lookupCache = {};
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const todayISO = () => new Date().toISOString().slice(0, 10);
-
-// --- INDEXEDDB ---
-const IDB_NAME = 'ReceiptSplitterDB', IDB_STORE = 'batchFiles';
-function openIDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function idbSet(k, v) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
-async function idbGet(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readonly'); const r = tx.objectStore(IDB_STORE).get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function idbDel(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
-async function idbClearAll() { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
-
-function persistQueueMeta() { localStorage.setItem('batchQueueMeta', JSON.stringify(batchQueue)); renderBatchQueue(); }
-function hasPendingBatchItems() { return batchQueue.some(q => q.status === 'pending' || q.status === 'ready'); }
-
-window.addEventListener('beforeunload', (e) => {
-  if (hasPendingBatchItems()) { e.preventDefault(); e.returnValue = ''; }
-});
-
-window.onload = async () => {
-  const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
-  if (!url || !pin) return openSettings();
-  await loadInitData();
-  checkSavedBatchRecovery();
+const SHEET_SCHEMAS = {
+  People: ['Person_ID', 'Display_Name', 'Splitwise_User_ID', 'Active', 'PIN'],
+  Cards: ['Card_Hash', 'Masked_Label', 'Owner_Name', 'Updated_At'],
+  Bills: [
+    'Bill_ID', 'Date', 'Time', 'Store', 'Tx_ID', 'Card_Hash', 'Paid_By',
+    'Subtotal', 'Tax', 'Tip', 'Fees', 'Grand_Total', 'Drive_URL',
+    'File_Hash', 'Tx_Key', 'Item_Signature', 'Splitwise_Status',
+    'Splitwise_Expense_ID', 'Audit_Note', 'Created_At',
+    'Notes', 'Created_By', 'Updated_By'
+  ],
+  Items: [
+    'Bill_ID', 'Item_Name', 'Base_Price', 'Taxable', 'Item_Tax',
+    'Extra_Share', 'Total_Line', 'Split_Between', 'Per_Person_JSON'
+  ],
+  Item_Rules: ['Item_Key', 'Default_Split_JSON', 'Updated_At'],
+  Bill_History: ['History_ID', 'Bill_ID', 'Timestamp', 'Edited_By', 'Action', 'Changes_Summary'],
+  Item_Catalog: ['Catalog_Key', 'Store', 'Item_Code', 'Raw_Name', 'Actual_Name', 'Updated_At']
 };
 
-function checkSavedBatchRecovery() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('batchQueueMeta') || '[]');
-    if (Array.isArray(saved) && saved.length) {
-      batchQueue = saved;
-      const done = batchQueue.filter(q => q.status === 'saved' || q.status === 'already_exists').length;
-      const rem = batchQueue.filter(q => q.status === 'pending' || q.status === 'ready' || q.status === 'skipped').length;
-      renderBatchQueue();
-      if (rem > 0) {
-        document.getElementById('recoveryText').textContent = `${done} of ${batchQueue.length} bills were already processed. Do you want to Resume Remaining (${rem}) or Start Fresh?`;
-        document.getElementById('recoveryCard').classList.remove('hidden');
-      }
-    }
-  } catch (_) {}
-}
-
-function resumeSavedBatch() { document.getElementById('recoveryCard').classList.add('hidden'); openNextPendingInQueue(); }
-async function startFreshBatch() {
-  if (hasPendingBatchItems() && !confirm('Clear current batch queue and start fresh?')) return;
-  batchQueue = []; activeQueueId = null;
-  localStorage.removeItem('batchQueueMeta');
-  try { await idbClearAll(); } catch (_) {}
-  document.getElementById('recoveryCard').classList.add('hidden');
-  renderBatchQueue();
-}
-
-function openSettings() {
-  document.getElementById('apiUrl').value = localStorage.getItem('apiUrl') || '';
-  document.getElementById('apiPin').value = localStorage.getItem('apiPin') || '';
-  document.getElementById('settingsCard').classList.remove('hidden');
-}
-
-function saveSettings() {
-  localStorage.setItem('apiUrl', document.getElementById('apiUrl').value.trim());
-  localStorage.setItem('apiPin', document.getElementById('apiPin').value.trim());
-  document.getElementById('settingsCard').classList.add('hidden');
-  loadInitData();
-}
-
-function getDefaultPeopleList() {
-  const allNames = state.people.map(p => p.Display_Name);
-  try {
-    const saved = JSON.parse(localStorage.getItem('defaultBillPeople') || 'null');
-    if (Array.isArray(saved) && saved.length) {
-      const valid = saved.filter(n => allNames.includes(n));
-      if (valid.length) return valid;
-    }
-  } catch (_) {}
-  return allNames;
-}
-function saveDefaultPeopleList(namesArr) { localStorage.setItem('defaultBillPeople', JSON.stringify(namesArr)); renderPeople(); }
-function saveCurrentAsDefaultPeople() {
-  const arr = Array.from(involved);
-  if (!arr.length) return alert('Select at least 1 person first.');
-  saveDefaultPeopleList(arr);
-  const btn = document.getElementById('saveDefBtn');
-  btn.textContent = '✓ Saved!'; setTimeout(() => { btn.textContent = '⭐ Save Default'; }, 1500);
-}
-function togglePersonDefault(idx) {
-  const name = state.people[idx].Display_Name, cur = new Set(getDefaultPeopleList());
-  if (cur.has(name)) { if (cur.size <= 1) return alert('Keep at least 1 default person.'); cur.delete(name); }
-  else cur.add(name);
-  saveDefaultPeopleList(Array.from(cur));
-}
-
-async function api(payload, timeoutMs = 45000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(localStorage.getItem('apiUrl'), {
-      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...payload, pin: localStorage.getItem('apiPin') }), signal: ctrl.signal
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error);
-    return json.data;
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Request timed out. Check Apps Script Executions.');
-    throw e;
-  } finally { clearTimeout(timer); }
-}
-
-async function loadInitData() {
-  try {
-    state = await api({ action: 'getInitData' });
-    document.getElementById('userBadge').textContent = `Signed in as: ${state.currentUser || 'Admin'}`;
-    renderDashboard(); renderItemsAnalyticsInit(); renderChartsInit(); renderPeople(); renderCards();
-  } catch (e) { alert('Connection error: ' + e.message); openSettings(); }
-}
-
-function showTab(id, btn) {
-  ['scan','dash','items','charts','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  (btn || document.getElementById('nav-'+id)).classList.add('active');
-  if (id === 'charts') renderCharts();
-  if (id === 'items') renderItemsAnalytics();
-}
-
-function openModal(title, html) {
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalBody').innerHTML = html;
-  document.getElementById('modalBg').classList.remove('hidden');
-}
-function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
-
-// --- BATCH UPLOAD & QUEUE ---
-async function handleFiles(fileList) {
-  const files = Array.from(fileList);
-  if (!files.length) return;
-  const statusEl = document.getElementById('scanStatus');
-  document.getElementById('recoveryCard').classList.add('hidden');
-
-  const existingHashes = new Map(state.bills.filter(b => b.File_Hash).map(b => [String(b.File_Hash), b]));
-  for (let i = 0; i < files.length; i++) {
-    statusEl.textContent = `Preparing ${i+1} of ${files.length}...`;
-    try {
-      const processed = await compressAndHash(files[i]);
-      const qid = 'Q' + Date.now() + '_' + i;
-      const dupBill = existingHashes.get(processed.hash);
-      if (dupBill) {
-        batchQueue.push({
-          id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType,
-          status: 'already_exists', existingBillId: dupBill.Bill_ID,
-          label: `${dupBill.Store} ($${Number(dupBill.Grand_Total).toFixed(2)})`, dupReason: 'Exact same photo already uploaded'
-        });
-      } else {
-        await idbSet(qid, processed.base64);
-        batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'pending', label: files[i].name });
-      }
-    } catch (e) { console.error(e); }
-  }
-  statusEl.textContent = `Added ${files.length} bill(s) to queue. Tap any bill or Next Pending to scan.`;
-  persistQueueMeta();
-  openNextPendingInQueue();
-}
-
-function renderBatchQueue() {
-  const card = document.getElementById('batchQueueCard');
-  if (!batchQueue.length) { card.classList.add('hidden'); return; }
-  card.classList.remove('hidden');
-  const counts = { saved:0, pending:0, ready:0, skipped:0, already_exists:0 };
-  batchQueue.forEach(q => counts[q.status] = (counts[q.status] || 0) + 1);
-  document.getElementById('batchSummaryLine').textContent =
-    `${counts.saved} Saved • ${counts.pending + counts.ready} Pending • ${counts.already_exists} Already Exists • ${counts.skipped} Skipped`;
-
-  const badgeMap = {
-    pending: '<span class="badge info">Pending</span>', ready: '<span class="badge warn">Ready</span>',
-    saved: '<span class="badge ok">Saved</span>', skipped: '<span class="badge warn">Skipped</span>',
-    already_exists: '<span class="badge err">Already Exists</span>'
-  };
-  document.getElementById('batchQueueList').innerHTML = batchQueue.map((q, idx) => `
-    <div class="q-row" onclick="openQueueItem('${esc(q.id)}')">
-      <div style="min-width:0;flex:1">
-        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div>
-        <div class="muted">${esc(q.fileName)}</div>
-      </div>
-      ${badgeMap[q.status] || ''}
-    </div>`).join('');
-}
-
-function openNextPendingInQueue() {
-  const next = batchQueue.find(q => q.status === 'pending' || q.status === 'ready');
-  if (next) openQueueItem(next.id);
-  else closeBillOverlay();
-}
-
-async function openQueueItem(qid) {
-  const q = batchQueue.find(x => x.id === qid);
-  if (!q) return;
-  activeQueueId = qid; lookupCache = {};
-  if ((q.status === 'already_exists' || q.status === 'saved') && q.existingBillId) {
-    return openSavedBillOverlay(q.existingBillId, q.status === 'already_exists' ? 'Already Exists' : 'Saved');
-  }
-
-  openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of ${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
-  const base64 = await idbGet(qid);
-  activePhotoSrc = base64 ? `data:${q.mimeType || 'image/jpeg'};base64,${base64}` : '';
-  document.getElementById('viewReceiptBtn').classList.toggle('hidden', !activePhotoSrc);
-
-  if (q.extracted) { isEditMode = false; loadExtractedIntoReview(q.extracted, base64 || ''); return; }
-  if (!base64) { closeBillOverlay(); return alert('Image data missing from browser storage. Please re-upload.'); }
-
-  document.getElementById('overlayLoading').classList.remove('hidden');
-  document.getElementById('overlayContent').classList.add('hidden');
-  let secs = 0;
-  document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (0s)`;
-  const tick = setInterval(() => { secs++; document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (${secs}s)`; }, 1000);
-
-  try {
-    const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType: q.mimeType || 'image/jpeg', fileHash: q.hash });
-    clearInterval(tick);
-    document.getElementById('overlayLoading').classList.add('hidden');
-    document.getElementById('overlayContent').classList.remove('hidden');
-
-    if (res.duplicate && res.duplicate.tier === 1) {
-      q.status = 'already_exists'; q.existingBillId = res.duplicate.existing.Bill_ID;
-      q.label = `${res.duplicate.existing.Store} ($${Number(res.duplicate.existing.Grand_Total).toFixed(2)})`;
-      persistQueueMeta();
-      return openSavedBillOverlay(q.existingBillId, 'Already Exists');
-    }
-
-    q.extracted = res;
-    q.label = `${res.extracted.store || q.fileName} ($${Number(res.extracted.grand_total || 0).toFixed(2)})`;
-    q.status = res.duplicate ? 'already_exists' : 'ready';
-    if (res.duplicate && res.duplicate.existing) q.existingBillId = res.duplicate.existing.Bill_ID;
-    persistQueueMeta();
-    isEditMode = false;
-    loadExtractedIntoReview(res, base64);
-  } catch (e) {
-    clearInterval(tick);
-    document.getElementById('overlayLoading').classList.add('hidden');
-    document.getElementById('overlayContent').classList.remove('hidden');
-    alert('Scan failed: ' + e.message);
-    closeBillOverlay();
-  }
-}
-
-function skipCurrentBill() {
-  if (!activeQueueId) return closeBillOverlay();
-  const q = batchQueue.find(x => x.id === activeQueueId);
-  if (q && q.status !== 'saved') { q.status = 'skipped'; persistQueueMeta(); }
-  const next = batchQueue.find(x => x.id !== activeQueueId && (x.status === 'pending' || x.status === 'ready'));
-  if (next) openQueueItem(next.id);
-  else closeBillOverlay();
-}
-
-function toggleTextAiBox() { document.getElementById('textAiBox').classList.toggle('hidden'); }
-
-async function submitTextToAI() {
-  const txt = document.getElementById('aiTextInput').value.trim();
-  if (!txt) return alert('Enter or paste expense text first.');
-  activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {};
-  openOverlayShell('AI Text Expense', 'Parsing', 'info', false);
-  document.getElementById('overlayLoading').classList.remove('hidden');
-  document.getElementById('overlayContent').classList.add('hidden');
-  document.getElementById('overlayLoadingText').textContent = 'Parsing text with Gemini AI...';
-  try {
-    const res = await api({ action: 'parseTextReceipt', text: txt });
-    document.getElementById('aiTextInput').value = '';
-    document.getElementById('textAiBox').classList.add('hidden');
-    document.getElementById('overlayLoading').classList.add('hidden');
-    document.getElementById('overlayContent').classList.remove('hidden');
-    loadExtractedIntoReview(res, '');
-  } catch (e) { closeBillOverlay(); alert('AI text parse failed: ' + e.message); }
-}
-
-function startManualBill() {
-  activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {}; dupOverridden = false;
-  const defPeople = getDefaultPeopleList();
-  involved = new Set(defPeople);
-  currentBill = {
-    store: '', date: todayISO(), time: '', maskedLabel: 'Manual Entry',
-    subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '',
-    autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
-    imageBase64: '', duplicate: null,
-    items: [{ name: '', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: [...defPeople] }]
-  };
-  openOverlayShell('Manual Expense', 'New', 'info', false);
-  renderReview();
-}
-
-async function openSavedBillOverlay(billId, statusLabel) {
-  try {
-    lookupCache = {};
-    const data = await api({ action: 'getBillDetails', billId });
-    isEditMode = true; currentBill = data;
-    const namesInBill = new Set();
-    data.items.forEach(it => it.splitBetween.forEach(n => namesInBill.add(n)));
-    involved = namesInBill.size ? namesInBill : new Set(getDefaultPeopleList());
-    activePhotoSrc = data.driveUrl || '';
-    const badgeCls = statusLabel === 'Already Exists' ? 'err' : 'ok';
-    openOverlayShell(`${data.store} (${data.billId})`, statusLabel || 'Saved', badgeCls, Boolean(activeQueueId));
-    renderReview();
-  } catch (e) { alert('Could not load bill: ' + e.message); }
-}
-
-function openExistingFromDup() {
-  if (currentBill && currentBill.duplicate && currentBill.duplicate.existing) {
-    openSavedBillOverlay(currentBill.duplicate.existing.Bill_ID, 'Already Exists');
-  }
-}
-
-function openOverlayShell(title, badgeText, badgeCls, showSkip) {
-  document.getElementById('overlayTitle').textContent = title;
-  const b = document.getElementById('overlayStatusBadge');
-  b.textContent = badgeText; b.className = 'badge ' + (badgeCls || 'info');
-  document.getElementById('skipBillBtn').classList.toggle('hidden', !showSkip);
-  document.getElementById('overlayLoading').classList.add('hidden');
-  document.getElementById('overlayContent').classList.remove('hidden');
-  document.getElementById('billOverlay').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeBillOverlay() {
-  document.getElementById('billOverlay').classList.add('hidden');
-  document.body.style.overflow = '';
-  isEditMode = false; activeQueueId = null;
-}
-
-function openReceiptPhotoPopup() {
-  if (!activePhotoSrc) return alert('No receipt photo attached to this bill.');
-  let imgSrc = activePhotoSrc, driveLinkHtml = '';
-  if (activePhotoSrc.includes('drive.google.com')) {
-    const m = activePhotoSrc.match(/\/d\/([a-zA-Z0-9_-]+)/) || activePhotoSrc.match(/id=([a-zA-Z0-9_-]+)/);
-    if (m) imgSrc = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600`;
-    driveLinkHtml = `<div style="margin-top:8px;text-align:center"><a href="${esc(activePhotoSrc)}" target="_blank" style="color:var(--pri);font-size:13px">Open full-res in Google Drive ↗</a></div>`;
-  }
-  openModal('Receipt Photo', `<img class="photo-img" src="${esc(imgSrc)}" alt="Receipt">${driveLinkHtml}`);
-}
-
-function loadExtractedIntoReview(res, base64) {
-  currentBill = { ...res.extracted, ...res.meta, imageBase64: base64, duplicate: res.duplicate };
-  const defPeople = getDefaultPeopleList();
-  involved = new Set(defPeople);
-  currentBill.items = (currentBill.items || []).map(it => ({
-    ...it, raw_name: it.raw_name || it.name || '', item_code: it.item_code || '',
-    discount: Number(it.discount || 0), splitBetween: [...defPeople]
-  }));
-  renderReview();
-}
-
-// --- REVIEW SCREEN & MATH ---
-function renderReview() {
-  document.getElementById('editStore').value = currentBill.store || '';
-  document.getElementById('editDate').value = currentBill.date || todayISO();
-  document.getElementById('billMeta').textContent = currentBill.maskedLabel || '';
-  document.getElementById('editTax').value = Number(currentBill.tax || 0).toFixed(2);
-  document.getElementById('editTip').value = Number(currentBill.tip || 0).toFixed(2);
-  document.getElementById('editFees').value = Number(currentBill.fees || 0).toFixed(2);
-  document.getElementById('editTotal').value = Number(currentBill.grand_total || 0).toFixed(2);
-  document.getElementById('editNotes').value = currentBill.notes || '';
-  document.getElementById('viewReceiptBtn').classList.toggle('hidden', !activePhotoSrc);
-
-  document.getElementById('swToggleWrap').classList.toggle('hidden', isEditMode);
-  document.getElementById('saveBillBtn').textContent = isEditMode ? 'Update Saved Bill' : (activeQueueId ? 'Save & Next Bill' : 'Save Bill');
-
-  const dupEl = document.getElementById('dupBanner');
-  if (!isEditMode && currentBill.duplicate) {
-    dupEl.classList.remove('hidden');
-    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Saved: ${currentBill.duplicate.existing.Store} $${currentBill.duplicate.existing.Grand_Total})`;
-    document.getElementById('overlayStatusBadge').textContent = 'Already Exists';
-    document.getElementById('overlayStatusBadge').className = 'badge err';
-  } else dupEl.classList.add('hidden');
-
-  const selectedPayer = isEditMode ? currentBill.paidBy : currentBill.autoPaidBy;
-  document.getElementById('paidBySelect').innerHTML = '<option value="">-- Select Payer --</option>' + state.people.map(p =>
-    `<option value="${esc(p.Display_Name)}" ${p.Display_Name === selectedPayer ? 'selected' : ''}>${esc(p.Display_Name)}</option>`
-  ).join('');
-
-  const saveCardWrap = document.getElementById('saveCardWrap');
-  if (!isEditMode && currentBill.cardHash && !currentBill.autoPaidBy) {
-    saveCardWrap.classList.remove('hidden');
-    document.getElementById('saveCardText').textContent = `Save ${currentBill.maskedLabel} to this person`;
-  } else saveCardWrap.classList.add('hidden');
-
-  renderPeopleChips(); recalc();
-}
-
-function updateHeaderNum(field, val) { currentBill[field] = parseFloat(val) || 0; recalc(); }
-
-function renderPeopleChips() {
-  document.getElementById('billPeopleChips').innerHTML = state.people.map((p, idx) => {
-    const on = involved.has(p.Display_Name);
-    return `<span class="pill ${on?'on':''}" onclick="toggleInvolvedIdx(${idx})">${on?'✓ ':''}${esc(p.Display_Name)}</span>`;
-  }).join('');
-}
-
-function toggleInvolvedIdx(idx) {
-  const name = state.people[idx].Display_Name;
-  if (involved.has(name)) {
-    involved.delete(name);
-    currentBill.items.forEach(it => { it.splitBetween = it.splitBetween.filter(p => p !== name); });
-  } else involved.add(name);
-  renderPeopleChips(); recalc();
-}
-
-function splitAllEqually() {
-  const arr = Array.from(involved);
-  if (!arr.length) return alert('Select at least 1 person first.');
-  currentBill.items.forEach(it => it.splitBetween = [...arr]);
-  recalc();
-}
-
-function splitAll2to1() {
-  const arr = Array.from(involved);
-  if (arr.length < 2) return alert('Select at least 2 people first.');
-  const weighted = [arr[0], arr[0], ...arr.slice(1)];
-  currentBill.items.forEach(it => it.splitBetween = [...weighted]);
-  recalc();
-}
-
-function updateSplitModeIndicator() {
-  const b11 = document.getElementById('btnSplit11'), b21 = document.getElementById('btnSplit21'), badge = document.getElementById('splitModeBadge');
-  const invArr = Array.from(involved), items = currentBill.items || [];
-  const isAll11 = items.length > 0 && invArr.length > 0 && items.every(it => it.splitBetween.length === invArr.length && invArr.every(p => it.splitBetween.filter(x => x === p).length === 1));
-  const isAll21 = items.length > 0 && invArr.length >= 2 && items.every(it => it.splitBetween.length === invArr.length + 1 && invArr.every((p, idx) => it.splitBetween.filter(x => x === p).length === (idx === 0 ? 2 : 1)));
-
-  b11.className = 'sm' + (isAll11 ? ' active-11' : ''); b11.textContent = isAll11 ? '✓ All 1:1' : 'All 1:1';
-  b21.className = 'sm' + (isAll21 ? ' active-21' : ''); b21.textContent = isAll21 ? '✓ All 2:1' : 'All 2:1';
-  if (isAll11) { badge.className = 'badge info'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: 1:1'; }
-  else if (isAll21) { badge.className = 'badge info'; badge.style.background = '#4c1d95'; badge.style.color = '#ddd6fe'; badge.textContent = 'Split: 2:1'; }
-  else { badge.className = 'badge warn'; badge.style.background = ''; badge.style.color = ''; badge.textContent = 'Split: Custom'; }
-}
-
-function addManualItemRow() {
-  currentBill.items.push({ name: 'New Item', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: Array.from(involved) });
-  recalc();
-}
-function removeItemRow(idx) { currentBill.items.splice(idx, 1); delete lookupCache[idx]; recalc(); }
-function updateItemName(idx, val) { currentBill.items[idx].name = val; renderLiveBreakdownTable(); }
-function updateItemPrice(idx, val) { currentBill.items[idx].price = parseFloat(val) || 0; recalc(); }
-function updateItemDiscount(idx, val) {
-  const it = currentBill.items[idx];
-  const oldDisc = Number(it.discount || 0), newDisc = Math.max(0, parseFloat(val) || 0);
-  it.price = +(Number(it.price || 0) - (newDisc - oldDisc)).toFixed(2);
-  it.discount = newDisc; recalc();
-}
-function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
-function toggleItemPerson(idx, pIdx) {
-  const name = Array.from(involved)[pIdx], arr = currentBill.items[idx].splitBetween;
-  const cnt = arr.filter(x => x === name).length;
-  if (cnt === 0 || cnt === 1) arr.push(name);
-  else currentBill.items[idx].splitBetween = arr.filter(x => x !== name);
-  recalc();
-}
-
-// --- ON-DEMAND ITEM LOOKUP (ONE VS ALL) ---
-async function lookupItemAt(idx) {
-  const it = currentBill.items[idx];
-  lookupCache[idx] = { loading: true }; renderItems();
-  try {
-    const res = await api({
-      action: 'lookupItemName',
-      store: document.getElementById('editStore').value || currentBill.store || '',
-      itemCode: it.item_code || '', rawName: it.raw_name || it.name || ''
-    });
-    lookupCache[idx] = { suggested: res.actualName, source: res.source };
-  } catch (e) { delete lookupCache[idx]; alert('Lookup failed: ' + e.message); }
-  renderItems();
-}
-
-function applyLookupJustThis(idx) {
-  const sug = lookupCache[idx] && lookupCache[idx].suggested;
-  if (sug) currentBill.items[idx].name = sug;
-  delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
-}
-
-async function applyLookupAllAndCatalog(idx) {
-  const it = currentBill.items[idx], sug = lookupCache[idx] && lookupCache[idx].suggested;
-  if (!sug) return;
-  const store = document.getElementById('editStore').value || currentBill.store || '';
-  const code = it.item_code || '', raw = it.raw_name || it.name || '';
-  it.name = sug;
-
-  batchQueue.forEach(q => {
-    if ((q.status === 'ready' || q.status === 'skipped') && q.extracted && q.extracted.extracted && q.extracted.extracted.items) {
-      q.extracted.extracted.items.forEach(qit => {
-        if ((code && qit.item_code === code) || (raw && (qit.raw_name || qit.name) === raw)) qit.name = sug;
-      });
-    }
-  });
-  persistQueueMeta();
-  delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
-  try { await api({ action: 'saveCatalogItem', store, itemCode: code, rawName: raw, actualName: sug }); }
-  catch (e) { console.error('Catalog save failed:', e); }
-}
-function dismissLookup(idx) { delete lookupCache[idx]; renderItems(); }
-
-function renderItems() {
-  const invArr = Array.from(involved);
-  document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => {
-    const shareParts = Object.entries(it.shares || {}).map(([k, v]) => `<strong>${esc(k)}:</strong> $${Number(v).toFixed(2)}`);
-    const taxNote = (it.itemTax > 0 || it.extraShare > 0) ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)` : '';
-    const discBadge = Number(it.discount || 0) > 0 ? ` <span class="badge ok">Disc -$${Number(it.discount).toFixed(2)}</span>` : '';
-    const lk = lookupCache[i];
-    let lookupHtml = '';
-    if (lk && lk.loading) lookupHtml = `<div class="lookup-box">Looking up item name...</div>`;
-    else if (lk && lk.suggested) {
-      lookupHtml = `
-        <div class="lookup-box">
-          <div>Suggested (${lk.source === 'catalog' ? 'Catalog' : 'AI'}): <strong>${esc(lk.suggested)}</strong></div>
-          <div class="row" style="margin-top:6px">
-            <button class="sm" onclick="applyLookupJustThis(${i})">Just This Bill</button>
-            <button class="sm pri" onclick="applyLookupAllAndCatalog(${i})">Apply to All Pending & Save</button>
-            <button class="sm" onclick="dismissLookup(${i})">✕</button>
-          </div>
-        </div>`;
-    }
-    return `
-      <div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
-        <div class="row between">
-          <input type="text" class="name-in" value="${esc(it.name)}" placeholder="Item name" onchange="updateItemName(${i}, this.value)">
-          <button class="sm" onclick="lookupItemAt(${i})" title="Look up full item name">🔍</button>
-          <button class="sm" onclick="removeItemRow(${i})" title="Remove item">✕</button>
-        </div>
-        ${lookupHtml}
-        <div class="row" style="margin-top:6px">
-          <label class="muted">Net $: <input type="number" step="0.01" class="price-in" value="${Number(it.price).toFixed(2)}" onchange="updateItemPrice(${i}, this.value)"></label>
-          <label class="muted">Disc -$: <input type="number" step="0.01" class="price-in" style="width:66px;color:#86efac" value="${Number(it.discount || 0).toFixed(2)}" onchange="updateItemDiscount(${i}, this.value)"></label>
-          <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label>
-        </div>
-        <div class="row" style="margin-top:6px">
-          ${invArr.map((p, pIdx) => {
-            const cnt = it.splitBetween.filter(x => x === p).length;
-            const cls = cnt >= 2 ? 'on2' : (cnt === 1 ? 'on' : '');
-            const lbl = cnt >= 2 ? `${p} (${cnt}x)` : (cnt === 1 ? `${p} (1x)` : p);
-            return `<span class="pill ${cls}" onclick="toggleItemPerson(${i},${pIdx})">${esc(lbl)}</span>`;
-          }).join('')}
-        </div>
-        <div class="share-line">
-          Row: <strong>$${Number(it.totalLine || 0).toFixed(2)}</strong><span class="muted">${taxNote}</span>${discBadge}
-          ${shareParts.length ? ' → ' + shareParts.join(' · ') : ' → <span style="color:var(--err)">Unassigned</span>'}
-        </div>
-      </div>`;
-  }).join('') || '<p class="muted">No items yet. Tap + Item above.</p>';
-}
-
-function buildBreakdownTableHtml(bill) {
-  const peopleSet = new Set();
-  (bill.items || []).forEach(it => { (it.splitBetween || []).forEach(p => peopleSet.add(p)); Object.keys(it.shares || {}).forEach(p => peopleSet.add(p)); });
-  const cols = Array.from(peopleSet), colTotals = Object.fromEntries(cols.map(c => [c, 0]));
-  let grand = 0;
-  const rowsHtml = (bill.items || []).map(it => {
-    grand += Number(it.totalLine || 0);
-    const cells = cols.map(p => {
-      const amt = Number((it.shares || {})[p] || 0), cnt = (it.splitBetween || []).filter(x => x === p).length;
-      colTotals[p] += amt;
-      if (!amt && !cnt) return `<td class="muted">—</td>`;
-      return `<td>$${amt.toFixed(2)} <span class="mult">${cnt ? cnt+'x' : ''}</span></td>`;
-    }).join('');
-    return `<tr><td title="${esc(it.name)}">${esc(it.name)}</td>${cells}<td><strong>$${Number(it.totalLine || 0).toFixed(2)}</strong></td></tr>`;
-  }).join('');
-  return `<table class="split-tbl"><thead><tr><th>Item</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td>Grand Total</td>${cols.map(c => `<td>$${colTotals[c].toFixed(2)}</td>`).join('')}<td>$${grand.toFixed(2)}</td></tr></tfoot></table>`;
-}
-
-function buildOverallSummaryHtml(bill) {
-  const peopleSet = new Set();
-  (bill.items || []).forEach(it => { (it.splitBetween || []).forEach(p => peopleSet.add(p)); Object.keys(it.shares || {}).forEach(p => peopleSet.add(p)); });
-  const cols = Array.from(peopleSet);
-  let commonTotal = 0, grandTotal = 0;
-  const commonByPerson = Object.fromEntries(cols.map(c => [c, 0])), personalByPerson = Object.fromEntries(cols.map(c => [c, 0])), overallByPerson = Object.fromEntries(cols.map(c => [c, 0]));
-  (bill.items || []).forEach(it => {
-    const uniq = Array.from(new Set(it.splitBetween || [])), lineTot = Number(it.totalLine || 0);
-    grandTotal += lineTot;
-    Object.entries(it.shares || {}).forEach(([p, v]) => { if (overallByPerson[p] !== undefined) overallByPerson[p] += Number(v); });
-    if (uniq.length > 1) {
-      commonTotal += lineTot;
-      Object.entries(it.shares || {}).forEach(([p, v]) => { if (commonByPerson[p] !== undefined) commonByPerson[p] += Number(v); });
-    } else if (uniq.length === 1 && personalByPerson[uniq[0]] !== undefined) personalByPerson[uniq[0]] += lineTot;
-  });
-  if (!cols.length) return '';
-  return `
-    <div class="sum-sec">
-      <div class="sum-title">1. Common (Shared)</div>
-      <div class="sum-row" style="border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px">
-        <strong>Common Overall</strong><strong style="color:#93c5fd">$${commonTotal.toFixed(2)}</strong>
-      </div>
-      ${cols.map(c => `<div class="sum-row"><span class="muted">${esc(c)} (Split Common)</span><span>$${commonByPerson[c].toFixed(2)}</span></div>`).join('')}
-    </div>
-    <div class="sum-sec">
-      <div class="sum-title">2. Personal Overall</div>
-      ${cols.map(c => `<div class="sum-row"><span>${esc(c)} Personal</span><strong>$${personalByPerson[c].toFixed(2)}</strong></div>`).join('')}
-    </div>
-    <div class="sum-sec final">
-      <div class="sum-title" style="color:#86efac">3. Overall Final Total (Personal + Common)</div>
-      ${cols.map(c => `<div class="sum-row"><span><strong>${esc(c)}</strong> <span class="muted">($${personalByPerson[c].toFixed(2)} + $${commonByPerson[c].toFixed(2)})</span></span><strong style="color:var(--ok);font-size:14px">$${overallByPerson[c].toFixed(2)}</strong></div>`).join('')}
-      <div class="sum-row" style="border-top:1px solid #14532d;margin-top:6px;padding-top:6px"><strong>Bill Grand Total</strong><strong>$${grandTotal.toFixed(2)}</strong></div>
-    </div>`;
-}
-
-function renderLiveBreakdownTable() {
-  document.getElementById('liveBreakdownTable').innerHTML = buildBreakdownTableHtml(currentBill);
-  document.getElementById('liveOverallSummary').innerHTML = buildOverallSummaryHtml(currentBill);
-}
-
-function recalc() {
-  const taxableSum = currentBill.items.filter(i => i.is_taxable).reduce((s, i) => s + Number(i.price), 0);
-  const effRate = taxableSum > 0 ? Number(currentBill.tax || 0) / taxableSum : 0;
-  const extras = Number(currentBill.tip || 0) + Number(currentBill.fees || 0);
-  const itemsSub = currentBill.items.reduce((s, i) => s + Number(i.price), 0);
-  currentBill.subtotal = +itemsSub.toFixed(2);
-  if (currentBill.maskedLabel === 'Manual Entry' && !isEditMode && Number(currentBill.grand_total) === 0 && itemsSub > 0) {
-    currentBill.grand_total = +(itemsSub + Number(currentBill.tax || 0) + extras).toFixed(2);
-    document.getElementById('editTotal').value = currentBill.grand_total.toFixed(2);
-  }
-  const personTotals = {}; let sumShares = 0, unassignedCount = 0;
-  currentBill.items.forEach(it => {
-    it.itemTax = it.is_taxable ? +(Number(it.price) * effRate).toFixed(4) : 0;
-    it.extraShare = itemsSub > 0 ? +((Number(it.price) / itemsSub) * extras).toFixed(4) : 0;
-    it.totalLine = +(Number(it.price) + it.itemTax + it.extraShare).toFixed(2);
-    it.shares = {};
-    if (!it.splitBetween.length) { unassignedCount++; return; }
-    const n = it.splitBetween.length, base = Math.floor((it.totalLine / n) * 100) / 100, rem = Math.round((it.totalLine - base * n) * 100);
-    it.splitBetween.forEach((p, idx) => {
-      const share = +(base + (idx === 0 ? rem / 100 : 0)).toFixed(2);
-      it.shares[p] = +((it.shares[p] || 0) + share).toFixed(2);
-      personTotals[p] = +((personTotals[p] || 0) + share).toFixed(2);
-      sumShares = +(sumShares + share).toFixed(2);
-    });
-  });
-  currentBill.personTotals = personTotals; currentBill._sumShares = sumShares; currentBill._unassigned = unassignedCount;
-  const diff = +(sumShares - Number(currentBill.grand_total)).toFixed(2); currentBill._diff = diff;
-  updateSplitModeIndicator(); renderItems(); renderLiveBreakdownTable();
-
-  const badge = document.getElementById('reconBadge'), vMsg = document.getElementById('validationMsg');
-  if (unassignedCount > 0) { badge.className = 'badge err'; badge.textContent = `${unassignedCount} Unassigned`; vMsg.textContent = 'Every item must be assigned to at least 1 person.'; }
-  else if (Math.abs(diff) > 0.02) { badge.className = 'badge err'; badge.textContent = `Mismatch: $${diff.toFixed(2)}`; vMsg.textContent = `Split sum ($${sumShares.toFixed(2)}) ≠ Bill Total ($${Number(currentBill.grand_total).toFixed(2)}).`; }
-  else { badge.className = 'badge ok'; badge.textContent = 'Balanced ($0.00 diff)'; vMsg.textContent = ''; }
-
-  document.getElementById('totalsSummary').innerHTML =
-    Object.entries(personTotals).map(([k,v]) => `<strong>${esc(k)}:</strong> $${v.toFixed(2)}`).join(' • ') +
-    ` &nbsp;|&nbsp; Total: <strong>$${Number(currentBill.grand_total).toFixed(2)}</strong>`;
-}
-
-function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
-function copyCurrentBillWhatsApp() {
-  const totals = {};
-  const lines = (currentBill.items || []).map(it => {
-    Object.entries(it.shares || {}).forEach(([k, v]) => totals[k] = (totals[k] || 0) + Number(v));
-    return `• ${it.name} ($${Number(it.totalLine).toFixed(2)}): ${Object.entries(it.shares || {}).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(', ')}`;
-  });
-  const txt = `${currentBill.store} (${currentBill.date}) — Total: $${Number(currentBill.grand_total).toFixed(2)} (Paid by ${document.getElementById('paidBySelect').value || currentBill.paidBy})\n` +
-    (currentBill.notes ? `Note: ${currentBill.notes}\n` : '') + lines.join('\n') + '\n\nTotals: ' + Object.entries(totals).map(([k, v]) => `${k}: $${v.toFixed(2)}`).join(' | ');
-  copyText(txt);
-}
-async function copyText(str) { try { await navigator.clipboard.writeText(str); alert('Copied!'); } catch (_) { prompt('Copy summary:', str); } }
-
-async function saveCurrentBill() {
-  recalc();
-  currentBill.store = document.getElementById('editStore').value.trim() || 'Expense';
-  currentBill.date = document.getElementById('editDate').value || todayISO();
-  currentBill.notes = document.getElementById('editNotes').value.trim();
-  const paidBy = document.getElementById('paidBySelect').value;
-  if (!paidBy) return alert('Select who paid.');
-  if (!currentBill.items.length) return alert('Add at least 1 item.');
-  if (currentBill._unassigned > 0) return alert(`${currentBill._unassigned} item(s) have no people selected.`);
-  if (Math.abs(currentBill._diff) > 0.02 && !confirm(`Split sum ($${currentBill._sumShares.toFixed(2)}) ≠ Bill Total ($${Number(currentBill.grand_total).toFixed(2)}). Save anyway?`)) return;
-
-  const btn = document.getElementById('saveBillBtn'); btn.disabled = true; btn.textContent = 'Saving...';
-  try {
-    currentBill.paidBy = paidBy;
-    if (isEditMode) {
-      await api({ action: 'updateBill', bill: currentBill });
-      await loadInitData();
-      if (activeQueueId) openNextPendingInQueue(); else closeBillOverlay();
+function setupSheets() {
+  const ss = getSS();
+  Object.keys(SHEET_SCHEMAS).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    const cols = SHEET_SCHEMAS[name];
+    if (!sh) {
+      sh = ss.insertSheet(name);
+      sh.appendRow(cols);
+      sh.setFrozenRows(1);
     } else {
-      currentBill.saveCardMapping = !document.getElementById('saveCardWrap').classList.contains('hidden') && document.getElementById('saveCardChk').checked;
-      currentBill.auditNote = dupOverridden ? 'Duplicate overridden' : '';
-      const savedRes = await api({ action: 'saveBill', bill: currentBill, imageBase64: currentBill.imageBase64, pushSplitwise: document.getElementById('pushSplitwiseChk').checked });
-      if (activeQueueId) {
-        const q = batchQueue.find(x => x.id === activeQueueId);
-        if (q) { q.status = 'saved'; q.existingBillId = savedRes.billId; q.label = `${currentBill.store} ($${Number(currentBill.grand_total).toFixed(2)})`; delete q.extracted; try { await idbDel(activeQueueId); } catch (_) {} persistQueueMeta(); }
-        await loadInitData(); openNextPendingInQueue();
-      } else { await loadInitData(); closeBillOverlay(); }
+      ensureColumns(sh, cols);
     }
-  } catch (e) { alert('Save failed: ' + e.message); }
-  btn.disabled = false;
-}
-
-// --- DASHBOARD ---
-function renderDashboard() {
-  const activeBalances = state.balances.filter(b => b.paid > 0 || b.owed > 0);
-  document.getElementById('balancesList').innerHTML = activeBalances.map(b => {
-    const status = b.net >= 0 ? `Gets back $${b.net.toFixed(2)}` : `Owes $${Math.abs(b.net).toFixed(2)}`;
-    return `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><strong>${esc(b.name)}</strong><span class="badge ${b.net>=0?'ok':'err'}">${status}</span></div>`;
-  }).join('') || '<p class="muted">No bills saved yet.</p>';
-  renderBillsList();
-}
-function clearSearch() { document.getElementById('searchQuery').value = ''; document.getElementById('searchFrom').value = ''; document.getElementById('searchTo').value = ''; renderBillsList(); }
-function renderBillsList() {
-  const q = (document.getElementById('searchQuery').value || '').trim().toLowerCase(), from = document.getElementById('searchFrom').value, to = document.getElementById('searchTo').value;
-  const filtered = state.bills.filter(b => (!from || b.Date >= from) && (!to || b.Date <= to) && (!q || [b.Store, b.Paid_By, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase().includes(q)));
-  document.getElementById('billsHistory').innerHTML = filtered.map(b => {
-    const isSynced = b.Splitwise_Status === 'Synced';
-    return `<div style="padding:10px 0;border-top:1px solid var(--line)">
-      <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')"><strong>${esc(b.Store)} ($${Number(b.Grand_Total).toFixed(2)})</strong><span class="badge ${isSynced?'ok':'warn'}">${esc(b.Splitwise_Status || 'Saved')}</span></div>
-      <div class="muted" style="margin:3px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div>
-      ${b.Notes ? `<div class="muted" style="color:#cbd5e1;margin-bottom:4px">📝 ${esc(b.Notes)}</div>` : ''}
-      <div class="row" style="margin-top:6px">
-        <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')">📋 View / Edit</button>
-        <button class="sm" onclick="viewHistoryModal('${esc(b.Bill_ID)}')">🕒 History</button>
-        ${!isSynced ? `<button class="sm pri" onclick="pushBillSplitwise('${esc(b.Bill_ID)}')">↗️ Splitwise</button>` : ''}
-        <button class="sm err" onclick="deleteSavedBill('${esc(b.Bill_ID)}','${esc(b.Store)}')">🗑️</button>
-      </div></div>`;
-  }).join('') || '<p class="muted">No matching bills found.</p>';
-}
-async function viewHistoryModal(billId) {
-  try {
-    const logs = await api({ action: 'getBillHistory', billId });
-    openModal(`Edit History (${billId})`, logs.length ? logs.map(l => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(l.Action)} by ${esc(l.Edited_By)}</strong><span class="muted">${new Date(l.Timestamp).toLocaleString()}</span></div><div class="muted" style="color:#cbd5e1;margin-top:3px">${esc(l.Changes_Summary)}</div></div>`).join('') : '<p class="muted">No edit history recorded yet.</p>');
-  } catch (e) { alert('Could not load history: ' + e.message); }
-}
-async function deleteSavedBill(billId, store) { if (!confirm(`Delete "${store}" (${billId})?`)) return; try { await api({ action: 'deleteBill', billId }); loadInitData(); } catch (e) { alert('Delete failed: ' + e.message); } }
-async function pushBillSplitwise(billId) { if (!confirm('Push this bill to Splitwise now?')) return; try { await api({ action: 'pushSavedBillToSplitwise', billId }); alert('Synced!'); loadInitData(); } catch (e) { alert('Push failed: ' + e.message); } }
-
-// --- ITEMS ANALYTICS ---
-function renderItemsAnalyticsInit() {
-  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
-  const mSel = document.getElementById('itemMonthFilter'), prevM = mSel.value;
-  mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
-  if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
-  const pSel = document.getElementById('itemPersonFilter'), prevP = pSel.value;
-  pSel.innerHTML = '<option value="ALL">All People</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
-  if (prevP) pSel.value = prevP;
-}
-function renderItemsAnalytics() {
-  const q = (document.getElementById('itemSearch').value || '').trim().toLowerCase();
-  const mFilter = document.getElementById('itemMonthFilter').value || 'ALL', pFilter = document.getElementById('itemPersonFilter').value || 'ALL', sortBy = document.getElementById('itemSortBy').value || 'total';
-  const agg = {};
-  (state.items || []).forEach(it => {
-    if (mFilter !== 'ALL' && !String(it.date || '').startsWith(mFilter)) return;
-    let amt = Number(it.total || 0);
-    if (pFilter !== 'ALL') { const pAmt = Number((it.shares || {})[pFilter] || 0); if (pAmt <= 0) return; amt = pAmt; }
-    if (q && !(it.name.toLowerCase().includes(q) || (it.store || '').toLowerCase().includes(q))) return;
-    const key = it.name.trim().toUpperCase();
-    if (!agg[key]) agg[key] = { name: it.name.trim(), count: 0, total: 0, lastDate: it.date, lastStore: it.store };
-    agg[key].count++; agg[key].total += amt;
-    if (it.date > agg[key].lastDate) { agg[key].lastDate = it.date; agg[key].lastStore = it.store; }
   });
-  const rows = Object.values(agg).sort((a, b) => sortBy === 'count' ? (b.count - a.count || b.total - a.total) : (sortBy === 'recent' ? (b.lastDate || '').localeCompare(a.lastDate || '') : b.total - a.total));
-  document.getElementById('itemsCountBadge').textContent = `${rows.length} items`;
-  document.getElementById('itemsAnalyticsWrap').innerHTML = rows.length ? `<table class="split-tbl"><thead><tr><th>Item</th><th>Qty</th><th>Total</th><th>Avg</th><th>Last Bought</th></tr></thead><tbody>${rows.map(r => `<tr><td title="${esc(r.name)}">${esc(r.name)}</td><td>${r.count}</td><td><strong>$${r.total.toFixed(2)}</strong></td><td>$${(r.total/r.count).toFixed(2)}</td><td class="muted">${esc(r.lastStore)} (${esc(r.lastDate)})</td></tr>`).join('')}</tbody></table>` : '<p class="muted" style="padding:10px">No matching items found.</p>';
+  getArchiveFolder();
 }
 
-// --- CHARTS ---
-function renderChartsInit() {
-  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
-  const sel = document.getElementById('chartMonthFilter'), prev = sel.value;
-  sel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
-  if (prev && (prev === 'ALL' || months.includes(prev))) sel.value = prev;
+function ensureColumns(sh, expectedCols) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const existing = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+  expectedCols.forEach(col => {
+    if (!existing.includes(col)) {
+      sh.getRange(1, sh.getLastColumn() + 1).setValue(col);
+      existing.push(col);
+    }
+  });
 }
-function renderCharts() {
-  const mFilter = document.getElementById('chartMonthFilter').value || 'ALL';
-  const bills = mFilter === 'ALL' ? state.bills : state.bills.filter(b => String(b.Date || '').startsWith(mFilter));
-  const items = mFilter === 'ALL' ? (state.items || []) : (state.items || []).filter(it => String(it.date || '').startsWith(mFilter));
-  const totalSpend = bills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0), avgBill = bills.length ? totalSpend / bills.length : 0;
-  document.getElementById('chartKpis').innerHTML = `<div class="kpi"><span class="muted">Total Spend</span><strong>$${totalSpend.toFixed(2)}</strong></div><div class="kpi"><span class="muted">Bills</span><strong>${bills.length}</strong></div><div class="kpi"><span class="muted">Avg Bill</span><strong>$${avgBill.toFixed(2)}</strong></div>`;
 
-  let sharedSum = 0, personalSum = 0; const paidMap = {}, shareMap = {};
-  bills.forEach(b => { if (b.Paid_By) paidMap[b.Paid_By] = (paidMap[b.Paid_By] || 0) + Number(b.Grand_Total || 0); });
+function doPost(e) {
+  try {
+    const req = JSON.parse(e.postData.contents);
+    const actor = authenticatePin(req.pin);
+    if (!actor) return jsonOut({ ok: false, error: 'Invalid PIN' });
+    switch (req.action) {
+      case 'getInitData': return jsonOut({ ok: true, data: getInitData(actor) });
+      case 'addPerson': return jsonOut({ ok: true, data: addPerson(req.name, req.splitwiseId, req.personPin) });
+      case 'updatePerson': return jsonOut({ ok: true, data: updatePerson(req.personId, req.name, req.splitwiseId, req.personPin) });
+      case 'deletePerson': return jsonOut({ ok: true, data: deletePerson(req.personId, req.force) });
+      case 'saveCard': return jsonOut({ ok: true, data: saveCardMapping(req.cardHash, req.maskedLabel, req.owner, req.cascadeBills, actor) });
+      case 'deleteCard': return jsonOut({ ok: true, data: deleteCardMapping(req.cardHash, req.force) });
+      case 'scanReceipt': return jsonOut({ ok: true, data: scanReceipt(req.imageBase64, req.mimeType, req.fileHash) });
+      case 'parseTextReceipt': return jsonOut({ ok: true, data: parseTextReceipt(req.text) });
+      case 'saveBill': return jsonOut({ ok: true, data: saveBill(req.bill, req.imageBase64, req.pushSplitwise, actor) });
+      case 'getBillDetails': return jsonOut({ ok: true, data: getBillDetails(req.billId) });
+      case 'updateBill': return jsonOut({ ok: true, data: updateBill(req.bill, actor) });
+      case 'deleteBill': return jsonOut({ ok: true, data: deleteBill(req.billId, actor) });
+      case 'pushSavedBillToSplitwise': return jsonOut({ ok: true, data: pushSavedBillToSplitwise(req.billId, actor) });
+      case 'getBillHistory': return jsonOut({ ok: true, data: getBillHistory(req.billId) });
+      case 'lookupItemName': return jsonOut({ ok: true, data: lookupItemName(req.store, req.itemCode, req.rawName) });
+      case 'saveCatalogItem': return jsonOut({ ok: true, data: saveCatalogItem(req.store, req.itemCode, req.rawName, req.actualName) });
+      default: return jsonOut({ ok: false, error: 'Unknown action: ' + req.action });
+    }
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  }
+}
+
+function authenticatePin(pin) {
+  if (pin === undefined || pin === null || String(pin).trim() === '') return null;
+  const pinStr = String(pin).trim();
+  const people = sheetToObjects('People').filter(p => p.Active !== false && String(p.Active).toUpperCase() !== 'FALSE');
+  const matched = people.find(p => p.PIN !== undefined && String(p.PIN).trim() !== '' && String(p.PIN).trim() === pinStr);
+  if (matched) return matched.Display_Name;
+  const masterPin = PropertiesService.getScriptProperties().getProperty('APP_PIN');
+  if (masterPin && pinStr === String(masterPin).trim()) return 'Admin';
+  return null;
+}
+
+function getSS() {
+  return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+}
+
+function getArchiveFolder() {
+  const it = DriveApp.getFoldersByName('Receipts_Archive');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('Receipts_Archive');
+}
+
+function sha256(str) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
+  return bytes.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
+}
+
+function formatSheetDate(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'GMT', 'yyyy-MM-dd');
+  }
+  return String(val).trim();
+}
+
+function sheetToObjects(name) {
+  const sh = getSS().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const rows = sh.getDataRange().getValues();
+  const headers = rows.shift().map(h => String(h).trim());
+  return rows.map(r => {
+    const obj = {};
+    headers.forEach((h, i) => {
+      obj[h] = h === 'Date' ? formatSheetDate(r[i]) : r[i];
+    });
+    return obj;
+  });
+}
+
+function logBillHistory(billId, editedBy, action, summary) {
+  const ss = getSS();
+  let sh = ss.getSheetByName('Bill_History');
+  if (!sh) {
+    sh = ss.insertSheet('Bill_History');
+    sh.appendRow(SHEET_SCHEMAS.Bill_History);
+    sh.setFrozenRows(1);
+  }
+  const hid = 'H' + Date.now() + Math.floor(Math.random() * 100);
+  sh.appendRow([hid, billId, new Date().toISOString(), editedBy || 'Admin', action, summary]);
+}
+
+function getBillHistory(billId) {
+  const rows = sheetToObjects('Bill_History');
+  return rows.filter(r => String(r.Bill_ID) === String(billId)).reverse();
+}
+
+function getInitData(actor) {
+  const peopleRaw = sheetToObjects('People').filter(p => p.Active !== false && String(p.Active).toUpperCase() !== 'FALSE');
+  const people = peopleRaw.map(p => ({
+    Person_ID: p.Person_ID,
+    Display_Name: p.Display_Name,
+    Splitwise_User_ID: p.Splitwise_User_ID || '',
+    Active: true,
+    Has_PIN: Boolean(p.PIN && String(p.PIN).trim() !== '')
+  }));
+  const cards = sheetToObjects('Cards');
+  const cardLabelMap = Object.fromEntries(cards.map(c => [String(c.Card_Hash), String(c.Masked_Label || '')]));
+  const bills = sheetToObjects('Bills');
+  const items = sheetToObjects('Items');
+  const rules = sheetToObjects('Item_Rules');
+  const catalog = sheetToObjects('Item_Catalog');
+
+  const billMap = {};
+  const itemsByBill = {};
+  const paid = {}, owed = {};
+  people.forEach(p => { paid[p.Display_Name] = 0; owed[p.Display_Name] = 0; });
+
+  bills.forEach(b => {
+    const dt = formatSheetDate(b.Date);
+    billMap[String(b.Bill_ID)] = { date: dt, store: b.Store || '', paidBy: b.Paid_By || '' };
+    if (b.Paid_By) paid[b.Paid_By] = (paid[b.Paid_By] || 0) + Number(b.Grand_Total || 0);
+  });
+
+  const analyticsItems = [];
   items.forEach(it => {
-    if (new Set(it.splitBetween || []).size > 1) sharedSum += Number(it.total || 0); else personalSum += Number(it.total || 0);
-    Object.entries(it.shares || {}).forEach(([p, v]) => { shareMap[p] = (shareMap[p] || 0) + Number(v || 0); });
+    const bid = String(it.Bill_ID);
+    const bm = billMap[bid] || { date: '', store: '', paidBy: '' };
+    if (!itemsByBill[bid]) itemsByBill[bid] = [];
+    itemsByBill[bid].push(String(it.Item_Name || ''));
+    let shares = {};
+    try { shares = JSON.parse(it.Per_Person_JSON || '{}'); } catch (_) {}
+    Object.keys(shares).forEach(name => {
+      owed[name] = (owed[name] || 0) + Number(shares[name] || 0);
+    });
+    analyticsItems.push({
+      billId: bid,
+      date: bm.date,
+      store: bm.store,
+      name: String(it.Item_Name || ''),
+      total: Number(it.Total_Line || 0),
+      splitBetween: String(it.Split_Between || '').split(',').map(s => s.trim()).filter(Boolean),
+      shares
+    });
   });
-  const spTot = sharedSum + personalSum || 1;
-  document.getElementById('sharedVsPersonalChart').innerHTML = `<div class="muted" style="margin-bottom:4px">Shared: <strong>$${sharedSum.toFixed(2)}</strong> (${Math.round(sharedSum/spTot*100)}%) • Personal: <strong>$${personalSum.toFixed(2)}</strong> (${Math.round(personalSum/spTot*100)}%)</div><div class="bar-track" style="display:flex"><div style="width:${(sharedSum/spTot*100).toFixed(1)}%;background:var(--pri)"></div><div style="width:${(personalSum/spTot*100).toFixed(1)}%;background:var(--pri2)"></div></div>`;
 
-  const personNames = Array.from(new Set([...Object.keys(paidMap), ...Object.keys(shareMap)])).filter(n => (paidMap[n] || 0) > 0 || (shareMap[n] || 0) > 0);
-  const maxP = Math.max(...personNames.flatMap(n => [paidMap[n] || 0, shareMap[n] || 0]), 1);
-  document.getElementById('personChart').innerHTML = personNames.map(name => {
-    const paid = paidMap[name] || 0, share = shareMap[name] || 0, net = +(paid - share).toFixed(2);
-    const badge = Math.abs(net) < 0.02 ? '<span class="badge ok">Settled</span>' : (net > 0 ? `<span class="badge ok">Gets back $${net.toFixed(2)}</span>` : `<span class="badge err">Owes $${Math.abs(net).toFixed(2)}</span>`);
-    return `<div class="person-card"><div class="row between" style="margin-bottom:6px"><strong>${esc(name)}</strong>${badge}</div><div class="row between muted"><span>Paid at Checkout</span><strong style="color:#93c5fd">$${paid.toFixed(2)}</strong></div><div class="bar-track" style="margin-bottom:6px"><div class="bar-fill" style="width:${(paid/maxP*100).toFixed(1)}%"></div></div><div class="row between muted"><span>Actual Spend (Share)</span><strong style="color:#c4b5fd">$${share.toFixed(2)}</strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(share/maxP*100).toFixed(1)}%"></div></div></div>`;
-  }).join('') || '<p class="muted">No spend recorded for this period.</p>';
+  const balances = Object.keys({ ...paid, ...owed }).map(name => ({
+    name,
+    paid: +(paid[name] || 0).toFixed(2),
+    owed: +(owed[name] || 0).toFixed(2),
+    net: +((paid[name] || 0) - (owed[name] || 0)).toFixed(2)
+  }));
 
-  const byMonth = {}; state.bills.forEach(b => { const m = String(b.Date || '').slice(0, 7) || 'Unknown'; byMonth[m] = (byMonth[m] || 0) + Number(b.Grand_Total || 0); });
-  const mEntries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8), maxM = Math.max(...mEntries.map(e => e[1]), 1);
-  document.getElementById('monthlyChart').innerHTML = mEntries.map(([m, v]) => `<div class="bar-row"><div class="row between"><span>${esc(m)}</span><strong>$${v.toFixed(2)}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${(v/maxM*100).toFixed(1)}%"></div></div></div>`).join('') || '<p class="muted">No data yet.</p>';
+  const enrichedBills = bills.map(b => ({
+    ...b,
+    Date: formatSheetDate(b.Date),
+    Card_Label: b.Card_Hash ? (cardLabelMap[String(b.Card_Hash)] || '') : '',
+    Item_Names: itemsByBill[String(b.Bill_ID)] || []
+  })).reverse();
 
-  const byStore = {}; bills.forEach(b => { const st = (b.Store || 'Other').trim(); byStore[st] = (byStore[st] || 0) + Number(b.Grand_Total || 0); });
-  const sEntries = Object.entries(byStore).sort((a, b) => b[1] - a[1]).slice(0, 10), maxS = Math.max(...sEntries.map(e => e[1]), 1);
-  document.getElementById('storeChart').innerHTML = sEntries.map(([st, v]) => `<div class="bar-row"><div class="row between"><span>${esc(st)}</span><strong>$${v.toFixed(2)} <span class="muted">(${(v/(totalSpend||1)*100).toFixed(0)}%)</span></strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(v/maxS*100).toFixed(1)}%"></div></div></div>`).join('') || '<p class="muted">No data for this period.</p>';
+  return { currentUser: actor, people, cards, bills: enrichedBills, items: analyticsItems, rules, catalog, balances };
 }
 
-// --- PEOPLE & CARDS CRUD ---
-async function quickAddPerson() {
-  const name = prompt('Enter person name:'); if (!name) return;
-  const pin = prompt('Assign a personal PIN for ' + name + ' (optional):') || '';
-  try { const p = await api({ action: 'addPerson', name, splitwiseId: '', personPin: pin }); state.people.push(p); involved.add(p.Display_Name); renderReview(); }
-  catch (e) { alert('Add person failed: ' + e.message); }
-}
-async function addPersonFromTab() {
-  const name = document.getElementById('newPersonName').value.trim(), sw = document.getElementById('newPersonSw').value.trim(), pin = document.getElementById('newPersonPin').value.trim();
-  if (!name) return;
-  try { await api({ action: 'addPerson', name, splitwiseId: sw, personPin: pin }); document.getElementById('newPersonName').value = ''; document.getElementById('newPersonSw').value = ''; document.getElementById('newPersonPin').value = ''; loadInitData(); }
-  catch (e) { alert('Add person failed: ' + e.message); }
-}
-async function editPerson(idx) {
-  const p = state.people[idx], name = prompt('Edit name:', p.Display_Name); if (!name) return;
-  const sw = prompt('Edit Splitwise User ID (optional):', p.Splitwise_User_ID || ''), pin = prompt('Set new Personal PIN (leave blank to keep current):', '');
-  try { await api({ action: 'updatePerson', personId: p.Person_ID, name, splitwiseId: sw || '', personPin: pin || '' }); loadInitData(); }
-  catch (e) { alert('Edit person failed: ' + e.message); }
-}
-async function removePerson(id) {
-  try {
-    const res = await api({ action: 'deletePerson', personId: id, force: false });
-    if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deletePerson', personId: id, force: true }); }
-    loadInitData();
-  } catch (e) { alert('Delete person failed: ' + e.message); }
-}
-async function addCardFromTab() {
-  const label = document.getElementById('newCardLabel').value.trim(), owner = document.getElementById('newCardOwner').value;
-  if (!label || !owner) return alert('Enter card label and select an owner.');
-  try { await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner }); document.getElementById('newCardLabel').value = ''; loadInitData(); }
-  catch (e) { alert('Save card failed: ' + e.message); }
-}
-async function editCardOwner(idx) {
-  const c = state.cards[idx], owner = prompt(`Assign new owner for ${c.Masked_Label}:`, c.Owner_Name); if (!owner) return;
-  try { await api({ action: 'saveCard', cardHash: c.Card_Hash, maskedLabel: c.Masked_Label, owner }); loadInitData(); }
-  catch (e) { alert('Edit card failed: ' + e.message); }
-}
-async function removeCard(hash) {
-  try {
-    const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
-    if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deleteCard', cardHash: hash, force: true }); }
-    loadInitData();
-  } catch (e) { alert('Delete card failed: ' + e.message); }
-}
-function renderPeople() {
-  const defSet = new Set(getDefaultPeopleList());
-  document.getElementById('peopleList').innerHTML = state.people.map((p, idx) => {
-    const isDef = defSet.has(p.Display_Name);
-    return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(p.Display_Name)}</strong><div class="muted">PIN: ${p.Has_PIN ? '🔒 Set' : 'Not set'} • SW ID: ${esc(p.Splitwise_User_ID || 'None')}</div></div><div class="row"><button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button><button class="sm" onclick="editPerson(${idx})">✏️</button><button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️</button></div></div>`;
-  }).join('') || '<p class="muted">Add your household members above first.</p>';
-  document.getElementById('newCardOwner').innerHTML = '<option value="">Owner...</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
-}
-function renderCards() {
-  document.getElementById('cardsList').innerHTML = state.cards.map((c, idx) =>
-    `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(c.Masked_Label)}</strong><div class="muted">Owner: ${esc(c.Owner_Name)} • Hash: ${esc(c.Card_Hash)}</div></div><div class="row"><button class="sm" onclick="editCardOwner(${idx})">✏️</button><button class="err sm" onclick="removeCard('${esc(c.Card_Hash)}')">🗑️</button></div></div>`
-  ).join('') || '<p class="muted">Cards appear automatically as you scan bills or add them above.</p>';
+// --- ITEM CATALOG & ON-DEMAND LOOKUP ---
+function normKey(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-// --- IMAGE COMPRESSION & HASHING ---
-function compressAndHash(file) {
-  return new Promise((resolve, reject) => {
-    const fallbackHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ('00000000' + (h >>> 0).toString(16)).slice(-8) + '_' + str.length; };
-    const computeHash = async (base64) => {
-      try { if (window.crypto && crypto.subtle) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(base64)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); } } catch (_) {}
-      return fallbackHash(base64);
-    };
-    const rawFallback = () => {
-      const reader = new FileReader();
-      reader.onload = async () => { try { const base64 = String(reader.result).split(',')[1]; resolve({ base64, hash: await computeHash(base64), mimeType: file.type || 'image/jpeg' }); } catch (e) { reject(e); } };
-      reader.onerror = () => reject(new Error('Could not read file.'));
-      reader.readAsDataURL(file);
-    };
-    if (file.type === 'application/pdf' || /heic|heif/i.test(file.type || file.name)) return rawFallback();
-    const objUrl = URL.createObjectURL(file), img = new Image();
-    img.onload = async () => {
-      try {
-        URL.revokeObjectURL(objUrl);
-        const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        const base64 = c.toDataURL('image/jpeg', 0.72).split(',')[1];
-        resolve({ base64, hash: await computeHash(base64), mimeType: 'image/jpeg' });
-      } catch (_) { rawFallback(); }
-    };
-    img.onerror = () => { URL.revokeObjectURL(objUrl); rawFallback(); };
-    img.src = objUrl;
+function lookupItemName(store, itemCode, rawName) {
+  const catalog = sheetToObjects('Item_Catalog');
+  const sNorm = normKey(store);
+  const cNorm = normKey(itemCode);
+  const rNorm = normKey(rawName);
+
+  if (cNorm) {
+    const m1 = catalog.find(r => normKey(r.Store) === sNorm && normKey(r.Item_Code) === cNorm);
+    if (m1) return { actualName: m1.Actual_Name, source: 'catalog' };
+    const m2 = catalog.find(r => normKey(r.Item_Code) === cNorm);
+    if (m2) return { actualName: m2.Actual_Name, source: 'catalog' };
+  }
+  if (rNorm) {
+    const m3 = catalog.find(r => normKey(r.Store) === sNorm && normKey(r.Raw_Name) === rNorm);
+    if (m3) return { actualName: m3.Actual_Name, source: 'catalog' };
+    const m4 = catalog.find(r => normKey(r.Raw_Name) === rNorm);
+    if (m4) return { actualName: m4.Actual_Name, source: 'catalog' };
+  }
+
+  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') ||
+                 PropertiesService.getUserProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set.');
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent';
+  const prompt =
+    `Decode this abbreviated retail receipt item into a clear, human-readable product name.\n` +
+    `Store: ${store || 'Unknown'}\n` +
+    (itemCode ? `Item Code: ${itemCode}\n` : '') +
+    `Receipt Text: ${rawName}\n` +
+    `Return ONLY valid JSON: {"actual_name": "Clear Product Name"}`;
+
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json',
+    headers: { 'x-goog-api-key': apiKey },
+    payload: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 256, responseMimeType: 'application/json' }
+    }),
+    muteHttpExceptions: true
   });
+  if (res.getResponseCode() !== 200) throw new Error('AI lookup failed (HTTP ' + res.getResponseCode() + ')');
+  const parsed = JSON.parse(res.getContentText());
+  const text = ((parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts) || [])
+    .map(p => p.text || '').join('').trim();
+  const clean = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+  const obj = JSON.parse(clean);
+  return { actualName: obj.actual_name || rawName, source: 'ai' };
 }
-</script>
-</body>
-</html>
 
+function saveCatalogItem(store, itemCode, rawName, actualName) {
+  const ss = getSS();
+  let sh = ss.getSheetByName('Item_Catalog');
+  if (!sh) {
+    sh = ss.insertSheet('Item_Catalog');
+    sh.appendRow(SHEET_SCHEMAS.Item_Catalog);
+    sh.setFrozenRows(1);
+  }
+  const sNorm = normKey(store) || 'ANY';
+  const idPart = normKey(itemCode) || normKey(rawName);
+  if (!idPart || !actualName) return { saved: false };
+  const key = `${sNorm}|${idPart}`;
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === key) {
+      sh.getRange(i + 1, 2, 1, 5).setValues([[store || '', itemCode || '', rawName || '', actualName.trim(), new Date().toISOString()]]);
+      return { saved: true, updated: true, key };
+    }
+  }
+  sh.appendRow([key, store || '', itemCode || '', rawName || '', actualName.trim(), new Date().toISOString()]);
+  return { saved: true, created: true, key };
+}
+
+// --- PEOPLE CRUD ---
+function validateUniquePin(pinStr, ignorePersonId) {
+  if (!pinStr) return;
+  const people = sheetToObjects('People').filter(p => p.Active !== false && String(p.Active).toUpperCase() !== 'FALSE');
+  const conflict = people.find(p => String(p.Person_ID) !== String(ignorePersonId || '') && String(p.PIN || '').trim() === pinStr);
+  if (conflict) throw new Error(`PIN is already assigned to ${conflict.Display_Name}.`);
+}
+
+function addPerson(name, splitwiseId, personPin) {
+  const sh = getSS().getSheetByName('People');
+  ensureColumns(sh, SHEET_SCHEMAS.People);
+  const pinStr = personPin ? String(personPin).trim() : '';
+  validateUniquePin(pinStr, null);
+  const id = 'P' + Date.now().toString().slice(-6);
+  sh.appendRow([id, name.trim(), splitwiseId ? String(splitwiseId).trim() : '', true, pinStr]);
+  return { Person_ID: id, Display_Name: name.trim(), Splitwise_User_ID: splitwiseId || '', Active: true, Has_PIN: Boolean(pinStr) };
+}
+
+function updatePerson(personId, newName, splitwiseId, personPin) {
+  const sh = getSS().getSheetByName('People');
+  ensureColumns(sh, SHEET_SCHEMAS.People);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(personId)) {
+      const existingPin = rows[i][4] !== undefined ? String(rows[i][4]).trim() : '';
+      const finalPin = (personPin !== undefined && personPin !== null && String(personPin).trim() !== '') ? String(personPin).trim() : existingPin;
+      if (finalPin) validateUniquePin(finalPin, personId);
+      sh.getRange(i + 1, 2, 1, 2).setValues([[newName.trim(), splitwiseId ? String(splitwiseId).trim() : '']]);
+      sh.getRange(i + 1, 5).setValue(finalPin);
+      return { updated: true };
+    }
+  }
+  throw new Error('Person not found');
+}
+
+function deletePerson(personId, force) {
+  const sh = getSS().getSheetByName('People');
+  const rows = sh.getDataRange().getValues();
+  let rowIdx = -1, personName = '';
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(personId)) { rowIdx = i + 1; personName = String(rows[i][1]); break; }
+  }
+  if (rowIdx === -1) throw new Error('Person not found');
+  const billsPaid = sheetToObjects('Bills').filter(b => b.Paid_By === personName).length;
+  const itemsShared = sheetToObjects('Items').filter(it => String(it.Split_Between || '').split(',').map(s => s.trim()).includes(personName)).length;
+  const cardsOwned = sheetToObjects('Cards').filter(c => c.Owner_Name === personName).length;
+  const totalLinks = billsPaid + itemsShared + cardsOwned;
+  if (totalLinks > 0 && !force) {
+    return { needsConfirm: true, warning: `"${personName}" is tied to ${billsPaid} bill(s), ${itemsShared} item(s), and ${cardsOwned} card(s). Hiding keeps history intact. Continue?` };
+  }
+  if (totalLinks > 0) sh.getRange(rowIdx, 4).setValue(false);
+  else sh.deleteRow(rowIdx);
+  return { deleted: true };
+}
+
+// --- CARDS CRUD (WITH OPTIONAL CASCADE TO EXISTING BILLS) ---
+function saveCardMapping(cardHash, maskedLabel, owner, cascadeBills, actor) {
+  const ss = getSS();
+  const sh = ss.getSheetByName('Cards');
+  const hash = cardHash && cardHash.trim() ? cardHash.trim() : sha256(maskedLabel.toUpperCase()).slice(0, 12);
+  const cleanLabel = maskedLabel.trim();
+  const cleanOwner = owner.trim();
+  const rows = sh.getDataRange().getValues();
+  let found = false;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(hash)) {
+      sh.getRange(i + 1, 2, 1, 3).setValues([[cleanLabel, cleanOwner, new Date().toISOString()]]);
+      found = true;
+      break;
+    }
+  }
+  if (!found) {
+    sh.appendRow([hash, cleanLabel, cleanOwner, new Date().toISOString()]);
+  }
+
+  let updatedBillsCount = 0;
+  if (cascadeBills) {
+    const billsSh = ss.getSheetByName('Bills');
+    ensureColumns(billsSh, SHEET_SCHEMAS.Bills);
+    const bRows = billsSh.getDataRange().getValues();
+    for (let i = 1; i < bRows.length; i++) {
+      if (String(bRows[i][5]) === String(hash) && String(bRows[i][6]) !== cleanOwner) {
+        const oldOwner = String(bRows[i][6] || '');
+        const billId = String(bRows[i][0]);
+        billsSh.getRange(i + 1, 7).setValue(cleanOwner);
+        billsSh.getRange(i + 1, 23).setValue(actor || 'Admin');
+        logBillHistory(billId, actor || 'Admin', 'Card Owner Updated', `Paid By: ${oldOwner} -> ${cleanOwner} (via ${cleanLabel})`);
+        updatedBillsCount++;
+      }
+    }
+  }
+
+  return { updated: found, created: !found, cardHash: hash, updatedBillsCount };
+}
+
+function deleteCardMapping(cardHash, force) {
+  const sh = getSS().getSheetByName('Cards');
+  const rows = sh.getDataRange().getValues();
+  let rowIdx = -1, label = '';
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(cardHash)) { rowIdx = i + 1; label = String(rows[i][1]); break; }
+  }
+  if (rowIdx === -1) throw new Error('Card not found');
+  const linkedBills = sheetToObjects('Bills').filter(b => String(b.Card_Hash) === String(cardHash)).length;
+  if (linkedBills > 0 && !force) {
+    return { needsConfirm: true, warning: `Card "${label}" is linked to ${linkedBills} saved bill(s). Deleting stops future auto-detection. Continue?` };
+  }
+  sh.deleteRow(rowIdx);
+  return { deleted: true };
+}
+
+// --- BILL DETAILS, EDIT, DELETE, SPLITWISE PUSH ---
+function getBillDetails(billId) {
+  const bill = sheetToObjects('Bills').find(b => String(b.Bill_ID) === String(billId));
+  if (!bill) throw new Error('Bill not found');
+  const cards = sheetToObjects('Cards');
+  const matchedCard = bill.Card_Hash ? cards.find(c => String(c.Card_Hash) === String(bill.Card_Hash)) : null;
+  const items = sheetToObjects('Items').filter(it => String(it.Bill_ID) === String(billId)).map(it => ({
+    name: it.Item_Name,
+    raw_name: it.Item_Name,
+    item_code: '',
+    price: Number(it.Base_Price || 0),
+    discount: 0,
+    is_taxable: it.Taxable === true || String(it.Taxable).toUpperCase() === 'TRUE',
+    itemTax: Number(it.Item_Tax || 0),
+    extraShare: Number(it.Extra_Share || 0),
+    totalLine: Number(it.Total_Line || 0),
+    splitBetween: String(it.Split_Between || '').split(',').map(s => s.trim()).filter(Boolean),
+    shares: JSON.parse(it.Per_Person_JSON || '{}')
+  }));
+  return {
+    billId: bill.Bill_ID,
+    store: bill.Store,
+    date: formatSheetDate(bill.Date),
+    time: bill.Time || '',
+    transaction_id: bill.Tx_ID || '',
+    cardHash: bill.Card_Hash || '',
+    maskedLabel: matchedCard ? matchedCard.Masked_Label : (bill.Card_Hash ? `Card (${bill.Card_Hash})` : 'Saved Bill'),
+    paidBy: bill.Paid_By || '',
+    subtotal: Number(bill.Subtotal || 0),
+    tax: Number(bill.Tax || 0),
+    tip: Number(bill.Tip || 0),
+    fees: Number(bill.Fees || 0),
+    grand_total: Number(bill.Grand_Total || 0),
+    driveUrl: bill.Drive_URL || '',
+    splitwiseStatus: bill.Splitwise_Status || '',
+    auditNote: bill.Audit_Note || '',
+    notes: bill.Notes || '',
+    createdBy: bill.Created_By || '',
+    updatedBy: bill.Updated_By || '',
+    items
+  };
+}
+
+function updateBill(bill, actor) {
+  const ss = getSS();
+  const billsSh = ss.getSheetByName('Bills');
+  ensureColumns(billsSh, SHEET_SCHEMAS.Bills);
+  const bRows = billsSh.getDataRange().getValues();
+  let rowIdx = -1, oldBill = null;
+  for (let i = 1; i < bRows.length; i++) {
+    if (String(bRows[i][0]) === String(bill.billId)) {
+      rowIdx = i + 1;
+      oldBill = getBillDetails(bill.billId);
+      break;
+    }
+  }
+  if (rowIdx === -1) throw new Error('Bill not found for update');
+
+  const diffs = [];
+  if (oldBill.store !== bill.store) diffs.push(`Store: ${oldBill.store} -> ${bill.store}`);
+  if (oldBill.date !== bill.date) diffs.push(`Date: ${oldBill.date} -> ${bill.date}`);
+  if (oldBill.paidBy !== bill.paidBy) diffs.push(`Paid By: ${oldBill.paidBy} -> ${bill.paidBy}`);
+  if (Number(oldBill.grand_total) !== Number(bill.grand_total)) diffs.push(`Total: $${oldBill.grand_total} -> $${bill.grand_total}`);
+  if (Number(oldBill.tax) !== Number(bill.tax)) diffs.push(`Tax: $${oldBill.tax} -> $${bill.tax}`);
+  if (Number(oldBill.tip) !== Number(bill.tip || 0)) diffs.push(`Tip: $${oldBill.tip} -> $${bill.tip || 0}`);
+  if (Number(oldBill.fees) !== Number(bill.fees || 0)) diffs.push(`Fees: $${oldBill.fees} -> $${bill.fees || 0}`);
+  if ((oldBill.notes || '') !== (bill.notes || '')) diffs.push(`Notes updated`);
+  if (oldBill.items.length !== bill.items.length) diffs.push(`Item count: ${oldBill.items.length} -> ${bill.items.length}`);
+  else {
+    bill.items.forEach((it, idx) => {
+      const prev = oldBill.items[idx];
+      if (!prev) return;
+      if (prev.name !== it.name || Number(prev.price) !== Number(it.price)) diffs.push(`${it.name} ($${prev.price} -> $${it.price})`);
+      if (prev.splitBetween.join(',') !== it.splitBetween.join(',')) diffs.push(`${it.name} split changed`);
+    });
+  }
+
+  billsSh.getRange(rowIdx, 2, 1, 3).setValues([[bill.date, bill.time || '', bill.store]]);
+  billsSh.getRange(rowIdx, 7, 1, 6).setValues([[bill.paidBy, bill.subtotal, bill.tax, bill.tip || 0, bill.fees || 0, bill.grand_total]]);
+  billsSh.getRange(rowIdx, 21).setValue(bill.notes || '');
+  billsSh.getRange(rowIdx, 23).setValue(actor);
+
+  const itemsSh = ss.getSheetByName('Items');
+  const iRows = itemsSh.getDataRange().getValues();
+  for (let i = iRows.length - 1; i >= 1; i--) {
+    if (String(iRows[i][0]) === String(bill.billId)) itemsSh.deleteRow(i + 1);
+  }
+  bill.items.forEach(it => {
+    itemsSh.appendRow([
+      bill.billId, it.name, it.price, it.is_taxable, it.itemTax,
+      it.extraShare, it.totalLine, it.splitBetween.join(', '),
+      JSON.stringify(it.shares)
+    ]);
+  });
+
+  logBillHistory(bill.billId, actor, 'Edited', diffs.length ? diffs.join('; ') : 'Updated bill details');
+  return { updated: true, billId: bill.billId };
+}
+
+function deleteBill(billId, actor) {
+  const ss = getSS();
+  const billsSh = ss.getSheetByName('Bills');
+  const bRows = billsSh.getDataRange().getValues();
+  let rowIdx = -1, summary = '';
+  for (let i = 1; i < bRows.length; i++) {
+    if (String(bRows[i][0]) === String(billId)) {
+      rowIdx = i + 1;
+      summary = `Deleted ${bRows[i][3]} ($${Number(bRows[i][11] || 0).toFixed(2)}) on ${formatSheetDate(bRows[i][1])}`;
+      break;
+    }
+  }
+  if (rowIdx === -1) throw new Error('Bill not found');
+  billsSh.deleteRow(rowIdx);
+
+  const itemsSh = ss.getSheetByName('Items');
+  const iRows = itemsSh.getDataRange().getValues();
+  for (let i = iRows.length - 1; i >= 1; i--) {
+    if (String(iRows[i][0]) === String(billId)) itemsSh.deleteRow(i + 1);
+  }
+
+  logBillHistory(billId, actor, 'Deleted', summary);
+  return { deleted: true };
+}
+
+function pushSavedBillToSplitwise(billId, actor) {
+  const bill = getBillDetails(billId);
+  const personTotals = {};
+  bill.items.forEach(it => {
+    Object.keys(it.shares || {}).forEach(name => {
+      personTotals[name] = +((personTotals[name] || 0) + Number(it.shares[name] || 0)).toFixed(2);
+    });
+  });
+  bill.personTotals = personTotals;
+
+  const swId = pushToSplitwise(bill, bill.driveUrl || '');
+  const billsSh = getSS().getSheetByName('Bills');
+  const bRows = billsSh.getDataRange().getValues();
+  for (let i = 1; i < bRows.length; i++) {
+    if (String(bRows[i][0]) === String(billId)) {
+      billsSh.getRange(i + 1, 17, 1, 2).setValues([['Synced', swId]]);
+      break;
+    }
+  }
+  logBillHistory(billId, actor, 'Synced to Splitwise', `Expense ID: ${swId}`);
+  return { swStatus: 'Synced', swId };
+}
+
+// --- SCANNING & AI TEXT PARSING ---
+function scanReceipt(imageBase64, mimeType, fileHash) {
+  const bills = sheetToObjects('Bills');
+  const exactDup = bills.find(b => b.File_Hash === fileHash);
+  if (exactDup) {
+    return { duplicate: { tier: 1, reason: 'Exact same photo already uploaded', existing: exactDup }, extracted: null };
+  }
+  const extracted = callGeminiReceiptOCR(imageBase64, mimeType || 'image/jpeg', null);
+  return enrichExtractedReceipt(extracted, fileHash, bills);
+}
+
+function parseTextReceipt(rawText) {
+  if (!rawText || !String(rawText).trim()) throw new Error('Please enter or paste receipt text.');
+  const bills = sheetToObjects('Bills');
+  const extracted = callGeminiReceiptOCR(null, null, String(rawText).trim());
+  return enrichExtractedReceipt(extracted, '', bills);
+}
+
+function enrichExtractedReceipt(extracted, fileHash, bills) {
+  const cardRaw = extracted.card_last4 ? `${(extracted.card_network || 'CARD').toUpperCase()}-${extracted.card_last4}` : '';
+  const cardHash = cardRaw ? sha256(cardRaw).slice(0, 12) : '';
+  const maskedLabel = extracted.card_last4 ? `${(extracted.card_network || 'CARD').toUpperCase()} **** ${extracted.card_last4}` : 'Cash / Unknown';
+  const cards = sheetToObjects('Cards');
+  const matchedCard = cards.find(c => c.Card_Hash === cardHash);
+
+  const storeNorm = (extracted.store || 'UNKNOWN').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const txKey = extracted.transaction_id
+    ? `${storeNorm}|TX-${extracted.transaction_id}`
+    : `${storeNorm}|${extracted.date || ''}|${extracted.time || ''}|${extracted.card_last4 || ''}`;
+
+  const itemKeys = (extracted.items || []).map(i => i.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14)).filter(Boolean).sort();
+  const itemSig = itemKeys.join(',');
+
+  let duplicate = null;
+  if (txKey && extracted.date) {
+    const tier2 = bills.find(b => b.Tx_Key && b.Tx_Key === txKey);
+    if (tier2) duplicate = { tier: 2, reason: 'Matching store, date/time, card, or transaction ID', existing: tier2 };
+  }
+  if (!duplicate && itemKeys.length > 0 && extracted.date) {
+    const sameDay = bills.filter(b => b.Date === extracted.date && (b.Store || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === storeNorm);
+    for (const b of sameDay) {
+      const oldSet = new Set(String(b.Item_Signature || '').split(',').filter(Boolean));
+      const matches = itemKeys.filter(k => oldSet.has(k)).length;
+      const overlap = matches / Math.max(itemKeys.length, oldSet.size, 1);
+      if (overlap >= 0.7) {
+        duplicate = { tier: 3, reason: `${Math.round(overlap * 100)}% overlapping items on the same store & date`, existing: b };
+        break;
+      }
+    }
+  }
+
+  const catalog = sheetToObjects('Item_Catalog');
+  extracted.items = (extracted.items || []).map(it => {
+    const raw = it.name || '';
+    const code = it.item_code || '';
+    let finalName = raw;
+    if (code) {
+      const m = catalog.find(r => normKey(r.Store) === storeNorm && normKey(r.Item_Code) === normKey(code))
+             || catalog.find(r => normKey(r.Item_Code) === normKey(code));
+      if (m) finalName = m.Actual_Name;
+    } else if (raw) {
+      const m = catalog.find(r => normKey(r.Store) === storeNorm && normKey(r.Raw_Name) === normKey(raw));
+      if (m) finalName = m.Actual_Name;
+    }
+    return { ...it, name: finalName, raw_name: raw, item_code: code, discount: Number(it.discount || 0) };
+  });
+
+  return {
+    duplicate,
+    extracted,
+    meta: { fileHash, cardHash, maskedLabel, autoPaidBy: matchedCard ? matchedCard.Owner_Name : '', txKey, itemSig }
+  };
+}
+
+function formatGeminiRetryAndError(code, bodyText, headers) {
+  var errorMessage = '', retrySeconds = 0;
+  try {
+    var parsed = JSON.parse(bodyText);
+    if (parsed && parsed.error) {
+      if (parsed.error.message) errorMessage = parsed.error.message;
+      if (Array.isArray(parsed.error.details)) {
+        for (var i = 0; i < parsed.error.details.length; i++) {
+          var detail = parsed.error.details[i];
+          if (detail && detail.retryDelay) {
+            var d = parseFloat(String(detail.retryDelay).replace(/s$/i, ''));
+            if (!isNaN(d) && d > 0) { retrySeconds = Math.ceil(d); break; }
+          }
+        }
+      }
+    }
+  } catch (e) {}
+  if (retrySeconds <= 0 && headers) {
+    var h = headers['Retry-After'] || headers['retry-after'];
+    if (h) { var ph = parseInt(h, 10); if (!isNaN(ph) && ph > 0) retrySeconds = ph; }
+  }
+  var retryText = retrySeconds > 0 ? 'Retry in ' + retrySeconds + 's. ' : '';
+  if (code === 429) return 'Gemini rate limit (HTTP 429). ' + retryText + (errorMessage ? errorMessage.split('\n')[0] : '');
+  return 'Gemini API error (HTTP ' + code + '): ' + (errorMessage || bodyText);
+}
+
+function callGeminiReceiptOCR(base64Data, mimeType, rawText) {
+  const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') ||
+                 PropertiesService.getUserProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) throw new Error('GEMINI_API_KEY is not set in Script Properties.');
+
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent';
+  const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'GMT', 'yyyy-MM-dd');
+  const schemaEx = '{"store":"","receipt_type":"retail|restaurant","date":"YYYY-MM-DD","time":"HH:MM","transaction_id":"","card_network":"","card_last4":"","subtotal":0,"tax":0,"tip":0,"fees":0,"grand_total":0,"notes":"","items":[{"name":"","item_code":"","price":0,"discount":0,"is_taxable":false}]}';
+
+  const prompt =
+    'Extract all receipt/expense data accurately into JSON. Today is ' + todayStr + '.\n' +
+    '1. ITEM-LEVEL DISCOUNTS (CRITICAL): Look for EVERY discount/instant-savings line directly below an item—including Costco slash lines with trailing minus signs (e.g. "/POMEGRANATE 3.00-E", "/2009037 4.00-A", "TPD", "IRC"). Subtract that discount from the item directly above it so "price" is the NET price, and put the positive discount amount in "discount". Do NOT output item-level discounts as separate rows. For order-wide coupons, output a separate item with a negative price.\n' +
+    '2. SUBTOTAL RECONCILIATION CHECK: Verify that the sum of all items\' "price" values equals "subtotal" (and subtotal + tax + tip + fees equals grand_total). Re-check discount lines if not.\n' +
+    '3. ITEM CODE: Extract any numeric item/SKU/UPC code printed next to the item (e.g. Costco left-margin number like "1014484") into "item_code" ("" if none).\n' +
+    '4. Merge multi-line weighted produce into one item.\n' +
+    '5. TAX FLAGS: Check EVERY item\'s right-margin tax flag (Costco: A=true, E=false; Walmart: X/T=true, N/F=false; restaurant=true).\n' +
+    '6. Read date (YYYY-MM-DD, fallback ' + todayStr + '), time (HH:MM), transaction ID, card network, card last 4, subtotal, tax, tip (0 if none), fees (0 if none), grand_total, and short notes.\n' +
+    'Return ONLY valid JSON matching:\n' + schemaEx;
+
+  const parts = [{ text: prompt }];
+  if (base64Data) parts.push({ inline_data: { mime_type: mimeType || 'image/jpeg', data: base64Data } });
+  if (rawText) parts.push({ text: 'Expense / Receipt Text:\n' + rawText });
+
+  const requestPayload = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: 8192,
+      responseMimeType: 'application/json',
+      thinkingConfig: { thinkingLevel: 'low' }
+    }
+  };
+
+  const options = {
+    method: 'post', contentType: 'application/json',
+    headers: { 'x-goog-api-key': apiKey },
+    payload: JSON.stringify(requestPayload),
+    muteHttpExceptions: true
+  };
+
+  let lastCode = 0, lastErr = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = UrlFetchApp.fetch(url, options);
+    const code = res.getResponseCode(), body = res.getContentText();
+    lastCode = code;
+    if (code === 200) {
+      const parsed = JSON.parse(body);
+      const rParts = (parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts) || [];
+      const raw = rParts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('').trim();
+      if (!raw) throw new Error('Gemini returned empty response.');
+      let clean = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const s = clean.indexOf('{'), e = clean.lastIndexOf('}');
+      if (s !== -1 && e > s) clean = clean.slice(s, e + 1);
+      return JSON.parse(clean);
+    }
+    if (code === 400 && requestPayload.generationConfig.thinkingConfig && body.toLowerCase().indexOf('thinking') !== -1) {
+      delete requestPayload.generationConfig.thinkingConfig;
+      options.payload = JSON.stringify(requestPayload);
+      continue;
+    }
+    if (code === 429 || (code >= 400 && code < 500)) throw new Error(formatGeminiRetryAndError(code, body, res.getHeaders()));
+    lastErr = formatGeminiRetryAndError(code, body, res.getHeaders());
+    Utilities.sleep(Math.pow(2, attempt) * 1000);
+  }
+  throw new Error(lastErr || ('Gemini OCR failed (HTTP ' + lastCode + ')'));
+}
+
+function saveBill(bill, imageBase64, pushSplitwise, actor) {
+  const ss = getSS();
+  const billsSh = ss.getSheetByName('Bills');
+  ensureColumns(billsSh, SHEET_SCHEMAS.Bills);
+  const billId = 'B' + Date.now();
+
+  let driveUrl = '';
+  if (imageBase64) {
+    const folder = getArchiveFolder();
+    const blob = Utilities.newBlob(Utilities.base64Decode(imageBase64), 'image/jpeg', `${bill.date}_${bill.store}_${bill.grand_total}.jpg`);
+    driveUrl = folder.createFile(blob).getUrl();
+  }
+
+  if (bill.saveCardMapping && bill.cardHash && bill.paidBy) {
+    saveCardMapping(bill.cardHash, bill.maskedLabel, bill.paidBy, false, actor);
+  }
+
+  let swStatus = pushSplitwise ? 'Pending' : 'Skipped', swId = '';
+  if (pushSplitwise) {
+    try { swId = pushToSplitwise(bill, driveUrl); swStatus = 'Synced'; }
+    catch (e) { swStatus = 'Error: ' + e.message; }
+  }
+
+  billsSh.appendRow([
+    billId, bill.date, bill.time || '', bill.store, bill.transaction_id || '',
+    bill.cardHash || '', bill.paidBy, bill.subtotal, bill.tax, bill.tip || 0,
+    bill.fees || 0, bill.grand_total, driveUrl, bill.fileHash || '',
+    bill.txKey || '', bill.itemSig || '', swStatus, swId,
+    bill.auditNote || '', new Date().toISOString(),
+    bill.notes || '', actor || 'Admin', actor || 'Admin'
+  ]);
+
+  const itemsSh = ss.getSheetByName('Items');
+  bill.items.forEach(it => {
+    itemsSh.appendRow([
+      billId, it.name, it.price, it.is_taxable, it.itemTax,
+      it.extraShare, it.totalLine, it.splitBetween.join(', '),
+      JSON.stringify(it.shares)
+    ]);
+  });
+
+  logBillHistory(billId, actor, 'Created', `${bill.store} ($${Number(bill.grand_total).toFixed(2)}), Paid by ${bill.paidBy}${bill.notes ? ' • Note: ' + bill.notes : ''}`);
+  return { billId, driveUrl, swStatus, swId };
+}
+
+function pushToSplitwise(bill, driveUrl) {
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = props.getProperty('SPLITWISE_API_KEY');
+  if (!apiKey) throw new Error('SPLITWISE_API_KEY not set');
+
+  const people = sheetToObjects('People');
+  const idMap = Object.fromEntries(people.map(p => [p.Display_Name, p.Splitwise_User_ID]));
+  const detailsLines = [
+    driveUrl ? `Receipt: ${driveUrl}` : '',
+    bill.notes ? `Notes: ${bill.notes}` : '',
+    'Items:',
+    ...bill.items.map(i => `- ${i.name}: $${Number(i.totalLine).toFixed(2)} (${i.splitBetween.join(', ')})`)
+  ].filter(Boolean).join('\n');
+
+  const body = {
+    cost: Number(bill.grand_total).toFixed(2),
+    description: `${bill.store} (${bill.date})`,
+    details: detailsLines,
+    date: bill.date + 'T12:00:00Z',
+    currency_code: 'USD',
+    group_id: Number(props.getProperty('SPLITWISE_GROUP_ID') || 0)
+  };
+
+  let idx = 0;
+  Object.keys(bill.personTotals).forEach(name => {
+    const swUserId = idMap[name];
+    if (!swUserId) throw new Error(`Missing Splitwise User ID for ${name}`);
+    body[`users__${idx}__user_id`] = Number(swUserId);
+    body[`users__${idx}__paid_share`] = name === bill.paidBy ? Number(bill.grand_total).toFixed(2) : '0.00';
+    body[`users__${idx}__owed_share`] = Number(bill.personTotals[name]).toFixed(2);
+    idx++;
+  });
+
+  const res = UrlFetchApp.fetch('https://secure.splitwise.com/api/v3.0/create_expense', {
+    method: 'post', contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + apiKey },
+    payload: JSON.stringify(body), muteHttpExceptions: true
+  });
+  const json = JSON.parse(res.getContentText());
+  if (json.errors && Object.keys(json.errors).length) throw new Error(JSON.stringify(json.errors));
+  return String(json.expenses[0].id);
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
