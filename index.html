@@ -52,6 +52,7 @@
   table.split-tbl tfoot td { background:#0b1220; font-weight:700; color:#fff; border-top:2px solid #475569; }
   table.split-tbl tfoot td:first-child { background:#0b1220; }
   .mult { color:#c4b5fd; font-size:10px; font-weight:700; }
+  .overall-box { padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:8px; margin-top:10px; font-size:13px; }
 
   /* Charts */
   .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
@@ -169,10 +170,11 @@
 
       <div id="itemsList" class="card"></div>
 
-      <!-- LIVE ADAPTIVE FINAL BREAKDOWN TABLE -->
+      <!-- LIVE ADAPTIVE FINAL BREAKDOWN TABLE + COMMON/OVERALL SUMMARY BELOW -->
       <div class="card">
         <h3>Final Bill Breakdown</h3>
         <div id="liveBreakdownTable" class="tbl-wrap"></div>
+        <div id="liveOverallSummary"></div>
       </div>
 
       <div class="card">
@@ -379,7 +381,7 @@ function startManualBill() {
     subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '',
     autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
     imageBase64: '', duplicate: null,
-    items: [{ name: '', price: 0, is_taxable: false, splitBetween: Array.from(involved) }]
+    items: [{ name: '', price: 0, discount: 0, is_taxable: false, splitBetween: Array.from(involved) }]
   };
   renderReview();
 }
@@ -431,6 +433,7 @@ function loadExtractedIntoReview(res, base64) {
   const default1to1 = Array.from(involved);
   currentBill.items = (currentBill.items || []).map(it => ({
     ...it,
+    discount: Number(it.discount || 0),
     splitBetween: (it.suggestedSplit && it.suggestedSplit.length) ? [...it.suggestedSplit] : [...default1to1]
   }));
   renderReview();
@@ -525,7 +528,7 @@ function splitAll2to1() {
 }
 
 function addManualItemRow() {
-  currentBill.items.push({ name: 'New Item', price: 0, is_taxable: false, splitBetween: Array.from(involved) });
+  currentBill.items.push({ name: 'New Item', price: 0, discount: 0, is_taxable: false, splitBetween: Array.from(involved) });
   recalc();
 }
 
@@ -555,6 +558,9 @@ function renderItems() {
     const taxNote = (it.itemTax > 0 || it.extraShare > 0)
       ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)`
       : '';
+    const discBadge = Number(it.discount || 0) > 0
+      ? ` <span class="badge ok">Disc -$${Number(it.discount).toFixed(2)}</span>`
+      : '';
     return `
       <div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
         <div class="row between">
@@ -572,7 +578,7 @@ function renderItems() {
           }).join('')}
         </div>
         <div class="share-line">
-          Row: <strong>$${Number(it.totalLine || 0).toFixed(2)}</strong><span class="muted">${taxNote}</span>
+          Row: <strong>$${Number(it.totalLine || 0).toFixed(2)}</strong><span class="muted">${taxNote}</span>${discBadge}
           ${shareParts.length ? ' → ' + shareParts.join(' · ') : ' → <span style="color:var(--err)">Unassigned</span>'}
         </div>
       </div>`;
@@ -609,8 +615,53 @@ function buildBreakdownTableHtml(bill) {
     </table>`;
 }
 
+function buildOverallSummaryHtml(bill) {
+  const peopleSet = new Set();
+  (bill.items || []).forEach(it => {
+    (it.splitBetween || []).forEach(p => peopleSet.add(p));
+    Object.keys(it.shares || {}).forEach(p => peopleSet.add(p));
+  });
+  const cols = Array.from(peopleSet);
+  let commonTotal = 0;
+  const commonByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+  const personalByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+  const overallByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+
+  (bill.items || []).forEach(it => {
+    const uniquePeople = Array.from(new Set(it.splitBetween || []));
+    const lineTot = Number(it.totalLine || 0);
+    Object.entries(it.shares || {}).forEach(([p, v]) => {
+      if (overallByPerson[p] !== undefined) overallByPerson[p] += Number(v);
+    });
+    if (uniquePeople.length > 1) {
+      commonTotal += lineTot;
+      Object.entries(it.shares || {}).forEach(([p, v]) => {
+        if (commonByPerson[p] !== undefined) commonByPerson[p] += Number(v);
+      });
+    } else if (uniquePeople.length === 1) {
+      const p = uniquePeople[0];
+      if (personalByPerson[p] !== undefined) personalByPerson[p] += lineTot;
+    }
+  });
+
+  if (!cols.length) return '';
+  return `
+    <div class="overall-box">
+      <div class="row between" style="padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px">
+        <span><strong>Common (Shared) Overall</strong></span>
+        <strong style="color:#93c5fd">$${commonTotal.toFixed(2)}</strong>
+      </div>
+      ${cols.map(c => `
+        <div class="row between" style="margin-top:5px">
+          <span><strong>${esc(c)} Overall</strong> <span class="muted">(Personal $${personalByPerson[c].toFixed(2)} + Common $${commonByPerson[c].toFixed(2)})</span></span>
+          <strong>$${overallByPerson[c].toFixed(2)}</strong>
+        </div>`).join('')}
+    </div>`;
+}
+
 function renderLiveBreakdownTable() {
   document.getElementById('liveBreakdownTable').innerHTML = buildBreakdownTableHtml(currentBill);
+  document.getElementById('liveOverallSummary').innerHTML = buildOverallSummaryHtml(currentBill);
 }
 
 function recalc() {
@@ -620,7 +671,6 @@ function recalc() {
   const itemsSub = currentBill.items.reduce((s, i) => s + Number(i.price), 0);
   currentBill.subtotal = +itemsSub.toFixed(2);
 
-  // Auto-fill grand_total on brand-new manual bills if still 0
   if (currentBill.maskedLabel === 'Manual Entry' && !isEditMode && Number(currentBill.grand_total) === 0 && itemsSub > 0) {
     currentBill.grand_total = +(itemsSub + Number(currentBill.tax || 0) + extras).toFixed(2);
     document.getElementById('editTotal').value = currentBill.grand_total.toFixed(2);
@@ -784,6 +834,7 @@ async function viewBillModal(billId) {
       </div>
       ${bill.notes ? `<div class="share-line" style="margin-bottom:8px">📝 ${esc(bill.notes)}</div>` : ''}
       <div class="tbl-wrap">${buildBreakdownTableHtml(bill)}</div>
+      ${buildOverallSummaryHtml(bill)}
       <button class="pri sm" style="margin-top:10px;width:100%" onclick="copyText(${JSON.stringify(summaryText)})">📋 Copy Summary for WhatsApp / SMS</button>`;
     openModal(`${bill.store} ($${Number(bill.grand_total).toFixed(2)})`, html);
   } catch (e) { alert('Could not load bill: ' + e.message); }
@@ -859,7 +910,6 @@ function renderCharts() {
     <div class="kpi"><span class="muted">Bills</span><strong>${bills.length}</strong></div>
     <div class="kpi"><span class="muted">Avg Bill</span><strong>$${avgBill.toFixed(2)}</strong></div>`;
 
-  // Monthly totals (always across all bills)
   const byMonth = {};
   state.bills.forEach(b => {
     const m = String(b.Date || '').slice(0, 7) || 'Unknown';
@@ -873,7 +923,6 @@ function renderCharts() {
       <div class="bar-track"><div class="bar-fill" style="width:${(v/maxM*100).toFixed(1)}%"></div></div>
     </div>`).join('') || '<p class="muted">No data yet.</p>';
 
-  // Store totals (respects month filter)
   const byStore = {};
   bills.forEach(b => {
     const st = (b.Store || 'Other').trim();
@@ -887,7 +936,6 @@ function renderCharts() {
       <div class="bar-track"><div class="bar-fill alt" style="width:${(v/maxS*100).toFixed(1)}%"></div></div>
     </div>`).join('') || '<p class="muted">No data for this period.</p>';
 
-  // Paid vs Owed by Person (all-time)
   const maxP = Math.max(...state.balances.flatMap(b => [b.paid, b.owed]), 1);
   document.getElementById('personChart').innerHTML = state.balances.map(b => `
     <div class="bar-row">
