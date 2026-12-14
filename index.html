@@ -259,7 +259,7 @@
         <span id="overlayStatusBadge" class="badge info">Pending</span>
       </div>
       <div class="row" style="gap:6px">
-        <button id="viewReceiptBtn" class="sm pri hidden" onclick="openReceiptPhotoPopup()">🧾 View Bill</button>
+        <button id="viewReceiptBtn" class="sm pri hidden" onclick="openReceiptPhotoPopup('', '')">🧾 View Bill</button>
         <button class="sm" onclick="closeBillOverlay()">✕</button>
       </div>
     </div>
@@ -521,7 +521,8 @@ function closeModal() { document.getElementById('modalBg').classList.add('hidden
 
 // --- PINCH-TO-ZOOM & PAN RECEIPT PHOTO POPUP ---
 function openReceiptPhotoPopup(srcOverride, titleOverride) {
-  const src = srcOverride || activePhotoSrc;
+  const src = (typeof srcOverride === 'string' && srcOverride) ? srcOverride : activePhotoSrc;
+  const title = (typeof titleOverride === 'string' && titleOverride) ? titleOverride : (currentBill && currentBill.store ? `${currentBill.store} (${currentBill.date || ''})` : 'Receipt Photo');
   if (!src) return alert('No receipt photo attached to this bill.');
   let imgSrc = src, driveLinkHtml = '';
   if (src.includes('drive.google.com')) {
@@ -530,7 +531,7 @@ function openReceiptPhotoPopup(srcOverride, titleOverride) {
     driveLinkHtml = `<a href="${esc(src)}" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none">Drive ↗</a>`;
   }
   zoomState = { scale: 1, x: 0, y: 0 };
-  openModal(titleOverride || 'Receipt Photo', `
+  openModal(title, `
     <div id="zoomViewport" class="zoom-viewport">
       <img id="zoomImg" class="zoom-img" src="${esc(imgSrc)}" alt="Receipt">
     </div>
@@ -601,7 +602,6 @@ function initPhotoZoomHandlers() {
 
   vp.addEventListener('touchend', () => { dragging = false; startDist = 0; });
 
-  // Desktop mouse wheel + drag support
   vp.addEventListener('wheel', e => {
     e.preventDefault();
     stepZoom(e.deltaY < 0 ? 0.35 : -0.35);
