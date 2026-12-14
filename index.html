@@ -325,7 +325,7 @@
             <button class="sm" onclick="addManualItemRow()">+ Item</button>
             <span id="reconBadge" class="badge ok">Balanced</span>
           </div>
-          <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item name.</p>
+          <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item via Google Search.</p>
           <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
         </div>
 
@@ -930,7 +930,7 @@ function toggleItemPerson(idx, pIdx) {
   recalc();
 }
 
-// --- ON-DEMAND ITEM LOOKUP (ONE VS ALL) ---
+// --- UNIVERSAL GOOGLE-GROUNDED ITEM LOOKUP (WITH PRICE, TAX & EDITABLE SUGGESTION) ---
 async function lookupItemAt(idx) {
   const it = currentBill.items[idx];
   lookupCache[idx] = { loading: true }; renderItems();
@@ -938,21 +938,29 @@ async function lookupItemAt(idx) {
     const res = await api({
       action: 'lookupItemName',
       store: document.getElementById('editStore').value || currentBill.store || '',
-      itemCode: it.item_code || '', rawName: it.raw_name || it.name || ''
+      itemCode: it.item_code || '',
+      rawName: it.raw_name || it.name || '',
+      price: Number(it.price || 0),
+      isTaxable: Boolean(it.is_taxable)
     });
     lookupCache[idx] = { suggested: res.actualName, source: res.source };
   } catch (e) { delete lookupCache[idx]; alert('Lookup failed: ' + e.message); }
   renderItems();
 }
 
+function updateLookupSuggested(idx, val) {
+  if (lookupCache[idx]) lookupCache[idx].suggested = val;
+}
+
 function applyLookupJustThis(idx) {
-  const sug = lookupCache[idx] && lookupCache[idx].suggested;
+  const sug = (lookupCache[idx] && lookupCache[idx].suggested || '').trim();
   if (sug) currentBill.items[idx].name = sug;
   delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
 }
 
 async function applyLookupAllAndCatalog(idx) {
-  const it = currentBill.items[idx], sug = lookupCache[idx] && lookupCache[idx].suggested;
+  const it = currentBill.items[idx];
+  const sug = (lookupCache[idx] && lookupCache[idx].suggested || '').trim();
   if (!sug) return;
   const store = document.getElementById('editStore').value || currentBill.store || '';
   const code = it.item_code || '', raw = it.raw_name || it.name || '';
@@ -980,11 +988,14 @@ function renderItems() {
     const discBadge = Number(it.discount || 0) > 0 ? ` <span class="badge ok">Disc -$${Number(it.discount).toFixed(2)}</span>` : '';
     const lk = lookupCache[i];
     let lookupHtml = '';
-    if (lk && lk.loading) lookupHtml = `<div class="lookup-box">Looking up item name...</div>`;
-    else if (lk && lk.suggested) {
+    if (lk && lk.loading) {
+      lookupHtml = `<div class="lookup-box">Searching Google for product details...</div>`;
+    } else if (lk && lk.suggested !== undefined) {
+      const srcLabel = lk.source === 'catalog' ? 'Catalog' : (lk.source === 'google_search' ? 'Google Search' : 'AI');
       lookupHtml = `
         <div class="lookup-box">
-          <div>Suggested (${lk.source === 'catalog' ? 'Catalog' : 'AI'}): <strong>${esc(lk.suggested)}</strong></div>
+          <div class="muted" style="margin-bottom:4px">Suggested (${srcLabel}) — edit if needed:</div>
+          <input type="text" value="${esc(lk.suggested)}" style="width:100%;font-weight:600" oninput="updateLookupSuggested(${i}, this.value)">
           <div class="row" style="margin-top:6px">
             <button class="sm" onclick="applyLookupJustThis(${i})">Just This Bill</button>
             <button class="sm pri" onclick="applyLookupAllAndCatalog(${i})">Apply to All Pending & Save</button>
@@ -996,7 +1007,7 @@ function renderItems() {
       <div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
         <div class="row between">
           <input type="text" class="name-in" value="${esc(it.name)}" placeholder="Item name" onchange="updateItemName(${i}, this.value)">
-          <button class="sm" onclick="lookupItemAt(${i})" title="Look up full item name">🔍</button>
+          <button class="sm" onclick="lookupItemAt(${i})" title="Search Google for full item name">🔍</button>
           <button class="sm" onclick="removeItemRow(${i})" title="Remove item">✕</button>
         </div>
         ${lookupHtml}
