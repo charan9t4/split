@@ -73,13 +73,34 @@
   .bar-fill { height:100%; background:var(--pri); border-radius:6px; }
   .bar-fill.alt { background:var(--pri2); }
   .person-card { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
-  /* MOBILE 100dvh OVERLAY + FLOATING VIEW BILL */
+
+  /* RESIZABLE SPLIT-SCREEN OVERLAY */
   .overlay-bg { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:40; display:flex; justify-content:center; align-items:stretch; }
-  .overlay-sheet { background:var(--bg); width:100%; max-width:680px; height:100dvh; max-height:100dvh; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .overlay-sheet { background:var(--bg); width:100%; max-width:680px; height:100dvh; max-height:100dvh; display:flex; flex-direction:column; overflow:hidden; position:relative; transition:max-width 0.15s ease; }
   .overlay-head { padding:calc(10px + env(safe-area-inset-top)) 14px 10px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0; }
-  .overlay-body { flex:1; overflow-y:auto; padding:12px; -webkit-overflow-scrolling:touch; }
+  .overlay-main { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .overlay-body { flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; padding:12px; -webkit-overflow-scrolling:touch; }
   .overlay-foot { padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--line); flex-shrink:0; }
   .fab-receipt { position:fixed; right:16px; bottom:108px; z-index:45; background:var(--pri); color:#fff; border:1px solid #93c5fd; border-radius:24px; padding:10px 14px; font-size:13px; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+
+  .split-divider { height:18px; background:var(--card); border-top:1px solid var(--line); border-bottom:1px solid var(--line); cursor:row-resize; touch-action:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; user-select:none; }
+  .split-grip { width:44px; height:4px; border-radius:4px; background:#64748b; }
+  .receipt-pane { display:flex; flex-direction:column; background:#020617; min-height:0; min-width:0; overflow:hidden; flex-shrink:0; }
+  .receipt-bar { padding:6px 10px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap; }
+  .receipt-vp { flex:1; min-height:0; background:#000; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor:grab; }
+  .receipt-vp:active { cursor:grabbing; }
+  .overlay-main.receipt-max #editPane, .overlay-main.receipt-max #splitDivider { display:none !important; }
+  .overlay-main.receipt-max #receiptPane { flex:1 1 100% !important; height:100% !important; width:100% !important; }
+
+  @media (min-width: 900px) {
+    .overlay-sheet.split-active { max-width:96vw; width:1320px; }
+    .overlay-main.split-active { flex-direction:row; }
+    .overlay-main.split-active #receiptPane { order:1; }
+    .overlay-main.split-active #splitDivider { order:2; width:14px; height:auto; cursor:col-resize; border-top:none; border-bottom:none; border-left:1px solid var(--line); border-right:1px solid var(--line); }
+    .overlay-main.split-active .split-grip { width:4px; height:44px; }
+    .overlay-main.split-active #editPane { order:3; }
+  }
+
   .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.88); z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; }
   .modal-box { background:var(--card); width:100%; max-width:640px; max-height:92dvh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
   .zoom-viewport { width:100%; height:62dvh; background:#000; border-radius:8px; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor:grab; }
@@ -302,100 +323,128 @@
   </section>
 </main>
 
-<!-- UNIFIED FULL-SCREEN BILL OVERLAY -->
+<!-- UNIFIED FULL-SCREEN RESIZABLE SPLIT-SCREEN BILL OVERLAY -->
 <div id="billOverlay" class="overlay-bg hidden">
-  <div class="overlay-sheet">
+  <div id="overlaySheet" class="overlay-sheet">
     <div class="overlay-head">
       <div class="row" style="gap:6px;min-width:0;flex:1">
         <strong id="overlayTitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bill Review</strong>
         <span id="overlayStatusBadge" class="badge info">Pending</span>
       </div>
       <div class="row" style="gap:6px;flex-shrink:0">
-        <button id="viewReceiptBtn" class="sm pri hidden" onclick="openReceiptPhotoPopup('', '')">🧾 View</button>
+        <button id="viewReceiptBtn" class="sm pri hidden" onclick="toggleSplitReceipt()">🧾 Split View</button>
         <button class="sm" onclick="closeBillOverlay()">✕</button>
       </div>
     </div>
 
-    <div class="overlay-body">
-      <div id="overlayLoading" class="card hidden" style="text-align:center;padding:24px">
-        <strong id="overlayLoadingText">Scanning with Gemini AI...</strong>
+    <div id="overlayMain" class="overlay-main">
+      <!-- EDIT / ADD BILL PANE -->
+      <div id="editPane" class="overlay-body">
+        <div id="overlayLoading" class="card hidden" style="text-align:center;padding:24px">
+          <strong id="overlayLoadingText">Scanning with Gemini AI...</strong>
+        </div>
+
+        <div id="overlayContent">
+          <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
+            <strong style="color:var(--warn)">⚠️ Already Exists / Possible Duplicate</strong>
+            <p id="dupReason" class="muted"></p>
+            <div class="row">
+              <button id="openExistingDupBtn" class="pri sm" onclick="openExistingFromDup()">Open Saved Bill</button>
+              <button class="sm" onclick="overrideDup()">Keep as New Anyway</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row between" style="margin-bottom:8px">
+              <input id="editStore" type="text" placeholder="Store / Place" style="flex:1;font-weight:700" onchange="currentBill.store=this.value">
+            </div>
+            <div class="row" style="margin-bottom:8px">
+              <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value">
+              <span id="billMeta" class="card-tag"></span>
+            </div>
+
+            <div class="row" style="margin-top:6px">
+              <label class="muted">Tax: <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)"></label>
+              <label class="muted">Tip: <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)"></label>
+              <label class="muted">Fees: <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)"></label>
+              <label class="muted">Total: <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)"></label>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <label class="muted">Paid By:</label>
+              <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
+            </div>
+            <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
+              <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
+            </label>
+
+            <div style="margin-top:10px">
+              <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
+            </div>
+
+            <div style="margin-top:12px">
+              <div class="row between">
+                <span class="muted">People in this bill:</span>
+                <div class="row">
+                  <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
+                  <button class="sm" onclick="quickAddPerson()">+ Person</button>
+                </div>
+              </div>
+              <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
+              <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
+              <span id="splitModeBadge" class="badge info">Split: 1:1</span>
+              <button class="sm" onclick="addManualItemRow()">+ Item</button>
+              <span id="reconBadge" class="badge ok">Balanced</span>
+            </div>
+            <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item via Google Search.</p>
+            <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
+          </div>
+
+          <div id="itemsList" class="card"></div>
+
+          <div class="card">
+            <div class="row between" style="margin-bottom:8px">
+              <h3 style="margin:0">Final Bill Breakdown</h3>
+              <button class="sm" onclick="copyCurrentBillWhatsApp()">📋 Copy Summary</button>
+            </div>
+            <div id="liveBreakdownTable" class="tbl-wrap"></div>
+            <div id="liveOverallSummary"></div>
+          </div>
+        </div>
       </div>
 
-      <div id="overlayContent">
-        <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
-          <strong style="color:var(--warn)">⚠️ Already Exists / Possible Duplicate</strong>
-          <p id="dupReason" class="muted"></p>
-          <div class="row">
-            <button id="openExistingDupBtn" class="pri sm" onclick="openExistingFromDup()">Open Saved Bill</button>
-            <button class="sm" onclick="overrideDup()">Keep as New Anyway</button>
+      <!-- DRAGGABLE SPLIT DIVIDER -->
+      <div id="splitDivider" class="split-divider hidden" title="Drag to resize split">
+        <div class="split-grip"></div>
+      </div>
+
+      <!-- RECEIPT VIEWER PANE -->
+      <div id="receiptPane" class="receipt-pane hidden">
+        <div class="receipt-bar">
+          <div class="row" style="gap:4px">
+            <button class="sm" onclick="stepSplitZoom(-0.5)">－</button>
+            <button id="splitZoomPctBtn" class="sm" onclick="resetSplitZoom()">100%</button>
+            <button class="sm" onclick="stepSplitZoom(0.5)">＋</button>
+            <button class="sm" onclick="rotateSplitPhoto90()">↻ 90°</button>
+          </div>
+          <div class="row" style="gap:4px">
+            <a id="splitDriveLink" class="hidden" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none;margin-right:4px">Drive ↗</a>
+            <button id="splitMaxBtn" class="sm pri" onclick="toggleMaximizeReceipt()" title="Maximize / Restore">⤢ Max</button>
+            <button class="sm" onclick="closeSplitReceipt()" title="Unsplit">✕ Unsplit</button>
           </div>
         </div>
-
-        <div class="card">
-          <div class="row between" style="margin-bottom:8px">
-            <input id="editStore" type="text" placeholder="Store / Place" style="flex:1;font-weight:700" onchange="currentBill.store=this.value">
-          </div>
-          <div class="row" style="margin-bottom:8px">
-            <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value">
-            <span id="billMeta" class="card-tag"></span>
-          </div>
-
-          <div class="row" style="margin-top:6px">
-            <label class="muted">Tax: <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)"></label>
-            <label class="muted">Tip: <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)"></label>
-            <label class="muted">Fees: <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)"></label>
-            <label class="muted">Total: <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)"></label>
-          </div>
-
-          <div class="row" style="margin-top:10px">
-            <label class="muted">Paid By:</label>
-            <select id="paidBySelect" style="flex:1" onchange="recalc()"></select>
-          </div>
-          <label id="saveCardWrap" class="row muted hidden" style="margin-top:6px">
-            <input type="checkbox" id="saveCardChk" checked> <span id="saveCardText"></span>
-          </label>
-
-          <div style="margin-top:10px">
-            <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
-          </div>
-
-          <div style="margin-top:12px">
-            <div class="row between">
-              <span class="muted">People in this bill:</span>
-              <div class="row">
-                <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
-                <button class="sm" onclick="quickAddPerson()">+ Person</button>
-              </div>
-            </div>
-            <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
-          </div>
-
-          <div class="row" style="margin-top:10px">
-            <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
-            <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
-            <span id="splitModeBadge" class="badge info">Split: 1:1</span>
-            <button class="sm" onclick="addManualItemRow()">+ Item</button>
-            <span id="reconBadge" class="badge ok">Balanced</span>
-          </div>
-          <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item via Google Search.</p>
-          <p id="validationMsg" class="muted" style="color:var(--err);margin:6px 0 0"></p>
-        </div>
-
-        <div id="itemsList" class="card"></div>
-
-        <div class="card">
-          <div class="row between" style="margin-bottom:8px">
-            <h3 style="margin:0">Final Bill Breakdown</h3>
-            <button class="sm" onclick="copyCurrentBillWhatsApp()">📋 Copy Summary</button>
-          </div>
-          <div id="liveBreakdownTable" class="tbl-wrap"></div>
-          <div id="liveOverallSummary"></div>
+        <div id="splitZoomViewport" class="receipt-vp">
+          <img id="splitZoomImg" class="zoom-img" alt="Receipt">
         </div>
       </div>
     </div>
 
-    <!-- FLOATING VIEW RECEIPT BUTTON -->
-    <button id="fabReceiptBtn" class="fab-receipt hidden" onclick="openReceiptPhotoPopup('', '')">🧾 View Bill</button>
+    <!-- FLOATING VIEW RECEIPT BUTTON (SHOWN WHEN UNSPLIT) -->
+    <button id="fabReceiptBtn" class="fab-receipt hidden" onclick="toggleSplitReceipt()">🧾 View Bill</button>
 
     <div class="overlay-foot">
       <div id="totalsSummary" class="muted" style="margin-bottom:6px"></div>
@@ -411,7 +460,7 @@
   </div>
 </div>
 
-<!-- GENERIC MODAL (HISTORY / PINCH-ZOOM-ROTATE RECEIPT PHOTO / WHATSAPP LINKS) -->
+<!-- GENERIC MODAL (HISTORY / STANDALONE RECEIPT PHOTO / WHATSAPP LINKS) -->
 <div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
   <div class="modal-box">
     <div class="row between" style="margin-bottom:10px">
@@ -440,9 +489,12 @@ let selectedRemindIds = new Set();
 let activeQueueId = null, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false, activePhotoSrc = '';
 let lookupCache = {};
 let zoomState = { scale: 1, x: 0, y: 0, rotate: 0 };
+let splitZoom = { scale: 1, x: 0, y: 0, rotate: 0 };
+let splitState = { active: false, maximized: false, ratio: Math.min(80, Math.max(20, Number(localStorage.getItem('splitRatio')) || 45)) };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
+const isDesktop = () => window.innerWidth >= 900;
 
 // --- INDEXEDDB ---
 const IDB_NAME = 'ReceiptSplitterDB', IDB_STORE = 'batchFiles';
@@ -474,8 +526,11 @@ function hasPendingBatchItems() { return batchQueue.some(q => q.status === 'pend
 window.addEventListener('beforeunload', (e) => {
   if (hasPendingBatchItems()) { e.preventDefault(); e.returnValue = ''; }
 });
+window.addEventListener('resize', () => { if (splitState.active) applySplitLayout(); });
 
 window.onload = async () => {
+  initSplitDivider();
+  initSplitZoomHandlers();
   const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
   if (!url || !pin) return openSettings();
   await loadInitData();
@@ -587,17 +642,170 @@ function openModal(title, html) {
 }
 function closeModal() { document.getElementById('modalBg').classList.add('hidden'); }
 
-// --- RECEIPT PHOTO POPUP: PINCH-TO-ZOOM + PAN + ROTATE ---
-function openReceiptPhotoPopup(srcOverride, titleOverride) {
-  const src = (typeof srcOverride === 'string' && srcOverride) ? srcOverride : activePhotoSrc;
-  const title = (typeof titleOverride === 'string' && titleOverride) ? titleOverride : (currentBill && currentBill.store ? `${currentBill.store} (${currentBill.date || ''})` : 'Receipt Photo');
-  if (!src) return alert('No receipt photo attached to this bill.');
-  let imgSrc = src, driveLinkHtml = '';
+function resolveReceiptImgUrl(src) {
+  if (!src) return { imgSrc: '', driveUrl: '' };
   if (src.includes('drive.google.com')) {
     const m = src.match(/\/d\/([a-zA-Z0-9_-]+)/) || src.match(/id=([a-zA-Z0-9_-]+)/);
-    if (m) imgSrc = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600`;
-    driveLinkHtml = `<a href="${esc(src)}" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none">Drive ↗</a>`;
+    return { imgSrc: m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600` : src, driveUrl: src };
   }
+  return { imgSrc: src, driveUrl: '' };
+}
+
+// --- RESIZABLE SPLIT-SCREEN RECEIPT PANE ---
+function loadSplitReceiptImage() {
+  const { imgSrc, driveUrl } = resolveReceiptImgUrl(activePhotoSrc);
+  const img = document.getElementById('splitZoomImg');
+  const dLink = document.getElementById('splitDriveLink');
+  if (img) img.src = imgSrc || '';
+  if (dLink) {
+    dLink.href = driveUrl || '#';
+    dLink.classList.toggle('hidden', !driveUrl);
+  }
+  resetSplitZoom();
+}
+
+function applySplitLayout() {
+  const sheet = document.getElementById('overlaySheet');
+  const main = document.getElementById('overlayMain');
+  const divider = document.getElementById('splitDivider');
+  const pane = document.getElementById('receiptPane');
+  const headerBtn = document.getElementById('viewReceiptBtn');
+  const fabBtn = document.getElementById('fabReceiptBtn');
+  const maxBtn = document.getElementById('splitMaxBtn');
+  const hasPhoto = Boolean(activePhotoSrc);
+
+  if (!hasPhoto) {
+    splitState.active = false;
+    splitState.maximized = false;
+  }
+
+  sheet.classList.toggle('split-active', splitState.active);
+  main.classList.toggle('split-active', splitState.active);
+  main.classList.toggle('receipt-max', splitState.active && splitState.maximized);
+  divider.classList.toggle('hidden', !splitState.active || splitState.maximized);
+  pane.classList.toggle('hidden', !splitState.active);
+
+  headerBtn.classList.toggle('hidden', !hasPhoto);
+  headerBtn.textContent = splitState.active ? '🧾 Unsplit' : '🧾 Split View';
+  fabBtn.classList.toggle('hidden', !hasPhoto || splitState.active);
+  maxBtn.textContent = splitState.maximized ? '⤡ Restore' : '⤢ Max';
+
+  if (splitState.active && !splitState.maximized) {
+    if (isDesktop()) {
+      pane.style.width = splitState.ratio + '%';
+      pane.style.height = 'auto';
+    } else {
+      pane.style.height = splitState.ratio + '%';
+      pane.style.width = 'auto';
+    }
+  } else {
+    pane.style.width = '';
+    pane.style.height = '';
+  }
+}
+
+function toggleSplitReceipt() {
+  if (!activePhotoSrc) return alert('No receipt photo attached to this bill.');
+  splitState.active = !splitState.active;
+  splitState.maximized = false;
+  if (splitState.active) loadSplitReceiptImage();
+  applySplitLayout();
+}
+
+function closeSplitReceipt() {
+  splitState.active = false;
+  splitState.maximized = false;
+  applySplitLayout();
+}
+
+function toggleMaximizeReceipt() {
+  splitState.maximized = !splitState.maximized;
+  applySplitLayout();
+}
+
+function initSplitDivider() {
+  const div = document.getElementById('splitDivider');
+  const main = document.getElementById('overlayMain');
+  if (!div || !main) return;
+  let dragging = false;
+
+  const updateFromClientPos = (clientX, clientY) => {
+    const rect = main.getBoundingClientRect();
+    if (isDesktop()) {
+      const pct = ((clientX - rect.left) / Math.max(rect.width, 1)) * 100;
+      splitState.ratio = Math.min(80, Math.max(20, Math.round(pct)));
+    } else {
+      const pct = ((rect.bottom - clientY) / Math.max(rect.height, 1)) * 100;
+      splitState.ratio = Math.min(80, Math.max(20, Math.round(pct)));
+    }
+    localStorage.setItem('splitRatio', String(splitState.ratio));
+    applySplitLayout();
+  };
+
+  div.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); }, { passive: false });
+  window.addEventListener('touchmove', e => {
+    if (!dragging || !e.touches.length) return;
+    e.preventDefault();
+    updateFromClientPos(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+  window.addEventListener('touchend', () => { dragging = false; });
+
+  div.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    updateFromClientPos(e.clientX, e.clientY);
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+
+function applySplitZoomTransform() {
+  const img = document.getElementById('splitZoomImg'), btn = document.getElementById('splitZoomPctBtn');
+  if (!img) return;
+  if (splitZoom.scale <= 1) { splitZoom.scale = 1; splitZoom.x = 0; splitZoom.y = 0; }
+  img.style.transform = `translate(${splitZoom.x}px, ${splitZoom.y}px) scale(${splitZoom.scale}) rotate(${splitZoom.rotate}deg)`;
+  if (btn) btn.textContent = `${Math.round(splitZoom.scale * 100)}%`;
+}
+function stepSplitZoom(delta) { splitZoom.scale = Math.min(5, Math.max(1, splitZoom.scale + delta)); applySplitZoomTransform(); }
+function rotateSplitPhoto90() { splitZoom.rotate = (splitZoom.rotate + 90) % 360; applySplitZoomTransform(); }
+function resetSplitZoom() { splitZoom = { scale: 1, x: 0, y: 0, rotate: 0 }; applySplitZoomTransform(); }
+
+function initSplitZoomHandlers() {
+  const vp = document.getElementById('splitZoomViewport');
+  if (!vp) return;
+  let startDist = 0, startScale = 1, dragging = false, startX = 0, startY = 0, lastTap = 0;
+  const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      dragging = false; startDist = dist(e.touches[0], e.touches[1]); startScale = splitZoom.scale;
+    } else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { splitZoom.scale = splitZoom.scale > 1.2 ? 1 : 2.5; splitZoom.x = 0; splitZoom.y = 0; applySplitZoomTransform(); }
+      lastTap = now;
+      if (splitZoom.scale > 1) { dragging = true; startX = e.touches[0].clientX - splitZoom.x; startY = e.touches[0].clientY - splitZoom.y; }
+    }
+  }, { passive: false });
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && startDist > 0) {
+      e.preventDefault(); splitZoom.scale = Math.min(5, Math.max(1, startScale * (dist(e.touches[0], e.touches[1]) / startDist))); applySplitZoomTransform();
+    } else if (e.touches.length === 1 && dragging && splitZoom.scale > 1) {
+      e.preventDefault(); splitZoom.x = e.touches[0].clientX - startX; splitZoom.y = e.touches[0].clientY - startY; applySplitZoomTransform();
+    }
+  }, { passive: false });
+  vp.addEventListener('touchend', () => { dragging = false; startDist = 0; });
+  vp.addEventListener('wheel', e => { e.preventDefault(); stepSplitZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
+  vp.addEventListener('mousedown', e => { if (splitZoom.scale <= 1) return; dragging = true; startX = e.clientX - splitZoom.x; startY = e.clientY - splitZoom.y; });
+  window.addEventListener('mousemove', e => { if (!dragging) return; splitZoom.x = e.clientX - startX; splitZoom.y = e.clientY - startY; applySplitZoomTransform(); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+
+// --- STANDALONE RECEIPT PHOTO POPUP (FROM BILLS / REVIEW LISTS) ---
+function openReceiptPhotoPopup(srcOverride, titleOverride) {
+  const src = (typeof srcOverride === 'string' && srcOverride) ? srcOverride : activePhotoSrc;
+  const title = (typeof titleOverride === 'string' && titleOverride) ? titleOverride : 'Receipt Photo';
+  if (!src) return alert('No receipt photo attached to this bill.');
+  const { imgSrc, driveUrl } = resolveReceiptImgUrl(src);
+  const driveLinkHtml = driveUrl ? `<a href="${esc(driveUrl)}" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none">Drive ↗</a>` : '';
   zoomState = { scale: 1, x: 0, y: 0, rotate: 0 };
   openModal(title, `
     <div id="zoomViewport" class="zoom-viewport">
@@ -610,9 +818,7 @@ function openReceiptPhotoPopup(srcOverride, titleOverride) {
         <button class="sm" onclick="stepZoom(0.5)">＋</button>
         <button class="sm" onclick="rotatePhoto90()">↻ 90°</button>
       </div>
-      <div class="row" style="gap:8px">
-        ${driveLinkHtml}
-      </div>
+      <div class="row" style="gap:8px">${driveLinkHtml}</div>
     </div>`);
   initPhotoZoomHandlers();
 }
@@ -633,26 +839,19 @@ function initPhotoZoomHandlers() {
   if (!vp) return;
   let startDist = 0, startScale = 1, dragging = false, startX = 0, startY = 0, lastTap = 0;
   const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-
   vp.addEventListener('touchstart', e => {
-    if (e.touches.length === 2) {
-      dragging = false; startDist = dist(e.touches[0], e.touches[1]); startScale = zoomState.scale;
-    } else if (e.touches.length === 1) {
+    if (e.touches.length === 2) { dragging = false; startDist = dist(e.touches[0], e.touches[1]); startScale = zoomState.scale; }
+    else if (e.touches.length === 1) {
       const now = Date.now();
       if (now - lastTap < 300) { zoomState.scale = zoomState.scale > 1.2 ? 1 : 2.5; zoomState.x = 0; zoomState.y = 0; applyZoomTransform(); }
       lastTap = now;
       if (zoomState.scale > 1) { dragging = true; startX = e.touches[0].clientX - zoomState.x; startY = e.touches[0].clientY - zoomState.y; }
     }
   }, { passive: false });
-
   vp.addEventListener('touchmove', e => {
-    if (e.touches.length === 2 && startDist > 0) {
-      e.preventDefault(); zoomState.scale = Math.min(5, Math.max(1, startScale * (dist(e.touches[0], e.touches[1]) / startDist))); applyZoomTransform();
-    } else if (e.touches.length === 1 && dragging && zoomState.scale > 1) {
-      e.preventDefault(); zoomState.x = e.touches[0].clientX - startX; zoomState.y = e.touches[0].clientY - startY; applyZoomTransform();
-    }
+    if (e.touches.length === 2 && startDist > 0) { e.preventDefault(); zoomState.scale = Math.min(5, Math.max(1, startScale * (dist(e.touches[0], e.touches[1]) / startDist))); applyZoomTransform(); }
+    else if (e.touches.length === 1 && dragging && zoomState.scale > 1) { e.preventDefault(); zoomState.x = e.touches[0].clientX - startX; zoomState.y = e.touches[0].clientY - startY; applyZoomTransform(); }
   }, { passive: false });
-
   vp.addEventListener('touchend', () => { dragging = false; startDist = 0; });
   vp.addEventListener('wheel', e => { e.preventDefault(); stepZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
   vp.addEventListener('mousedown', e => { if (zoomState.scale <= 1) return; dragging = true; startX = e.clientX - zoomState.x; startY = e.clientY - zoomState.y; });
@@ -668,11 +867,9 @@ function getPendingPeople(bill) {
 function renderReviewTab() {
   const me = state.currentUser || '';
   const needsMine = [], waitingOthers = [], verified = [];
-
   state.bills.forEach(b => {
     const rev = b.Review_Status || {};
-    const keys = Object.keys(rev);
-    if (!keys.length) return;
+    if (!Object.keys(rev).length) return;
     const pendingList = getPendingPeople(b);
     if (rev[me] === 'pending') needsMine.push(b);
     else if (pendingList.length > 0) waitingOthers.push(b);
@@ -720,49 +917,23 @@ function renderReviewTab() {
   updateRemindBar();
 }
 
-function toggleRemindSelect(billId, isChecked) {
-  if (isChecked) selectedRemindIds.add(String(billId));
-  else selectedRemindIds.delete(String(billId));
-  updateRemindBar();
-}
+function toggleRemindSelect(billId, isChecked) { if (isChecked) selectedRemindIds.add(String(billId)); else selectedRemindIds.delete(String(billId)); updateRemindBar(); }
 function toggleSelectAllWaiting() {
-  const waiting = state.bills.filter(b => {
-    const rev = b.Review_Status || {};
-    return Object.keys(rev).length > 0 && rev[state.currentUser] !== 'pending' && getPendingPeople(b).length > 0;
-  });
+  const waiting = state.bills.filter(b => { const rev = b.Review_Status || {}; return Object.keys(rev).length > 0 && rev[state.currentUser] !== 'pending' && getPendingPeople(b).length > 0; });
   const allSelected = waiting.length > 0 && waiting.every(b => selectedRemindIds.has(String(b.Bill_ID)));
   waiting.forEach(b => { if (allSelected) selectedRemindIds.delete(String(b.Bill_ID)); else selectedRemindIds.add(String(b.Bill_ID)); });
   renderReviewTab();
 }
 function clearReminderSelection() { selectedRemindIds.clear(); renderReviewTab(); }
-function updateRemindBar() {
-  const bar = document.getElementById('remindBar');
-  bar.classList.toggle('hidden', selectedRemindIds.size === 0);
-  document.getElementById('remindSelCount').textContent = `${selectedRemindIds.size} bill(s) selected`;
-}
+function updateRemindBar() { document.getElementById('remindBar').classList.toggle('hidden', selectedRemindIds.size === 0); document.getElementById('remindSelCount').textContent = `${selectedRemindIds.size} bill(s) selected`; }
 
-async function approveBillQuick(billId) {
-  try { await api({ action: 'approveBillReview', billId }); await loadInitData(); }
-  catch (e) { alert('Approve failed: ' + e.message); }
-}
-async function approveCurrentOverlayBill() {
-  if (!currentBill || !currentBill.billId) return;
-  try { await api({ action: 'approveBillReview', billId: currentBill.billId }); await loadInitData(); closeBillOverlay(); }
-  catch (e) { alert('Approve failed: ' + e.message); }
-}
-async function runBackfillReviews() {
-  try { const res = await api({ action: 'backfillReviewStatuses' }); alert(`Initialized review status on ${res.updated} past bill(s).`); loadInitData(); }
-  catch (e) { alert('Sync failed: ' + e.message); }
-}
-async function runBulkVerifyAll() {
-  if (!confirm('Mark ALL currently pending bills as Verified?')) return;
-  try { const res = await api({ action: 'bulkVerifyBills', billIds: [] }); alert(`Marked ${res.verifiedCount} bill(s) as Verified.`); loadInitData(); }
-  catch (e) { alert('Verify failed: ' + e.message); }
-}
+async function approveBillQuick(billId) { try { await api({ action: 'approveBillReview', billId }); await loadInitData(); } catch (e) { alert('Approve failed: ' + e.message); } }
+async function approveCurrentOverlayBill() { if (!currentBill || !currentBill.billId) return; try { await api({ action: 'approveBillReview', billId: currentBill.billId }); await loadInitData(); closeBillOverlay(); } catch (e) { alert('Approve failed: ' + e.message); } }
+async function runBackfillReviews() { try { const res = await api({ action: 'backfillReviewStatuses' }); alert(`Initialized review status on ${res.updated} past bill(s).`); loadInitData(); } catch (e) { alert('Sync failed: ' + e.message); } }
+async function runBulkVerifyAll() { if (!confirm('Mark ALL currently pending bills as Verified?')) return; try { const res = await api({ action: 'bulkVerifyBills', billIds: [] }); alert(`Marked ${res.verifiedCount} bill(s) as Verified.`); loadInitData(); } catch (e) { alert('Verify failed: ' + e.message); } }
 
 async function sendSelectedEmails() {
-  const ids = Array.from(selectedRemindIds);
-  if (!ids.length) return;
+  const ids = Array.from(selectedRemindIds); if (!ids.length) return;
   if (!confirm(`Send grouped email reminder(s) for ${ids.length} selected bill(s)?`)) return;
   try {
     const res = await api({ action: 'sendReviewEmailReminders', billIds: ids });
@@ -773,52 +944,31 @@ async function sendSelectedEmails() {
 }
 
 function openWhatsAppReminders() {
-  const ids = Array.from(selectedRemindIds);
-  if (!ids.length) return;
+  const ids = Array.from(selectedRemindIds); if (!ids.length) return;
   const phoneMap = Object.fromEntries(state.people.map(p => [p.Display_Name, String(p.Phone || '').replace(/\D/g, '')]));
   const digest = {};
-  state.bills.filter(b => ids.includes(String(b.Bill_ID))).forEach(b => {
-    getPendingPeople(b).forEach(person => {
-      if (!digest[person]) digest[person] = [];
-      digest[person].push(b);
-    });
-  });
+  state.bills.filter(b => ids.includes(String(b.Bill_ID))).forEach(b => { getPendingPeople(b).forEach(person => { if (!digest[person]) digest[person] = []; digest[person].push(b); }); });
   const html = Object.entries(digest).map(([person, bills]) => {
-    const lines = bills.map(b => {
-      const share = Number((b.Person_Totals || {})[person] || 0).toFixed(2);
-      return `• ${b.Store} (${b.Date}): $${Number(b.Grand_Total).toFixed(2)} — Your share: $${share}`;
-    }).join('\n');
+    const lines = bills.map(b => `• ${b.Store} (${b.Date}): $${Number(b.Grand_Total).toFixed(2)} — Your share: $${Number((b.Person_Totals || {})[person] || 0).toFixed(2)}`).join('\n');
     const msg = `Hi ${person}, please review ${bills.length} pending bill(s) on Receipt Splitter:\n${lines}\n\nOpen app: ${APP_URL}`;
     const phone = phoneMap[person];
     const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-    return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
-      <div class="row between"><strong>${esc(person)} (${bills.length} bill${bills.length>1?'s':''})</strong>
-      <a href="${esc(waUrl)}" target="_blank" style="text-decoration:none"><button class="sm wa">💬 Open WhatsApp</button></a></div>
-      <div class="muted" style="margin-top:4px">${phone ? 'Phone: +' + esc(phone) : 'No phone saved — pick contact in WhatsApp'}</div>
-    </div>`;
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(person)} (${bills.length} bill${bills.length>1?'s':''})</strong><a href="${esc(waUrl)}" target="_blank" style="text-decoration:none"><button class="sm wa">💬 Open WhatsApp</button></a></div><div class="muted" style="margin-top:4px">${phone ? 'Phone: +' + esc(phone) : 'No phone saved — pick contact in WhatsApp'}</div></div>`;
   }).join('') || '<p class="muted">No pending recipients found in selected bills.</p>';
   openModal('Send WhatsApp Reminders', html);
 }
 
 // --- BATCH UPLOAD & QUEUE ---
 async function handleFiles(fileList) {
-  const files = Array.from(fileList);
-  if (!files.length) return;
-  const statusEl = document.getElementById('scanStatus');
-  document.getElementById('recoveryCard').classList.add('hidden');
+  const files = Array.from(fileList); if (!files.length) return;
+  const statusEl = document.getElementById('scanStatus'); document.getElementById('recoveryCard').classList.add('hidden');
   const existingHashes = new Map(state.bills.filter(b => b.File_Hash).map(b => [String(b.File_Hash), b]));
   for (let i = 0; i < files.length; i++) {
     statusEl.textContent = `Preparing ${i+1} of ${files.length}...`;
     try {
-      const processed = await compressAndHash(files[i]);
-      const qid = 'Q' + Date.now() + '_' + i;
-      const dupBill = existingHashes.get(processed.hash);
-      if (dupBill) {
-        batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'already_exists', existingBillId: dupBill.Bill_ID, label: `${dupBill.Store} ($${Number(dupBill.Grand_Total).toFixed(2)})` });
-      } else {
-        await idbSet(qid, processed.base64);
-        batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'pending', label: files[i].name });
-      }
+      const processed = await compressAndHash(files[i]), qid = 'Q' + Date.now() + '_' + i, dupBill = existingHashes.get(processed.hash);
+      if (dupBill) batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'already_exists', existingBillId: dupBill.Bill_ID, label: `${dupBill.Store} ($${Number(dupBill.Grand_Total).toFixed(2)})` });
+      else { await idbSet(qid, processed.base64); batchQueue.push({ id: qid, fileName: files[i].name, hash: processed.hash, mimeType: processed.mimeType, status: 'pending', label: files[i].name }); }
     } catch (e) { console.error(e); }
   }
   statusEl.textContent = `Added ${files.length} bill(s) to queue. Tap any bill or Next Pending to scan.`;
@@ -833,45 +983,31 @@ function renderBatchQueue() {
   batchQueue.forEach(q => counts[q.status] = (counts[q.status] || 0) + 1);
   document.getElementById('batchSummaryLine').textContent = `${counts.pending + counts.ready} Pending • ${counts.already_exists} Already Exists • ${counts.skipped} Skipped`;
   const badgeMap = { pending: '<span class="badge info">Pending</span>', ready: '<span class="badge warn">Ready</span>', skipped: '<span class="badge warn">Skipped</span>', already_exists: '<span class="badge err">Already Exists</span>' };
-  document.getElementById('batchQueueList').innerHTML = batchQueue.map((q, idx) => `
-    <div class="q-row" onclick="openQueueItem('${esc(q.id)}')">
-      <div style="min-width:0;flex:1"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>
-      ${badgeMap[q.status] || ''}
-    </div>`).join('');
+  document.getElementById('batchQueueList').innerHTML = batchQueue.map((q, idx) => `<div class="q-row" onclick="openQueueItem('${esc(q.id)}')"><div style="min-width:0;flex:1"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>${badgeMap[q.status] || ''}</div>`).join('');
 }
 
-function openNextPendingInQueue() {
-  const next = batchQueue.find(q => q.status === 'pending' || q.status === 'ready');
-  if (next) openQueueItem(next.id); else closeBillOverlay();
-}
+function openNextPendingInQueue() { const next = batchQueue.find(q => q.status === 'pending' || q.status === 'ready'); if (next) openQueueItem(next.id); else closeBillOverlay(); }
 
 async function openQueueItem(qid) {
-  const q = batchQueue.find(x => x.id === qid);
-  if (!q) return;
+  const q = batchQueue.find(x => x.id === qid); if (!q) return;
   activeQueueId = qid; lookupCache = {};
   if (q.status === 'already_exists' && q.existingBillId) return openSavedBillOverlay(q.existingBillId, 'Already Exists');
 
   openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of ${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
   const base64 = await idbGet(qid);
   activePhotoSrc = base64 ? `data:${q.mimeType || 'image/jpeg'};base64,${base64}` : '';
-  toggleReceiptButtons(Boolean(activePhotoSrc));
+  initSplitForCurrentBill();
 
   if (q.extracted) { isEditMode = false; loadExtractedIntoReview(q.extracted, base64 || ''); return; }
   if (!base64) { closeBillOverlay(); return alert('Image data missing. Please re-upload.'); }
 
-  document.getElementById('overlayLoading').classList.remove('hidden');
-  document.getElementById('overlayContent').classList.add('hidden');
+  document.getElementById('overlayLoading').classList.remove('hidden'); document.getElementById('overlayContent').classList.add('hidden');
   let secs = 0; document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (0s)`;
   const tick = setInterval(() => { secs++; document.getElementById('overlayLoadingText').textContent = `Scanning with Gemini AI... (${secs}s)`; }, 1000);
   try {
     const res = await api({ action: 'scanReceipt', imageBase64: base64, mimeType: q.mimeType || 'image/jpeg', fileHash: q.hash });
-    clearInterval(tick);
-    document.getElementById('overlayLoading').classList.add('hidden');
-    document.getElementById('overlayContent').classList.remove('hidden');
-    if (res.duplicate && res.duplicate.tier === 1) {
-      q.status = 'already_exists'; q.existingBillId = res.duplicate.existing.Bill_ID; persistQueueMeta();
-      return openSavedBillOverlay(q.existingBillId, 'Already Exists');
-    }
+    clearInterval(tick); document.getElementById('overlayLoading').classList.add('hidden'); document.getElementById('overlayContent').classList.remove('hidden');
+    if (res.duplicate && res.duplicate.tier === 1) { q.status = 'already_exists'; q.existingBillId = res.duplicate.existing.Bill_ID; persistQueueMeta(); return openSavedBillOverlay(q.existingBillId, 'Already Exists'); }
     q.extracted = res; q.label = `${res.extracted.store || q.fileName} ($${Number(res.extracted.grand_total || 0).toFixed(2)})`;
     q.status = res.duplicate ? 'already_exists' : 'ready';
     if (res.duplicate && res.duplicate.existing) q.existingBillId = res.duplicate.existing.Bill_ID;
@@ -879,15 +1015,16 @@ async function openQueueItem(qid) {
   } catch (e) { clearInterval(tick); closeBillOverlay(); alert('Scan failed: ' + e.message); }
 }
 
-function toggleReceiptButtons(show) {
-  document.getElementById('viewReceiptBtn').classList.toggle('hidden', !show);
-  document.getElementById('fabReceiptBtn').classList.toggle('hidden', !show);
+function initSplitForCurrentBill() {
+  splitState.maximized = false;
+  splitState.active = Boolean(activePhotoSrc && isDesktop());
+  if (splitState.active) loadSplitReceiptImage();
+  applySplitLayout();
 }
 
 function skipCurrentBill() {
   if (!activeQueueId) return closeBillOverlay();
-  const q = batchQueue.find(x => x.id === activeQueueId);
-  if (q) { q.status = 'skipped'; persistQueueMeta(); }
+  const q = batchQueue.find(x => x.id === activeQueueId); if (q) { q.status = 'skipped'; persistQueueMeta(); }
   const next = batchQueue.find(x => x.id !== activeQueueId && (x.status === 'pending' || x.status === 'ready'));
   if (next) openQueueItem(next.id); else closeBillOverlay();
 }
@@ -895,12 +1032,10 @@ function skipCurrentBill() {
 function toggleTextAiBox() { document.getElementById('textAiBox').classList.toggle('hidden'); }
 
 async function submitTextToAI() {
-  const txt = document.getElementById('aiTextInput').value.trim();
-  if (!txt) return alert('Enter or paste expense text first.');
+  const txt = document.getElementById('aiTextInput').value.trim(); if (!txt) return alert('Enter or paste expense text first.');
   activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {};
-  openOverlayShell('AI Text Expense', 'Parsing', 'info', false);
-  document.getElementById('overlayLoading').classList.remove('hidden');
-  document.getElementById('overlayContent').classList.add('hidden');
+  openOverlayShell('AI Text Expense', 'Parsing', 'info', false); initSplitForCurrentBill();
+  document.getElementById('overlayLoading').classList.remove('hidden'); document.getElementById('overlayContent').classList.add('hidden');
   document.getElementById('overlayLoadingText').textContent = 'Parsing text with Gemini AI...';
   try {
     const res = await api({ action: 'parseTextReceipt', text: txt });
@@ -913,12 +1048,8 @@ async function submitTextToAI() {
 function startManualBill() {
   activeQueueId = null; isEditMode = false; activePhotoSrc = ''; lookupCache = {}; dupOverridden = false;
   const defPeople = getDefaultPeopleList(); involved = new Set(defPeople);
-  currentBill = {
-    store: '', date: todayISO(), time: '', maskedLabel: 'Manual Entry', subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '',
-    autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '', imageBase64: '', duplicate: null,
-    items: [{ name: '', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: [...defPeople] }]
-  };
-  openOverlayShell('Manual Expense', 'New', 'info', false); renderReview();
+  currentBill = { store: '', date: todayISO(), time: '', maskedLabel: 'Manual Entry', subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '', autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '', imageBase64: '', duplicate: null, items: [{ name: '', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, splitBetween: [...defPeople] }] };
+  openOverlayShell('Manual Expense', 'New', 'info', false); initSplitForCurrentBill(); renderReview();
 }
 
 async function openSavedBillOverlay(billId, statusLabel) {
@@ -931,6 +1062,7 @@ async function openSavedBillOverlay(billId, statusLabel) {
     activePhotoSrc = data.driveUrl || '';
     const badgeCls = statusLabel === 'Already Exists' ? 'err' : (statusLabel === 'Needs Review' ? 'warn' : 'ok');
     openOverlayShell(`${data.store} (${data.billId})`, statusLabel || 'Saved', badgeCls, Boolean(activeQueueId));
+    initSplitForCurrentBill();
     renderReview();
   } catch (e) { alert('Could not load bill: ' + e.message); }
 }
@@ -950,6 +1082,7 @@ function openOverlayShell(title, badgeText, badgeCls, showSkip) {
 function closeBillOverlay() {
   document.getElementById('billOverlay').classList.add('hidden');
   document.body.style.overflow = ''; isEditMode = false; activeQueueId = null;
+  splitState.active = false; splitState.maximized = false; applySplitLayout();
 }
 
 function loadExtractedIntoReview(res, base64) {
@@ -971,7 +1104,7 @@ function renderReview() {
   document.getElementById('editFees').value = Number(currentBill.fees || 0).toFixed(2);
   document.getElementById('editTotal').value = Number(currentBill.grand_total || 0).toFixed(2);
   document.getElementById('editNotes').value = currentBill.notes || '';
-  toggleReceiptButtons(Boolean(activePhotoSrc));
+  applySplitLayout();
 
   const showApproveBtn = isEditMode && currentBill.reviewStatus && currentBill.reviewStatus[state.currentUser] === 'pending';
   document.getElementById('approveOverlayBtn').classList.toggle('hidden', !showApproveBtn);
@@ -1243,9 +1376,7 @@ function renderCharts() {
 // --- PEOPLE & CARDS CRUD ---
 async function quickAddPerson() {
   const name = prompt('Enter person name:'); if (!name) return;
-  const pin = prompt('Personal PIN (optional):') || '';
-  const email = prompt('Email (optional):') || '';
-  const phone = prompt('WhatsApp number w/ country code (optional):') || '';
+  const pin = prompt('Personal PIN (optional):') || '', email = prompt('Email (optional):') || '', phone = prompt('WhatsApp number w/ country code (optional):') || '';
   try { const p = await api({ action: 'addPerson', name, splitwiseId: '', personPin: pin, email, phone }); state.people.push(p); involved.add(p.Display_Name); renderReview(); } catch (e) { alert('Add person failed: ' + e.message); }
 }
 async function addPersonFromTab() {
@@ -1256,35 +1387,21 @@ async function addPersonFromTab() {
 }
 async function editPerson(idx) {
   const p = state.people[idx], name = prompt('Edit name:', p.Display_Name); if (!name) return;
-  const email = prompt('Email:', p.Email || '');
-  const phone = prompt('WhatsApp # w/ country code (e.g. 15205551234):', p.Phone || '');
-  const sw = prompt('Splitwise User ID (optional):', p.Splitwise_User_ID || '');
-  const pin = prompt('Set new Personal PIN (leave blank to keep current):', '');
+  const email = prompt('Email:', p.Email || ''), phone = prompt('WhatsApp # w/ country code (e.g. 15205551234):', p.Phone || ''), sw = prompt('Splitwise User ID (optional):', p.Splitwise_User_ID || ''), pin = prompt('Set new Personal PIN (leave blank to keep current):', '');
   try { await api({ action: 'updatePerson', personId: p.Person_ID, name, splitwiseId: sw || '', personPin: pin || '', email: email ?? p.Email, phone: phone ?? p.Phone }); loadInitData(); } catch (e) { alert('Edit person failed: ' + e.message); }
 }
-async function removePerson(id) {
-  try { const res = await api({ action: 'deletePerson', personId: id, force: false }); if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deletePerson', personId: id, force: true }); } loadInitData(); } catch (e) { alert('Delete person failed: ' + e.message); }
-}
-async function addCardFromTab() {
-  const label = document.getElementById('newCardLabel').value.trim(), owner = document.getElementById('newCardOwner').value;
-  if (!label || !owner) return alert('Enter card label and select an owner.');
-  try { await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner, cascadeBills: false }); document.getElementById('newCardLabel').value = ''; loadInitData(); } catch (e) { alert('Save card failed: ' + e.message); }
-}
+async function removePerson(id) { try { const res = await api({ action: 'deletePerson', personId: id, force: false }); if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deletePerson', personId: id, force: true }); } loadInitData(); } catch (e) { alert('Delete person failed: ' + e.message); } }
+async function addCardFromTab() { const label = document.getElementById('newCardLabel').value.trim(), owner = document.getElementById('newCardOwner').value; if (!label || !owner) return alert('Enter card label and select an owner.'); try { await api({ action: 'saveCard', cardHash: '', maskedLabel: label, owner, cascadeBills: false }); document.getElementById('newCardLabel').value = ''; loadInitData(); } catch (e) { alert('Save card failed: ' + e.message); } }
 async function editCardOwner(idx) {
   const c = state.cards[idx], owner = prompt(`Assign new owner for ${c.Masked_Label}:`, c.Owner_Name); if (!owner || owner.trim() === c.Owner_Name) return;
   const linkedCount = state.bills.filter(b => String(b.Card_Hash) === String(c.Card_Hash)).length;
   let cascade = linkedCount > 0 ? confirm(`Update Paid By to "${owner.trim()}" on ${linkedCount} existing bill(s) paid with ${c.Masked_Label} as well?`) : false;
   try { const res = await api({ action: 'saveCard', cardHash: c.Card_Hash, maskedLabel: c.Masked_Label, owner: owner.trim(), cascadeBills: cascade }); if (res.updatedBillsCount > 0) alert(`Updated card owner and ${res.updatedBillsCount} existing bill(s).`); loadInitData(); } catch (e) { alert('Edit card failed: ' + e.message); }
 }
-async function removeCard(hash) {
-  try { const res = await api({ action: 'deleteCard', cardHash: hash, force: false }); if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deleteCard', cardHash: hash, force: true }); } loadInitData(); } catch (e) { alert('Delete card failed: ' + e.message); }
-}
+async function removeCard(hash) { try { const res = await api({ action: 'deleteCard', cardHash: hash, force: false }); if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deleteCard', cardHash: hash, force: true }); } loadInitData(); } catch (e) { alert('Delete card failed: ' + e.message); } }
 function renderPeople() {
   const defSet = new Set(getDefaultPeopleList());
-  document.getElementById('peopleList').innerHTML = state.people.map((p, idx) => {
-    const isDef = defSet.has(p.Display_Name);
-    return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(p.Display_Name)}</strong><div class="muted">PIN: ${p.Has_PIN ? '🔒 Set' : 'No'} • ${p.Email ? '📧 '+esc(p.Email) : 'No email'} • ${p.Phone ? '💬 '+esc(p.Phone) : 'No phone'}</div></div><div class="row"><button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button><button class="sm" onclick="editPerson(${idx})">✏️</button><button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️</button></div></div>`;
-  }).join('') || '<p class="muted">Add your household members above first.</p>';
+  document.getElementById('peopleList').innerHTML = state.people.map((p, idx) => { const isDef = defSet.has(p.Display_Name); return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><div><strong>${esc(p.Display_Name)}</strong><div class="muted">PIN: ${p.Has_PIN ? '🔒 Set' : 'No'} • ${p.Email ? '📧 '+esc(p.Email) : 'No email'} • ${p.Phone ? '💬 '+esc(p.Phone) : 'No phone'}</div></div><div class="row"><button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button><button class="sm" onclick="editPerson(${idx})">✏️</button><button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️</button></div></div>`; }).join('') || '<p class="muted">Add your household members above first.</p>';
   document.getElementById('newCardOwner').innerHTML = '<option value="">Owner...</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
 }
 function renderCards() {
