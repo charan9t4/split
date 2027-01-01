@@ -807,6 +807,8 @@
   <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
   <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
 </nav>
+
+<script>
   if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
@@ -2368,8 +2370,6 @@ async function runAiAuditBill(billId) {
   } catch (e) { openModal('AI Audit Failed', `<p style="color:#f87171">${esc(e.message)}</p>`); }
 }
 function runAiAuditCurrentBill() { if (currentBill && currentBill.billId) runAiAuditBill(currentBill.billId); }
-
-<script>
   // --- REVIEW TAB (BULK SELF-APPROVE + PERSON CHIPS + STICKY BARS) ---
 function getPendingPeople(bill) {
   return Object.entries(bill.Review_Status || {}).filter(([_, st]) => st === 'pending').map(([name]) => name);
