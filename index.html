@@ -834,6 +834,7 @@ let state = {
 };
 let uploadMode = 'batch';
 let billsViewMode = 'cards';
+let billsSort = { col: 'date', dir: 'desc' };
 let cardsViewMode = 'grid';
 let lastFilteredBills = [];
 let multiPageStage = [];
@@ -862,6 +863,32 @@ let aiCleanupState = { suggestions: [], offset: 0, hasMore: false, totalCandidat
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtDate(val) {
+  if (!val) return '';
+  const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(val);
+  const mon = MONTHS_SHORT[parseInt(m[2], 10) - 1];
+  return mon ? `${m[3]}-${mon}-${m[1]}` : String(val);
+}
+function toExcelDate(val) {
+  const m = String(val || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return val || '';
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+}
+function getBillPrimaryCategory(billId) {
+  const catTotals = {};
+  (state.items || []).forEach(it => {
+    if (String(it.billId) !== String(billId)) return;
+    const amt = Math.max(0, Number(it.total || it.basePrice || 0));
+    const c = it.category || 'Other';
+    catTotals[c] = (catTotals[c] || 0) + (amt || 0.01);
+  });
+  const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return 'Other';
+  const nonOther = entries.find(([c]) => c !== 'Other');
+  return nonOther ? nonOther[0] : entries[0][0];
+}
 const isDesktop = () => window.innerWidth >= 900;
 const billDeepLink = (billId) => billId ? `${APP_URL}?billId=${encodeURIComponent(billId)}` : APP_URL;
 const getCategories = () => (state.categories && state.categories.length) ? state.categories : DEFAULT_CATEGORIES;
@@ -1172,7 +1199,7 @@ function renderRecentSaved() {
   card.classList.remove('hidden');
   document.getElementById('recentSavedList').innerHTML = recent.map(b =>
     `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')">
-      <div><strong>${esc(b.Store)}</strong> <span class="muted">${esc(b.Date)} • ${esc(b.Paid_By)}${b.Receipt_Count>1?` • ${b.Receipt_Count} pages`:''}</span></div>
+      <div><strong>${esc(b.Store)}</strong> <span class="muted">${esc(fmtDate(b.Date))} • ${esc(b.Paid_By)}${b.Receipt_Count>1?` • ${b.Receipt_Count} pages`:''}</span></div>
       <strong>${fmtMoney(b.Grand_Total)}</strong>
     </div>`
   ).join('');
@@ -2035,7 +2062,7 @@ async function openBalanceHealthModal() {
     if (h.missingCardBills && h.missingCardBills.length > 0) {
       html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">💳 Bills Missing Card / Payment Mode (${h.missingCardBills.length})</strong>` +
         h.missingCardBills.map(m => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px">
-          <div><strong>${esc(m.store)}</strong> (${esc(m.date)}) • ${fmtMoney(m.grandTotal)} • ${esc(m.paidBy)}<div class="muted">${esc(m.reason)}</div></div>
+          <div><strong>${esc(m.store)}</strong> (${esc(fmtDate(m.date))}) • ${fmtMoney(m.grandTotal)} • ${esc(m.paidBy)}<div class="muted">${esc(m.reason)}</div></div>
           <button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(m.billId)}','Assign Card')">Assign Card</button>
         </div>`).join('') + `</div>`;
     }
@@ -2058,7 +2085,7 @@ async function openBalanceHealthModal() {
     if (h.mismatchedBills.length > 0) {
       html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">Bills Where Items ≠ Grand Total (${h.mismatchedBills.length})</strong>` +
         h.mismatchedBills.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
-          <div class="row between"><strong>${esc(m.store)} (${esc(m.date)})</strong><button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(m.billId)}','Fix Mismatch')">📋 Open & Fix</button></div>
+          <div class="row between"><strong>${esc(m.store)} (${esc(fmtDate(m.date))})</strong><button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(m.billId)}','Fix Mismatch')">📋 Open & Fix</button></div>
           <div class="muted" style="color:#fca5a5">${esc(m.reasons.join(' • '))}</div>
         </div>`).join('') + `</div>`;
     }
@@ -2450,7 +2477,7 @@ function renderReviewTab() {
         <input type="checkbox" ${checked?'checked':''} onchange="toggleMyApproveSelect('${esc(b.Bill_ID)}', this.checked)" style="margin-top:4px;transform:scale(1.15)">
         <div style="flex:1;min-width:0">
           <div class="row between"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><span class="badge warn">Your share: ${myShare}</span></div>
-          <div class="muted" style="margin:3px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div>
+          <div class="muted" style="margin:3px 0">${esc(fmtDate(b.Date))} • Paid by ${esc(b.Paid_By)}</div>
           <div class="row" style="margin-top:6px">
             <button class="sm ok" onclick="approveBillQuick('${esc(b.Bill_ID)}')">✅ Approve Split</button>
             <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Needs Review')">📋 Review / Edit</button>
@@ -2482,7 +2509,7 @@ function renderReviewTab() {
         <input type="checkbox" ${checked?'checked':''} onchange="toggleRemindSelect('${esc(b.Bill_ID)}', this.checked)" style="margin-top:4px;transform:scale(1.15)">
         <div style="flex:1;min-width:0">
           <div class="row between"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><span class="badge info">Pending: ${esc(pendingList.join(', '))}</span></div>
-          <div class="muted">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}${remNote}</div>
+          <div class="muted">${esc(fmtDate(b.Date))} • Paid by ${esc(b.Paid_By)}${remNote}</div>
           <div class="row" style="margin-top:5px">
             <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Waiting')">📋 View / Edit</button>
             <button class="sm wa" onclick="openShareModalForBillId('${esc(b.Bill_ID)}')">📤 Share PNG</button>
@@ -2503,7 +2530,7 @@ function renderReviewTab() {
   document.getElementById('verifiedBillsList').innerHTML = verifiedSlice.map(b =>
     `<div style="padding:9px 0;border-top:1px solid var(--line)">
       <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Verified')">
-        <div><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><div class="muted">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div></div>
+        <div><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><div class="muted">${esc(fmtDate(b.Date))} • Paid by ${esc(b.Paid_By)}</div></div>
         <span class="badge ok">Verified</span>
       </div>
       <div class="row" style="margin-top:5px">
@@ -3346,7 +3373,7 @@ function renderBalancesCard() {
   if (state.settlements && state.settlements.length) {
     sWrap.innerHTML = `<details><summary class="muted" style="cursor:pointer">📜 Recorded Settlements (${state.settlements.length})</summary>` +
       state.settlements.map(s => `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);font-size:12px">
-        <div><strong>${esc(s.Cutoff_Date)}:</strong> ${esc(s.From_Person)} → ${esc(s.To_Person)} <strong>${fmtMoney(s.Amount)}</strong>${s.Note ? `<div class="muted">${esc(s.Note)}</div>` : ''}</div>
+        <div><strong>${esc(fmtDate(s.Cutoff_Date))}:</strong> ${esc(s.From_Person)} → ${esc(s.To_Person)} <strong>${fmtMoney(s.Amount)}</strong>${s.Note ? `<div class="muted">${esc(s.Note)}</div>` : ''}</div>
         ${hasPerm('can_settle_up') ? `<button class="sm err" onclick="removeSettlement('${esc(s.Settlement_ID)}')">🗑️ Del</button>` : ''}
       </div>`).join('') + `</details>`;
   } else sWrap.innerHTML = '';
@@ -3448,7 +3475,7 @@ function renderBillsList() {
   const hasActiveFilter = Boolean(q || mFilter !== 'ALL' || from || to || payerFilter !== 'ALL' || statusFilter !== 'ALL' || selectedCardFilters.size > 0 || selectedModeFilters.size > 0 || hideSettled);
   const settlements = (!hasActiveFilter && state.settlements) ? [...state.settlements] : [];
   let sIdx = 0, html = '';
-  const renderSettleLine = (s) => `<div class="settle-line"><div class="settle-pill">✅ Settled through ${esc(s.Cutoff_Date)} • ${esc(s.From_Person)} paid ${esc(s.To_Person)} ${fmtMoney(s.Amount)}${s.Note ? ' (' + esc(s.Note) + ')' : ''}</div></div>`;
+  const renderSettleLine = (s) => `<div class="settle-line"><div class="settle-pill">✅ Settled through ${esc(fmtDate(s.Cutoff_Date))} • ${esc(s.From_Person)} paid ${esc(s.To_Person)} ${fmtMoney(s.Amount)}${s.Note ? ' (' + esc(s.Note) + ')' : ''}</div></div>`;
 
   filtered.forEach(b => {
     while (sIdx < settlements.length && String(settlements[sIdx].Cutoff_Date || '') >= String(b.Date || '')) { html += renderSettleLine(settlements[sIdx]); sIdx++; }
@@ -3464,7 +3491,7 @@ function renderBillsList() {
     const delBtn = hasPerm('can_delete_bills') ? `<button class="sm err" onclick="deleteSavedBill('${esc(b.Bill_ID)}')">🗑️ Del</button>` : '';
     html += `<div style="padding:10px 0;border-top:1px solid var(--line)">
       <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified ? 'Verified' : 'Saved'}')"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><div class="row" style="gap:4px">${revBadge}${swBadge}</div></div>
-      <div class="muted" style="margin:4px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)} &nbsp;${cardHtml}</div>
+      <div class="muted" style="margin:4px 0">${esc(fmtDate(b.Date))} • Paid by ${esc(b.Paid_By)} &nbsp;${cardHtml}</div>
       ${b.Notes ? `<div class="muted" style="color:#cbd5e1;margin-bottom:4px">📝 ${esc(b.Notes)}</div>` : ''}
       <div class="row" style="margin-top:6px">
         <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified ? 'Verified' : 'Saved'}')">📋 View / Edit</button>
@@ -3478,15 +3505,52 @@ function renderBillsList() {
   while (sIdx < settlements.length) { html += renderSettleLine(settlements[sIdx]); sIdx++; }
   document.getElementById('billsHistory').innerHTML = html || '<p class="muted">No matching bills found.</p>';
 }
+function toggleBillsSort(col) {
+  if (billsSort.col === col) {
+    billsSort.dir = billsSort.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    billsSort.col = col;
+    billsSort.dir = ['date', 'subtotal', 'tax', 'total'].includes(col) ? 'desc' : 'asc';
+  }
+  renderBillsList();
+}
+
+function sortBillsByActive(arr) {
+  const { col, dir } = billsSort;
+  const mul = dir === 'asc' ? 1 : -1;
+  return [...arr].sort((a, b) => {
+    let cmp = 0;
+    if (col === 'date') cmp = String(a.Date || '').localeCompare(String(b.Date || '')) || String(a.Bill_ID || '').localeCompare(String(b.Bill_ID || ''));
+    else if (col === 'store') cmp = String(a.Store || '').localeCompare(String(b.Store || ''));
+    else if (col === 'card') cmp = String(a.Parent_Card_Name || a.Card_Name || a.Card_Label || '').localeCompare(String(b.Parent_Card_Name || b.Card_Name || b.Card_Label || ''));
+    else if (col === 'paidBy') cmp = String(a.Paid_By || '').localeCompare(String(b.Paid_By || ''));
+    else if (col === 'subtotal') cmp = Number(a.Subtotal || 0) - Number(b.Subtotal || 0);
+    else if (col === 'tax') cmp = Number(a.Tax || 0) - Number(b.Tax || 0);
+    else if (col === 'total') cmp = Number(a.Grand_Total || 0) - Number(b.Grand_Total || 0);
+    else if (col === 'status') {
+      const sA = getPendingPeople(a).length === 0 ? 'Verified' : 'Pending';
+      const sB = getPendingPeople(b).length === 0 ? 'Verified' : 'Pending';
+      cmp = sA.localeCompare(sB);
+    }
+    return cmp * mul;
+  });
+}
+
+function sortArrow(col) {
+  if (billsSort.col !== col) return '<span style="opacity:0.35"> ↕</span>';
+  return billsSort.dir === 'asc' ? ' <span style="color:#60a5fa">▲</span>' : ' <span style="color:#60a5fa">▼</span>';
+}
 
 function renderBillsTableView(filtered, filteredTotal) {
   if (!filtered.length) { document.getElementById('billsHistory').innerHTML = '<p class="muted" style="padding:10px">No matching bills found.</p>'; return; }
+  const sorted = sortBillsByActive(filtered);
+  lastFilteredBills = sorted;
   const peopleCols = state.people.map(p => p.Display_Name);
-  const subSum = filtered.reduce((s, b) => s + Number(b.Subtotal || 0), 0);
-  const taxSum = filtered.reduce((s, b) => s + Number(b.Tax || 0), 0);
+  const subSum = sorted.reduce((s, b) => s + Number(b.Subtotal || 0), 0);
+  const taxSum = sorted.reduce((s, b) => s + Number(b.Tax || 0), 0);
   const personSums = Object.fromEntries(peopleCols.map(p => [p, 0]));
 
-  const rowsHtml = filtered.map(b => {
+  const rowsHtml = sorted.map(b => {
     const revKeys = Object.keys(b.Review_Status || {}), pend = getPendingPeople(b);
     const isVerified = revKeys.length > 0 && pend.length === 0;
     const statusHtml = revKeys.length === 0 ? '<span class="muted">—</span>' : (isVerified ? '<span class="badge ok">Verified</span>' : '<span class="badge warn">Pending</span>');
@@ -3501,7 +3565,7 @@ function renderBillsTableView(filtered, filteredTotal) {
     }).join('');
 
     return `<tr class="clickable" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified?'Verified':'Saved'}')">
-      <td><strong>${esc(b.Date)}</strong></td>
+      <td><strong>${esc(fmtDate(b.Date))}</strong></td>
       <td title="${esc(b.Store)}">${esc(b.Store)}</td>
       <td>${esc(cardDisp)}</td>
       <td class="muted">${esc(variantDisp)}</td>
@@ -3514,16 +3578,24 @@ function renderBillsTableView(filtered, filteredTotal) {
     </tr>`;
   }).join('');
 
+  const thSort = (col, label, cls = '') => `<th class="${cls}" style="cursor:pointer;user-select:none" onclick="toggleBillsSort('${col}')">${label}${sortArrow(col)}</th>`;
+
   document.getElementById('billsHistory').innerHTML = `<div class="tbl-wrap"><table class="split-tbl left-cols">
     <thead><tr>
-      <th>Date</th><th>Store</th><th>Card</th><th>Card # / Variant</th><th>Paid By</th>
-      <th class="num">Subtotal</th><th class="num">Tax</th><th class="num">Total</th>
+      ${thSort('date', 'Date')}
+      ${thSort('store', 'Store')}
+      ${thSort('card', 'Card')}
+      <th>Card # / Variant</th>
+      ${thSort('paidBy', 'Paid By')}
+      ${thSort('subtotal', 'Subtotal', 'num')}
+      ${thSort('tax', 'Tax', 'num')}
+      ${thSort('total', 'Total', 'num')}
       ${peopleCols.map(p => `<th class="num">${esc(p)}</th>`).join('')}
-      <th>Status</th>
+      ${thSort('status', 'Status')}
     </tr></thead>
     <tbody>${rowsHtml}</tbody>
     <tfoot><tr>
-      <td colspan="5">TOTAL (${filtered.length} bills)</td>
+      <td colspan="5">TOTAL (${sorted.length} bills)</td>
       <td class="num">${fmtMoney(subSum)}</td>
       <td class="num">${fmtMoney(taxSum)}</td>
       <td class="num" style="color:#86efac">${fmtMoney(filteredTotal)}</td>
@@ -3534,11 +3606,15 @@ function renderBillsTableView(filtered, filteredTotal) {
 }
 
 function downloadWorkbookOrCsv(sheetsMap, filePrefix) {
-  const stamp = todayISO();
+  const stamp = fmtDate(todayISO());
   if (window.XLSX) {
     const wb = XLSX.utils.book_new();
     Object.entries(sheetsMap).forEach(([sheetName, rows]) => {
-      const ws = XLSX.utils.json_to_sheet(rows);
+      const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true });
+      Object.keys(ws).forEach(addr => {
+        if (addr[0] === '!') return;
+        if (ws[addr] && ws[addr].t === 'd') ws[addr].z = 'dd-mmm-yyyy';
+      });
       XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
     });
     XLSX.writeFile(wb, `${filePrefix}_${stamp}.xlsx`);
@@ -3547,83 +3623,224 @@ function downloadWorkbookOrCsv(sheetsMap, filePrefix) {
   const firstRows = Object.values(sheetsMap)[0] || [];
   if (!firstRows.length) return;
   const headers = Object.keys(firstRows[0]);
-  const csv = [headers.join(','), ...firstRows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const csv = [headers.join(','), ...firstRows.map(r => headers.map(h => {
+    const v = r[h] instanceof Date ? fmtDate(r[h].toISOString().slice(0, 10)) : (r[h] ?? '');
+    return `"${String(v).replace(/"/g, '""')}"`;
+  }).join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = `${filePrefix}_${stamp}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+const EXPORT_COL_DEFS = [
+  { key: 'date', label: 'Date (dd-mmm-yyyy)', header: 'Date' },
+  { key: 'description', label: 'Description (Store + Category/Note)', header: 'Description' },
+  { key: 'store', label: 'Store', header: 'Store' },
+  { key: 'category', label: 'Category (Primary)', header: 'Category' },
+  { key: 'my_share', label: 'Amount (Selected Person Share)', header: 'Amount' },
+  { key: 'mode_of_payment', label: 'Mode of Payment (Card or "X Paid")', header: 'Mode of payment' },
+  { key: 'total_for_split', label: 'Total for Split (Grand Total)', header: 'Total for split' },
+  { key: 'card_name', label: 'Card Name', header: 'Card Name' },
+  { key: 'card_number', label: 'Card # / Variant', header: 'Card # / Variant' },
+  { key: 'network', label: 'Card Network (Visa/MC/etc.)', header: 'Network' },
+  { key: 'account_type', label: 'Account Type (Credit/Debit)', header: 'Credit / Debit' },
+  { key: 'paid_by', label: 'Paid By', header: 'Paid By' },
+  { key: 'subtotal', label: 'Subtotal', header: 'Subtotal' },
+  { key: 'tax', label: 'Tax', header: 'Tax' },
+  { key: 'tip', label: 'Tip', header: 'Tip' },
+  { key: 'fees', label: 'Fees', header: 'Fees' },
+  { key: 'person_cols', label: 'Individual Person Share Columns', header: '__PEOPLE__' },
+  { key: 'item_count', label: 'Item Count', header: 'Items' },
+  { key: 'status', label: 'Review Status', header: 'Status' },
+  { key: 'notes', label: 'Notes', header: 'Notes' },
+  { key: 'bill_id', label: 'Bill ID', header: 'Bill ID' }
+];
+
+const EXPORT_PRESET_MONTHLY = ['date', 'description', 'category', 'my_share', 'mode_of_payment', 'total_for_split', 'person_cols'];
+const EXPORT_PRESET_FULL = ['date', 'store', 'category', 'card_name', 'card_number', 'paid_by', 'subtotal', 'tax', 'tip', 'fees', 'total_for_split', 'person_cols', 'status', 'notes'];
+
 function exportFilteredBillsToExcel() {
   if (!lastFilteredBills.length) return alert('No bills match the current filters to export.');
-  const peopleCols = state.people.map(p => p.Display_Name);
-  const billIdSet = new Set(lastFilteredBills.map(b => String(b.Bill_ID)));
+  let savedCols = EXPORT_PRESET_MONTHLY;
+  try {
+    const raw = JSON.parse(localStorage.getItem('exportSelectedCols') || 'null');
+    if (Array.isArray(raw) && raw.length) savedCols = raw;
+  } catch (_) {}
+  const defPerson = state.people.some(p => p.Display_Name === state.currentUser) ? state.currentUser : (state.people[0] ? state.people[0].Display_Name : '');
+  const pOpts = state.people.map(p => `<option value="${esc(p.Display_Name)}" ${p.Display_Name===defPerson?'selected':''}>${esc(p.Display_Name)}</option>`).join('');
 
-  let subSum = 0, taxSum = 0, tipSum = 0, feeSum = 0, grandSum = 0;
+  const checksHtml = EXPORT_COL_DEFS.map(c =>
+    `<label class="row" style="gap:6px;padding:4px 6px;background:var(--card2);border:1px solid var(--line);border-radius:6px;font-size:12.5px;cursor:pointer">
+      <input type="checkbox" class="exp-col-chk" value="${esc(c.key)}" ${savedCols.includes(c.key)?'checked':''}>
+      <span>${esc(c.label)}</span>
+    </label>`
+  ).join('');
+
+  openModal(`📥 Export ${lastFilteredBills.length} Bill(s) to Excel`, `
+    <div class="row" style="margin-bottom:10px;gap:6px">
+      <button class="sm pri" onclick="applyExportPreset('monthly')">📋 Monthly Sheet Preset</button>
+      <button class="sm" onclick="applyExportPreset('full')">📊 Full Details Preset</button>
+      <button class="sm" onclick="applyExportPreset('all')">Select All</button>
+    </div>
+    <div class="row" style="margin-bottom:10px;gap:8px">
+      <div style="flex:1;min-width:140px">
+        <label class="muted">Perspective Person ("Amount" & "Mode"):</label>
+        <select id="expPersonSel" style="width:100%;margin-top:3px">${pOpts}</select>
+      </div>
+      <div style="flex:1;min-width:140px">
+        <label class="muted">Date Sort Order:</label>
+        <select id="expSortSel" style="width:100%;margin-top:3px">
+          <option value="asc">Oldest → Newest (1-Dec to 31-Dec)</option>
+          <option value="desc" ${billsSort.dir==='desc'?'selected':''}>Newest → Oldest</option>
+        </select>
+      </div>
+    </div>
+    <div class="muted" style="margin-bottom:6px">Choose columns to include:</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:6px;max-height:38dvh;overflow-y:auto;margin-bottom:10px">
+      ${checksHtml}
+    </div>
+    <div class="row" style="margin-bottom:12px;gap:12px">
+      <label class="row muted" style="gap:5px"><input type="checkbox" id="expIncludeTotal" checked> Add bottom TOTAL row</label>
+      <label class="row muted" style="gap:5px"><input type="checkbox" id="expIncludeItems" checked> Include 2nd "Items" sheet</label>
+    </div>
+    <button class="wa" style="width:100%" onclick="runSelectedBillsExcelExport()">⬇️ Download Excel (.xlsx)</button>
+  `);
+}
+
+function applyExportPreset(which) {
+  const set = which === 'monthly' ? new Set(EXPORT_PRESET_MONTHLY) : (which === 'full' ? new Set(EXPORT_PRESET_FULL) : null);
+  document.querySelectorAll('.exp-col-chk').forEach(chk => {
+    chk.checked = set ? set.has(chk.value) : true;
+  });
+  if (which === 'monthly') {
+    const s = document.getElementById('expSortSel');
+    if (s) s.value = 'asc';
+  }
+}
+
+function runSelectedBillsExcelExport() {
+  const chosen = Array.from(document.querySelectorAll('.exp-col-chk:checked')).map(c => c.value);
+  if (!chosen.length) return alert('Select at least 1 column to export.');
+  localStorage.setItem('exportSelectedCols', JSON.stringify(chosen));
+
+  const perspective = document.getElementById('expPersonSel') ? document.getElementById('expPersonSel').value : '';
+  const sortDir = document.getElementById('expSortSel') ? document.getElementById('expSortSel').value : 'asc';
+  const incTotal = document.getElementById('expIncludeTotal') && document.getElementById('expIncludeTotal').checked;
+  const incItems = document.getElementById('expIncludeItems') && document.getElementById('expIncludeItems').checked;
+
+  const peopleCols = state.people.map(p => p.Display_Name);
+  const billsToExport = [...lastFilteredBills].sort((a, b) => {
+    const cmp = String(a.Date || '').localeCompare(String(b.Date || '')) || String(a.Bill_ID || '').localeCompare(String(b.Bill_ID || ''));
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+  const billIdSet = new Set(billsToExport.map(b => String(b.Bill_ID)));
+
+  const numSums = { my_share: 0, total_for_split: 0, subtotal: 0, tax: 0, tip: 0, fees: 0, item_count: 0 };
   const pSums = Object.fromEntries(peopleCols.map(p => [p, 0]));
 
-  const billRows = lastFilteredBills.map(b => {
+  const billRows = billsToExport.map(b => {
+    const primaryCat = getBillPrimaryCategory(b.Bill_ID);
+    const desc = b.Notes
+      ? `${b.Store} (${b.Notes})`
+      : `${b.Store}${primaryCat && primaryCat !== 'Other' ? ' ' + primaryCat.toLowerCase() : ''}`;
+    const myShare = +Number((b.Person_Totals || {})[perspective] || 0).toFixed(2);
+    const cardLabelClean = b.Card_Assigned ? (b.Parent_Card_Name || b.Card_Name || b.Card_Label) : 'Unassigned';
+    const modePay = (perspective && b.Paid_By && b.Paid_By !== perspective)
+      ? `${b.Paid_By} Paid`
+      : cardLabelClean;
+    const variantDisp = b.Card_Is_Sub
+      ? `${b.Pay_Mode && b.Pay_Mode !== 'Physical Card' ? b.Pay_Mode : 'Child'} ${extractLast4Display(b.Card_Label)}`.trim()
+      : (extractLast4Display(b.Card_Label) || (b.Pay_Mode && b.Pay_Mode !== 'Physical Card' ? b.Pay_Mode : ''));
+    const revKeys = Object.keys(b.Review_Status || {}), pend = getPendingPeople(b);
+    const status = revKeys.length === 0 ? '' : (pend.length === 0 ? 'Verified' : `Pending: ${pend.join(', ')}`);
+
     const sub = +Number(b.Subtotal || 0).toFixed(2);
     const tax = +Number(b.Tax || 0).toFixed(2);
     const tip = +Number(b.Tip || 0).toFixed(2);
     const fees = +Number(b.Fees || 0).toFixed(2);
     const tot = +Number(b.Grand_Total || 0).toFixed(2);
-    subSum += sub; taxSum += tax; tipSum += tip; feeSum += fees; grandSum += tot;
-    const revKeys = Object.keys(b.Review_Status || {}), pend = getPendingPeople(b);
-    const status = revKeys.length === 0 ? '' : (pend.length === 0 ? 'Verified' : `Pending: ${pend.join(', ')}`);
-    const row = {
-      Date: b.Date || '',
-      Store: b.Store || '',
-      Card_Name: b.Card_Assigned ? (b.Parent_Card_Name || b.Card_Name || b.Card_Label) : 'Unassigned',
-      Card_Number: b.Card_Assigned ? (extractLast4Display(b.Card_Label) || b.Card_Label) : '',
-      Variant_Mode: b.Card_Is_Sub ? (b.Pay_Mode || 'Child') : (b.Pay_Mode === 'Physical Card' ? '' : (b.Pay_Mode || '')),
-      Paid_By: b.Paid_By || '',
-      Subtotal: sub,
-      Tax: tax,
-      Tip: tip,
-      Fees: fees,
-      Grand_Total: tot
-    };
-    peopleCols.forEach(p => {
-      const val = +Number((b.Person_Totals || {})[p] || 0).toFixed(2);
-      pSums[p] += val;
-      row[p] = val;
+    const itemCnt = (b.Item_Names || []).length;
+
+    numSums.my_share += myShare; numSums.total_for_split += tot;
+    numSums.subtotal += sub; numSums.tax += tax; numSums.tip += tip; numSums.fees += fees; numSums.item_count += itemCnt;
+
+    const row = {};
+    chosen.forEach(k => {
+      if (k === 'date') row['Date'] = toExcelDate(b.Date);
+      else if (k === 'description') row['Description'] = desc;
+      else if (k === 'store') row['Store'] = b.Store || '';
+      else if (k === 'category') row['Category'] = primaryCat;
+      else if (k === 'my_share') row['Amount'] = myShare;
+      else if (k === 'mode_of_payment') row['Mode of payment'] = modePay;
+      else if (k === 'total_for_split') row['Total for split'] = tot;
+      else if (k === 'card_name') row['Card Name'] = cardLabelClean;
+      else if (k === 'card_number') row['Card # / Variant'] = variantDisp;
+      else if (k === 'network') row['Network'] = b.Card_Network || '';
+      else if (k === 'account_type') row['Credit / Debit'] = b.Account_Type || '';
+      else if (k === 'paid_by') row['Paid By'] = b.Paid_By || '';
+      else if (k === 'subtotal') row['Subtotal'] = sub;
+      else if (k === 'tax') row['Tax'] = tax;
+      else if (k === 'tip') row['Tip'] = tip;
+      else if (k === 'fees') row['Fees'] = fees;
+      else if (k === 'person_cols') {
+        peopleCols.forEach(p => {
+          const val = +Number((b.Person_Totals || {})[p] || 0).toFixed(2);
+          pSums[p] += val;
+          row[p] = val || '';
+        });
+      }
+      else if (k === 'item_count') row['Items'] = itemCnt;
+      else if (k === 'status') row['Status'] = status;
+      else if (k === 'notes') row['Notes'] = b.Notes || '';
+      else if (k === 'bill_id') row['Bill ID'] = b.Bill_ID || '';
     });
-    row.Status = status;
-    row.Notes = b.Notes || '';
-    row.Bill_ID = b.Bill_ID || '';
     return row;
   });
 
-  const totalRow = {
-    Date: 'TOTAL', Store: `${lastFilteredBills.length} bill(s)`, Card_Name: '', Card_Number: '', Variant_Mode: '', Paid_By: '',
-    Subtotal: +subSum.toFixed(2), Tax: +taxSum.toFixed(2), Tip: +tipSum.toFixed(2), Fees: +feeSum.toFixed(2), Grand_Total: +grandSum.toFixed(2)
-  };
-  peopleCols.forEach(p => { totalRow[p] = +pSums[p].toFixed(2); });
-  totalRow.Status = ''; totalRow.Notes = ''; totalRow.Bill_ID = '';
-  billRows.push(totalRow);
-
-  const itemRows = (state.items || []).filter(it => billIdSet.has(String(it.billId))).map(it => {
-    const r = {
-      Date: it.date || '',
-      Store: it.store || '',
-      Item_Name: it.name || '',
-      Category: it.category || 'Other',
-      Split_Type: it.splitType || '',
-      Base_Price: +Number(it.basePrice || 0).toFixed(2),
-      Total_Line: +Number(it.total || 0).toFixed(2),
-      Split_Between: (it.splitBetween || []).join(', ')
-    };
-    peopleCols.forEach(p => { r[p] = +Number((it.shares || {})[p] || 0).toFixed(2); });
-    r.Bill_ID = it.billId;
-    return r;
-  });
+  if (incTotal && billRows.length) {
+    const totalRow = {};
+    let labeled = false;
+    chosen.forEach(k => {
+      if (k === 'person_cols') {
+        peopleCols.forEach(p => { totalRow[p] = +pSums[p].toFixed(2); });
+        return;
+      }
+      const def = EXPORT_COL_DEFS.find(d => d.key === k);
+      if (!def) return;
+      if (numSums[k] !== undefined) totalRow[def.header] = k === 'item_count' ? numSums[k] : +numSums[k].toFixed(2);
+      else if (!labeled) { totalRow[def.header] = `TOTAL (${billsToExport.length} bills)`; labeled = true; }
+      else totalRow[def.header] = '';
+    });
+    billRows.push(totalRow);
+  }
 
   const sheets = { Bills: billRows };
-  if (itemRows.length) sheets.Items = itemRows;
-  downloadWorkbookOrCsv(sheets, 'ReceiptSplitter_Bills');
-}
+  if (incItems) {
+    const itemRows = (state.items || []).filter(it => billIdSet.has(String(it.billId))).sort((a, b) => {
+      const cmp = String(a.date || '').localeCompare(String(b.date || ''));
+      return sortDir === 'asc' ? cmp : -cmp;
+    }).map(it => {
+      const r = {
+        Date: toExcelDate(it.date),
+        Store: it.store || '',
+        Item_Name: it.name || '',
+        Category: it.category || 'Other',
+        Split_Type: it.splitType || '',
+        Base_Price: +Number(it.basePrice || 0).toFixed(2),
+        Total_Line: +Number(it.total || 0).toFixed(2),
+        Split_Between: (it.splitBetween || []).join(', ')
+      };
+      peopleCols.forEach(p => { r[p] = +Number((it.shares || {})[p] || 0).toFixed(2); });
+      r.Bill_ID = it.billId;
+      return r;
+    });
+    if (itemRows.length) sheets.Items = itemRows;
+  }
 
+  closeModal();
+  downloadWorkbookOrCsv(sheets, 'Monthly_Expenses_Export');
+}
 async function viewHistoryModal(billId) {
   try {
     const logs = await api({ action: 'getBillHistory', billId });
@@ -3781,7 +3998,7 @@ function renderItemsAnalytics() {
 
   document.getElementById('itemsAnalyticsWrap').innerHTML = currentAggregatedItems.length
     ? `<table class="split-tbl"><thead><tr><th>Item</th><th>Category</th><th>Split</th><th>Qty</th><th>${pFilter==='ALL'?'Total':'Share'}</th><th>Avg</th><th>Last Bought</th></tr></thead><tbody>${currentAggregatedItems.map((r, idx) =>
-        `<tr class="clickable" onclick="openItemDetailModal(${idx})"><td title="${esc(r.name)}">${esc(r.name)}</td><td class="muted">${esc(r.category)}</td><td><span class="badge info">${esc(Array.from(r.splitTypes).join('/'))}</span></td><td>${r.purchasedCount || '—'}</td><td><strong>${fmtMoney(r.total)}</strong></td><td>${fmtMoney(r.fullTotal/r.count)}</td><td class="muted">${esc(r.lastStore)} (${esc(r.lastDate)})</td></tr>`
+        `<tr class="clickable" onclick="openItemDetailModal(${idx})"><td title="${esc(r.name)}">${esc(r.name)}</td><td class="muted">${esc(r.category)}</td><td><span class="badge info">${esc(Array.from(r.splitTypes).join('/'))}</span></td><td>${r.purchasedCount || '—'}</td><td><strong>${fmtMoney(r.total)}</strong></td><td>${fmtMoney(r.fullTotal/r.count)}</td><td class="muted">${esc(r.lastStore)} (${esc(fmtDate(r.lastDate))})</td></tr>`
       ).join('')}</tbody></table>`
     : '<p class="muted" style="padding:10px">No matching items found.</p>';
 }
