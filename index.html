@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic-to/dist/iife/heic-to.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#b91c1c; --line:#334155; }
   * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
@@ -14,7 +15,7 @@
   body { margin:0; background:var(--bg); color:var(--text); padding-bottom:78px; }
   header { padding:12px 16px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); }
   main { padding:12px; max-width:740px; margin:0 auto; }
-  @media (min-width: 900px) { main { max-width:1080px; padding:16px 20px; } .mobile-only { display:none !important; } }
+  @media (min-width: 900px) { main { max-width:1120px; padding:16px 20px; } .mobile-only { display:none !important; } }
   h3 { margin:0 0 10px; font-size:16px; }
   .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; border:1px solid var(--line); }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
@@ -66,6 +67,8 @@
   table.split-tbl { width:100%; border-collapse:collapse; font-size:12.5px; min-width:460px; }
   table.split-tbl th, table.split-tbl td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
   table.split-tbl th:first-child, table.split-tbl td:first-child { text-align:left; position:sticky; left:0; background:var(--card); z-index:1; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+  table.split-tbl.left-cols th, table.split-tbl.left-cols td { text-align:left; }
+  table.split-tbl.left-cols th.num, table.split-tbl.left-cols td.num { text-align:right; }
   table.split-tbl thead th { background:#0b1220; color:var(--muted); font-weight:600; }
   table.split-tbl thead th:first-child { background:#0b1220; }
   table.split-tbl tfoot td { background:#0b1220; font-weight:700; color:#fff; border-top:2px solid #475569; }
@@ -104,13 +107,26 @@
   .approve-bar { background:#064e3b; border:1px solid var(--ok); border-radius:10px; padding:10px; margin-bottom:10px; position:sticky; top:60px; z-index:15; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
   .filter-summary { background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:12.5px; }
 
-  /* 3-LEVEL CARDS TREE & COMPACT BILLS CARD POPOVER */
-  .card-tree-user { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
-  .card-tree-main { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:9px 10px; margin-top:8px; }
-  .card-tree-sub { border-left:2px solid var(--pri); margin-left:12px; padding:6px 0 6px 10px; margin-top:6px; }
+  /* COMPACT BILLS CARD POPOVER */
   .card-dd-wrap { position:relative; }
   .card-dd-panel { position:absolute; top:calc(100% + 6px); left:0; z-index:30; width:min(440px, 92vw); max-height:64dvh; overflow-y:auto; background:var(--card); border:1px solid var(--pri); border-radius:12px; padding:12px; box-shadow:0 12px 32px rgba(0,0,0,0.65); }
   .new-card-inline { background:#0c1930; border:1px solid var(--warn); border-radius:8px; padding:10px; margin-top:8px; }
+
+  /* RESPONSIVE MULTI-COLUMN WRAPPING CARD GRID (NO HORIZONTAL SCROLL) */
+  .cards-grid-container { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:14px; align-items:stretch; }
+  .card-grid-box { background:var(--card); border:1px solid var(--line); border-radius:14px; display:flex; flex-direction:column; box-shadow:0 4px 12px rgba(0,0,0,0.22); }
+  .card-grid-box.add-new-col { border:2px dashed #475569; background:rgba(30,41,59,0.35); justify-content:center; align-items:center; text-align:center; padding:32px 16px; cursor:pointer; min-height:260px; }
+  .card-grid-box.add-new-col:hover { border-color:var(--pri); background:rgba(59,130,246,0.08); }
+  .col-header { padding:12px 14px; background:rgba(15,23,42,0.45); border-bottom:1px solid var(--line); border-top-left-radius:13px; border-top-right-radius:13px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .col-body { padding:12px 14px; flex:1; }
+  .col-footer { padding:12px 14px; background:var(--card2); border-top:1px solid var(--line); border-bottom-left-radius:13px; border-bottom-right-radius:13px; }
+  .col-details-grid { display:grid; gap:6px; margin-bottom:12px; font-size:12.5px; }
+  .col-detail-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .col-nested-section { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:8px; }
+  .col-nested-title { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:0.5px; margin-bottom:8px; }
+  .child-card-item { padding:7px 0; border-bottom:1px solid rgba(51,65,85,0.6); font-size:12.5px; }
+  .child-card-item:last-child { border-bottom:none; }
+  .child-card-meta { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
 
   /* RESIZABLE SPLIT-SCREEN OVERLAY */
   .overlay-bg { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:40; display:flex; justify-content:center; align-items:stretch; }
@@ -145,7 +161,7 @@
   }
 
   .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.88); z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; }
-  .modal-box { background:var(--card); width:100%; max-width:720px; max-height:92dvh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
+  .modal-box { background:var(--card); width:100%; max-width:740px; max-height:92dvh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
   .zoom-viewport { width:100%; height:62dvh; background:#000; border-radius:8px; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor:grab; }
   .zoom-viewport:active { cursor:grabbing; }
   .zoom-img { max-width:100%; max-height:100%; object-fit:contain; transform-origin:center center; will-change:transform; pointer-events:none; }
@@ -153,21 +169,6 @@
   details.tools-box summary { cursor:pointer; font-weight:700; font-size:14px; list-style:none; display:flex; justify-content:space-between; align-items:center; }
   details.tools-box summary::after { content:'▸'; color:var(--muted); font-size:14px; }
   details.tools-box[open] summary::after { content:'▾'; }
-  /* HORIZONTAL COLUMN BOARD FOR CARDS */
-  .cards-board-container { display:flex; gap:14px; overflow-x:auto; padding-bottom:12px; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; }
-  .card-board-column { flex:0 0 295px; scroll-snap-align:start; background:var(--card); border:1px solid var(--line); border-radius:14px; display:flex; flex-direction:column; box-shadow:0 4px 12px rgba(0,0,0,0.25); }
-  .card-board-column.add-new-col { border:2px dashed #475569; background:rgba(30,41,59,0.35); justify-content:center; align-items:center; text-align:center; padding:32px 16px; cursor:pointer; min-height:360px; }
-  .card-board-column.add-new-col:hover { border-color:var(--pri); background:rgba(59,130,246,0.08); }
-  .col-header { padding:12px 14px; background:rgba(15,23,42,0.45); border-bottom:1px solid var(--line); border-top-left-radius:13px; border-top-right-radius:13px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-  .col-body { padding:12px 14px; flex:1; }
-  .col-footer { padding:12px 14px; background:var(--card2); border-top:1px solid var(--line); border-bottom-left-radius:13px; border-bottom-right-radius:13px; }
-  .col-details-grid { display:grid; gap:6px; margin-bottom:12px; font-size:12.5px; }
-  .col-detail-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .col-nested-section { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:8px; }
-  .col-nested-title { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:0.5px; margin-bottom:8px; }
-  .child-card-item { padding:7px 0; border-bottom:1px solid rgba(51,65,85,0.6); font-size:12.5px; }
-  .child-card-item:last-child { border-bottom:none; }
-  .child-card-meta { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 </style>
 </head>
 <body>
@@ -210,7 +211,7 @@
     <div id="scanControlsCard" class="card">
       <div class="row between" style="margin-bottom:8px">
         <div class="seg-bar">
-          <button id="modeBatchBtn" class="seg-btn on" onclick="setUploadMode('batch')">📄 Separate Bills (Batch)</button>
+          <button id="modeBatchBtn" class="seg-btn on" onclick="setUploadMode('batch')">📄 Separate Bills</button>
           <button id="modeMultiBtn" class="seg-btn" onclick="setUploadMode('multi')">🧩 Multi-Page (1 Bill)</button>
         </div>
         <div class="row" style="gap:6px">
@@ -224,20 +225,18 @@
 
       <input id="batchFileInput" type="file" accept="image/*,.heic,.heif,application/pdf" multiple class="hidden" onchange="handleFiles(this.files); this.value='';">
       <div id="dropZone" class="drop-zone" onclick="document.getElementById('batchFileInput').click()">
-        <strong id="dropZoneTitle">Click or drop receipt images / PDFs (Full Quality • HEIC Supported)</strong>
-        <div id="dropZoneSub" class="muted" style="margin-top:4px">Or press <strong>Ctrl+V</strong> to paste screenshots directly. Switch to <strong>Multi-Page (1 Bill)</strong> to combine 2–3 screenshots into one bill.</div>
+        <strong id="dropZoneTitle">Click, drop, or paste (Ctrl+V) receipts / PDFs</strong>
       </div>
 
       <div id="multiPageStagingCard" class="hidden" style="margin-top:10px;padding:10px;background:var(--card2);border:1px solid var(--pri);border-radius:10px">
         <div class="row between" style="margin-bottom:6px">
-          <strong id="multiStageTitle">🧩 Multi-Page Bill Draft (0 pages)</strong>
+          <strong id="multiStageTitle">🧩 Multi-Page Draft (0 pages)</strong>
           <div class="row" style="gap:6px">
-            <button class="sm" onclick="document.getElementById('batchFileInput').click()">+ Add Screenshot</button>
+            <button class="sm" onclick="document.getElementById('batchFileInput').click()">+ Add Page</button>
             <button class="sm pri" onclick="finalizeMultiPageBundle()">🚀 Scan as 1 Bill</button>
             <button class="sm err" onclick="clearMultiPageStaging()">Clear</button>
           </div>
         </div>
-        <div class="muted" style="margin-bottom:6px">Add or paste (Ctrl+V) all screenshots for this single receipt, reorder with ↑/↓, then click <strong>Scan as 1 Bill</strong>.</div>
         <div id="multiStageList"></div>
       </div>
 
@@ -245,7 +244,7 @@
         <textarea id="aiTextInput" placeholder="e.g. Urban Pita 2026-12-13, chicken shawarma 18, falafel 12, tax 2.61, tip 5, total 37.61"></textarea>
         <button class="pri sm" style="margin-top:6px;width:100%" onclick="submitTextToAI()">Parse with Gemini AI</button>
       </div>
-      <p id="scanStatus" class="muted" style="margin:10px 0 0">Original quality preserved. HEIC/HEIF photos from Samsung & iPhone convert automatically for instant viewing.</p>
+      <p id="scanStatus" class="muted hidden" style="margin:10px 0 0"></p>
     </div>
 
     <div id="batchQueueCard" class="card hidden">
@@ -261,7 +260,6 @@
           <button class="sm" onclick="startFreshBatch()">Clear</button>
         </div>
       </div>
-      <div class="muted" style="margin-bottom:6px">Tip: Check 2+ pending screenshots to merge them into a single multi-page bill.</div>
       <div id="batchQueueList"></div>
     </div>
 
@@ -362,7 +360,7 @@
     </div>
   </section>
 
-  <!-- TAB 3: BILLS, SETTLEMENTS & COMPACT CARD FILTER -->
+  <!-- TAB 3: BILLS (CARD LIST + TABLE VIEW + EXCEL EXPORT) -->
   <section id="tab-dash" class="hidden">
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
@@ -392,14 +390,21 @@
 
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
-        <h3 style="margin:0">Search & Bills</h3>
         <div class="row" style="gap:8px">
+          <h3 style="margin:0">Search & Bills</h3>
+          <div class="seg-bar">
+            <button id="billsViewCardsBtn" class="seg-btn on" onclick="setBillsViewMode('cards')">🃏 Cards</button>
+            <button id="billsViewTableBtn" class="seg-btn" onclick="setBillsViewMode('table')">📊 Table</button>
+          </div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button id="exportBillsXlsxBtn" class="sm wa" onclick="exportFilteredBillsToExcel()">📥 Export Excel</button>
           <label class="muted row" style="gap:5px"><input type="checkbox" id="hideSettledChk" onchange="renderBillsList()"> Hide settled</label>
-          <button class="sm" onclick="clearSearch()">Reset Filters</button>
+          <button class="sm" onclick="clearSearch()">Reset</button>
         </div>
       </div>
       <div class="row" style="margin-bottom:8px">
-        <input id="searchQuery" type="text" placeholder="Search store, card, mode, item, or notes..." style="flex:2;min-width:180px" oninput="renderBillsList()">
+        <input id="searchQuery" type="text" placeholder="Search store, card, item, or notes..." style="flex:2;min-width:180px" oninput="renderBillsList()">
         <select id="billMonthFilter" style="flex:1;min-width:130px" onchange="onBillMonthChange()"></select>
         <div class="card-dd-wrap" style="flex:1;min-width:155px">
           <button id="billCardDdBtn" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center" onclick="toggleBillCardDropdown(event)"><span>💳 Cards: All</span><span>▾</span></button>
@@ -555,15 +560,22 @@
     </div>
   </section>
 
-<!-- TAB 7: CARDS BOARD (USER -> PARENT CARD -> CHILD VARIANTS COLUMN BOARD) -->
+  <!-- TAB 7: CARDS (RESPONSIVE CARD GRID + MASTER TABLE + EXCEL EXPORT) -->
   <section id="tab-cards" class="hidden">
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
-        <h3 style="margin:0">💳 Cards & Variants Reconciliation</h3>
+        <div class="row" style="gap:8px">
+          <h3 style="margin:0">💳 Cards & Variants</h3>
+          <div class="seg-bar">
+            <button id="cardsViewGridBtn" class="seg-btn on" onclick="setCardsViewMode('grid')">🗂️ Card Grid</button>
+            <button id="cardsViewTableBtn" class="seg-btn" onclick="setCardsViewMode('table')">📋 Master Table</button>
+          </div>
+        </div>
         <div class="row" style="gap:6px">
+          <button id="exportCardsXlsxBtn" class="sm wa" onclick="exportCardsMasterToExcel()">📥 Export Excel</button>
           <span id="addCardBtnWrap" class="row hidden" style="gap:6px">
-            <button class="sm pri" onclick="openCardFormModal('', 'main')">+ Main Card</button>
-            <button class="sm" onclick="openCardFormModal('', 'sub')">+ Sub-card</button>
+            <button class="sm pri" onclick="openCardFormModal('', 'main')">+ Parent Card</button>
+            <button class="sm" onclick="openCardFormModal('', 'sub')">+ Child Card</button>
           </span>
           <button class="sm" onclick="resetCardsFilters()">Reset</button>
         </div>
@@ -585,7 +597,8 @@
       <div id="cardsUnassignedBanner" class="hidden" style="padding:9px 11px;border-radius:8px;background:#451a03;border:1px solid var(--warn);cursor:pointer" onclick="drillToUnassignedBillsFromCards()"></div>
     </div>
 
-    <div id="cardsBoard" class="cards-board-container"></div>
+    <div id="cardsGridWrap" class="cards-grid-container"></div>
+    <div id="cardsMasterTableWrap" class="card hidden" style="padding:10px"></div>
   </section>
 </main>
 
@@ -649,18 +662,23 @@
               <strong style="color:#fde68a;font-size:12.5px">🆕 New Card Detected — Complete Setup Before Saving</strong>
               <div class="row" style="margin-top:6px">
                 <div class="seg-bar">
-                  <button id="inCardTypeMain" type="button" class="seg-btn on" onclick="setInlineCardType('main')">🏦 Main Card</button>
-                  <button id="inCardTypeSub" type="button" class="seg-btn" onclick="setInlineCardType('sub')">📱 Sub-card</button>
+                  <button id="inCardTypeMain" type="button" class="seg-btn on" onclick="setInlineCardType('main')">🏦 Parent Card</button>
+                  <button id="inCardTypeSub" type="button" class="seg-btn" onclick="setInlineCardType('sub')">📱 Child Card</button>
                 </div>
                 <select id="inCardMode" style="flex:1;min-width:130px" onchange="syncInlineCardToBill()"></select>
               </div>
               <div id="inCardParentWrap" class="hidden" style="margin-top:6px">
-                <label class="muted">Parent Main Card:</label>
+                <label class="muted">Linked Parent Card:</label>
                 <select id="inCardParent" style="width:100%;margin-top:3px" onchange="syncInlineCardToBill()"></select>
               </div>
               <div class="row" style="margin-top:6px">
-                <input id="inCardLabel" type="text" placeholder="Card label (e.g. DISCOVER **** 0562)" style="flex:1" oninput="syncInlineCardToBill()">
-                <select id="inCardOwner" style="min-width:120px" onchange="syncInlineCardToBill()"></select>
+                <input id="inCardName" type="text" placeholder="Card Name (e.g. Discover It, Citi)" style="flex:1;min-width:130px" oninput="syncInlineCardToBill()">
+                <input id="inCardLabel" type="text" placeholder="Receipt Label / # (e.g. DISCOVER **** 0562)" style="flex:1;min-width:150px" oninput="syncInlineCardToBill()">
+              </div>
+              <div class="row" style="margin-top:6px">
+                <select id="inCardNetwork" style="flex:1;min-width:100px" onchange="syncInlineCardToBill()"></select>
+                <select id="inCardAccType" style="flex:1;min-width:100px" onchange="syncInlineCardToBill()"></select>
+                <select id="inCardOwner" style="flex:1;min-width:110px" onchange="syncInlineCardToBill()"></select>
               </div>
             </div>
 
@@ -678,7 +696,7 @@
             </div>
 
             <div style="margin-top:10px">
-              <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
+              <input id="editNotes" type="text" placeholder="Bill notes (optional)" style="width:100%" oninput="currentBill.notes=this.value">
             </div>
 
             <div style="margin-top:12px">
@@ -789,8 +807,6 @@
   <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
   <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
 </nav>
-
-<script>
   if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
@@ -798,6 +814,8 @@
 const APP_URL = 'https://charan9t4.github.io/split/';
 const DEFAULT_CATEGORIES = ['Groceries', 'Child', 'Dining', 'Household', 'Personal Care', 'Clothes', 'Pharmacy', 'Electronics', 'Auto & Gas', 'Home & Decor', 'Pet', 'Other'];
 const DEFAULT_PAY_MODES = ['Physical Card', 'Apple Pay', 'Google Pay', 'Online', 'PayPal', 'PayPal Rewards', 'Cash', 'Other'];
+const CARD_NETWORKS = ['Visa', 'Mastercard', 'Discover', 'Amex', 'Store', 'PayPal', 'Cash', 'Other'];
+const ACCOUNT_TYPES = ['Credit', 'Debit', 'Store', 'Wallet', 'Cash'];
 const PERM_LABELS = [
   ['can_add_bills', 'Scan / Add & Edit Pending Bills'],
   ['can_delete_bills', 'Delete Saved Bills'],
@@ -813,6 +831,9 @@ let state = {
   people: [], cards: [], stores: [], settlements: [], bills: [], items: [], catalog: [], balances: []
 };
 let uploadMode = 'batch';
+let billsViewMode = 'cards';
+let cardsViewMode = 'grid';
+let lastFilteredBills = [];
 let multiPageStage = [];
 let batchQueue = [];
 let selectedQueueIds = new Set();
@@ -854,9 +875,67 @@ const modeIcon = (m) => {
   if (s === 'PayPal') return '🅿️';
   if (s === 'PayPal Rewards') return '🎁';
   if (s === 'Cash') return '💵';
-  if (s === 'Physical Card') return '💳';
+  if (s === 'Physical Card') return '🏦';
   return '🏷️';
 };
+const extractLast4Display = (label) => {
+  const m = String(label || '').match(/\d{4}$/);
+  return m ? `•••• ${m[0]}` : '';
+};
+const getCardDisplayName = (c) => {
+  if (!c) return '';
+  const name = String(c.Card_Name || '').trim();
+  const lbl = String(c.Masked_Label || '').trim();
+  const last4 = extractLast4Display(lbl);
+  if (name) return last4 && !name.includes(last4.slice(-4)) ? `${name} (${last4})` : name;
+  return lbl;
+};
+const inferClientNetwork = (label, mode) => {
+  const s = `${label || ''} ${mode || ''}`;
+  if (/visa/i.test(s)) return 'Visa';
+  if (/master|\bmc\b/i.test(s)) return 'Mastercard';
+  if (/discover|\bdisc\b/i.test(s)) return 'Discover';
+  if (/amex|american express/i.test(s)) return 'Amex';
+  if (/paypal/i.test(s)) return 'PayPal';
+  if (/target/i.test(s)) return 'Store';
+  if (/cash/i.test(s)) return 'Cash';
+  return 'Other';
+};
+const inferClientAccType = (label, mode) => {
+  const s = `${label || ''} ${mode || ''}`;
+  if (/^cash$/i.test(String(label || '').trim()) || mode === 'Cash') return 'Cash';
+  if (/apple cash|paypal/i.test(s)) return 'Wallet';
+  if (/debit|\bhsa\b/i.test(s)) return 'Debit';
+  if (/target/i.test(s)) return 'Store';
+  return 'Credit';
+};
+
+// Clean bill card badge — omits "Physical Card" wording
+function formatBillCardBadgeText(b) {
+  const lbl = b.Card_Label || b.maskedLabel || '';
+  const cName = b.Card_Name || b.cardName || '';
+  const pLbl = b.Parent_Card_Label || b.parentCardLabel || '';
+  const pName = b.Parent_Card_Name || b.parentCardName || '';
+  const mode = b.Pay_Mode || b.payMode || '';
+  const isSub = b.Card_Is_Sub || b.cardIsSub;
+  if (!lbl && !cName) return '';
+
+  const last4 = extractLast4Display(lbl);
+  const pLast4 = extractLast4Display(pLbl);
+  const baseName = cName || lbl;
+  const parentTitle = pName ? (pLast4 && !pName.includes(pLast4.slice(-4)) ? `${pName} (${pLast4})` : pName) : pLbl;
+  const selfTitle = last4 && !baseName.includes(last4.slice(-4)) ? `${baseName} (${last4})` : baseName;
+
+  if (isSub && parentTitle) {
+    const modePart = (mode && mode !== 'Physical Card') ? `${modeIcon(mode)} ${mode}` : 'Child';
+    const childNum = last4 ? ` (${last4})` : (lbl && lbl !== pLbl ? ` (${lbl})` : '');
+    return `🏦 ${parentTitle} • ${modePart}${childNum}`;
+  }
+  if (!mode || mode === 'Physical Card') return `🏦 ${selfTitle}`;
+  if (mode === 'Cash') return `💵 ${selfTitle}`;
+  if (mode === 'PayPal' && /paypal/i.test(selfTitle)) return `🅿️ ${selfTitle}`;
+  return `${modeIcon(mode)} ${selfTitle} • ${mode}`;
+}
 
 // --- INDEXEDDB ---
 const IDB_NAME = 'ReceiptSplitterDB', IDB_STORE = 'batchFiles';
@@ -880,6 +959,13 @@ function persistQueueMeta() {
   renderBatchQueue();
 }
 function hasPendingBatchItems() { return batchQueue.some(q => q.status === 'pending' || q.status === 'ready') || multiPageStage.length > 0; }
+
+function setScanStatus(msg) {
+  const el = document.getElementById('scanStatus');
+  if (!el) return;
+  if (!msg) { el.textContent = ''; el.classList.add('hidden'); }
+  else { el.textContent = msg; el.classList.remove('hidden'); }
+}
 
 window.addEventListener('beforeunload', (e) => { if (hasPendingBatchItems()) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('resize', () => { if (splitState.active) applySplitLayout(); });
@@ -943,6 +1029,7 @@ async function startFreshBatch() {
   batchQueue = []; multiPageStage = []; selectedQueueIds.clear(); activeQueueId = null; localStorage.removeItem('batchQueueMeta');
   try { await idbClearAll(); } catch (_) {}
   document.getElementById('recoveryCard').classList.add('hidden');
+  setScanStatus('');
   renderMultiPageStage(); renderBatchQueue();
 }
 
@@ -1029,7 +1116,6 @@ async function loadInitData(isUserSwitch) {
     const roleTag = state.isSuperAdmin ? 'Super Admin' : (state.isAdmin ? 'Admin' : 'Member');
     document.getElementById('userBadge').innerHTML = `Signed in as: <strong>${esc(state.currentUser)}</strong> <span class="badge ${state.isAdmin?'ok':'info'}" style="margin-left:4px">${roleTag}</span>`;
 
-    // Apply role/permission UI gates
     document.getElementById('scanNoPermMsg').classList.toggle('hidden', hasPerm('can_add_bills'));
     document.getElementById('scanControlsCard').classList.toggle('hidden', !hasPerm('can_add_bills'));
     document.getElementById('adminToolsGroup').classList.toggle('hidden', !hasPerm('can_run_tools'));
@@ -1061,7 +1147,6 @@ async function loadInitData(isUserSwitch) {
       activeQueueId = null; openSavedBillOverlay(targetId, statusLbl);
     }
   } catch (e) {
-    // Clear old screen state if login failed
     state.currentUser = ''; state.bills = []; state.items = []; state.cards = []; state.people = [];
     document.getElementById('userBadge').textContent = 'Not connected';
     document.getElementById('billsHistory').innerHTML = '';
@@ -1127,7 +1212,7 @@ async function promptAddGlobalCategory(onCreated) {
   } catch (e) { alert('Could not add category: ' + e.message); return null; }
 }
 
-// --- LOSSLESS FILE PREP + SAMSUNG / IPHONE HEIC CONVERSION ---
+// --- LOSSLESS FILE PREP + SILENT HEIC CONVERSION ---
 function base64ToUint8Array(base64) {
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
@@ -1148,9 +1233,9 @@ async function computeSha256(str) {
 }
 
 async function convertHeicBlobToJpegBlob(blob) {
-  if (!window.HeicTo) throw new Error('HEIC decoder library did not load. Check internet connection.');
+  if (!window.HeicTo) throw new Error('Image converter unavailable.');
   const fn = typeof window.HeicTo === 'function' ? window.HeicTo : (window.HeicTo.heicTo || window.HeicTo.default);
-  if (typeof fn !== 'function') throw new Error('HEIC decoder unavailable.');
+  if (typeof fn !== 'function') throw new Error('Image converter unavailable.');
   const out = await fn({ blob, type: 'image/jpeg', quality: 0.94 });
   return Array.isArray(out) ? out[0] : out;
 }
@@ -1184,13 +1269,11 @@ async function prepareFileLossless(file) {
     fileName = fileName.replace(/\.(heic|heif)$/i, '.jpg');
   }
 
-  // Keep native untouched bytes if <= 6MB (lossless!). Gently cap only huge raw photos > 6MB.
   if (workingBlob.size <= 6 * 1024 * 1024) {
     const base64 = await blobToBase64(workingBlob);
     return { base64, mimeType, hash: await computeSha256(base64), fileName };
   }
 
-  // Gentle high-quality cap only for oversized >6MB camera photos
   const objUrl = URL.createObjectURL(workingBlob);
   try {
     const img = await new Promise((res, rej) => {
@@ -1205,7 +1288,7 @@ async function prepareFileLossless(file) {
   } finally { URL.revokeObjectURL(objUrl); }
 }
 
-// --- HIGH-DPI PDF PAGE RENDERER (2.6x SCALE, NO PAGE CAP) & HEIC ON-THE-FLY DECODER ---
+// --- HIGH-DPI PDF RENDERER & ON-THE-FLY HEIC DECODER ---
 async function renderSinglePdfPage(pdfDoc, pageNum) {
   const page = await pdfDoc.getPage(pageNum);
   const vp = page.getViewport({ scale: 2.6 });
@@ -1248,7 +1331,7 @@ async function resolveFileArtifact(source, fileIdx) {
 async function hydrateArtifactPreview(art) {
   if (art.mimeType === 'application/pdf') {
     if (!art.pdfDoc) {
-      if (!window.pdfjsLib) throw new Error('PDF viewer library not loaded.');
+      if (!window.pdfjsLib) throw new Error('PDF viewer unavailable.');
       art.pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(art.base64) }).promise;
       art.pdfPagesCache = {};
     }
@@ -1318,7 +1401,7 @@ async function loadSplitReceiptImage(reloadFile = true) {
     statusEl.textContent = 'No receipt attached to this bill.'; statusEl.classList.remove('hidden');
     document.getElementById('splitPageNav').classList.add('hidden'); return;
   }
-  statusEl.textContent = activeReceiptSource.type === 'saved' ? 'Loading full-quality receipt...' : 'Rendering full-quality preview...';
+  statusEl.textContent = 'Loading receipt...';
   statusEl.classList.remove('hidden');
 
   const reqToken = Date.now();
@@ -1334,7 +1417,7 @@ async function loadSplitReceiptImage(reloadFile = true) {
       splitPageState.pdfTotal = art.pdfDoc.numPages;
       splitPageState.pdfPage = Math.max(1, Math.min(art.pdfDoc.numPages, splitPageState.pdfPage));
       if (!art.pdfPagesCache[splitPageState.pdfPage]) {
-        statusEl.textContent = `Rendering crisp PDF page ${splitPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
+        statusEl.textContent = `Rendering page ${splitPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
         art.pdfPagesCache[splitPageState.pdfPage] = await renderSinglePdfPage(art.pdfDoc, splitPageState.pdfPage);
       }
       if (img.dataset.reqToken !== String(reqToken)) return;
@@ -1348,7 +1431,7 @@ async function loadSplitReceiptImage(reloadFile = true) {
     img.onload = () => resetSplitZoom();
     img.onerror = () => {
       img.classList.add('hidden');
-      statusEl.textContent = 'Could not decode image format. Click ⬇️ Save to view.';
+      statusEl.textContent = 'Could not preview format. Click ⬇️ Save to view.';
       statusEl.classList.remove('hidden');
     };
     img.src = displayUrl;
@@ -1440,7 +1523,7 @@ function initSplitZoomHandlers() {
   window.addEventListener('mouseup', () => { dragging = false; });
 }
 
-// --- STANDALONE MULTI-PAGE LOSSLESS RECEIPT MODAL ---
+// --- STANDALONE MULTI-PAGE RECEIPT MODAL ---
 async function openReceiptModalForBill(billId) {
   const b = state.bills.find(x => String(x.Bill_ID) === String(billId));
   if (!b || !b.Has_Receipt) return alert('No receipt file attached to this bill.');
@@ -1450,7 +1533,7 @@ async function openReceiptModalForBill(billId) {
 
   openModal(`${b.Store || 'Receipt'} (${b.Date || ''})`, `
     <div id="zoomViewport" class="zoom-viewport">
-      <div id="modalReceiptStatus" class="vp-status">Loading full-quality receipt...</div>
+      <div id="modalReceiptStatus" class="vp-status">Loading receipt...</div>
       <img id="zoomImg" class="zoom-img hidden" alt="Receipt">
     </div>
     <div class="row between" style="margin-top:10px">
@@ -1491,7 +1574,7 @@ async function loadModalReceiptPage() {
   const dl = document.getElementById('modalDownloadReceiptBtn'), dLink = document.getElementById('modalDriveLink');
   const nav = document.getElementById('modalPageNav'), lbl = document.getElementById('modalPageLabel');
   if (!img || !st) return;
-  img.classList.add('hidden'); st.textContent = 'Loading full-quality receipt...'; st.classList.remove('hidden');
+  img.classList.add('hidden'); st.textContent = 'Loading receipt...'; st.classList.remove('hidden');
   resetZoom();
   try {
     const art = await resolveFileArtifact({ type: 'saved', billId: modalPageState.billId, count: modalPageState.totalFiles, driveUrl: modalPageState.driveUrl }, modalPageState.fileIdx);
@@ -1502,7 +1585,7 @@ async function loadModalReceiptPage() {
       modalPageState.pdfTotal = art.pdfDoc.numPages;
       modalPageState.pdfPage = Math.max(1, Math.min(art.pdfDoc.numPages, modalPageState.pdfPage));
       if (!art.pdfPagesCache[modalPageState.pdfPage]) {
-        st.textContent = `Rendering crisp PDF page ${modalPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
+        st.textContent = `Rendering page ${modalPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
         art.pdfPagesCache[modalPageState.pdfPage] = await renderSinglePdfPage(art.pdfDoc, modalPageState.pdfPage);
       }
       url = art.pdfPagesCache[modalPageState.pdfPage];
@@ -1682,16 +1765,6 @@ function recalc() {
   document.getElementById('totalsSummary').innerHTML = Object.entries(personTotals).map(([k,v]) => `<strong>${esc(k)}:</strong> ${fmtMoney(v)}`).join(' • ') + ` &nbsp;|&nbsp; Total: <strong>${fmtMoney(currentBill.grand_total)}</strong>`;
 }
 
-function formatBillCardBadgeText(b) {
-  if (!b.Card_Label && !b.maskedLabel) return '';
-  const lbl = b.Card_Label || b.maskedLabel;
-  const pLbl = b.Parent_Card_Label || b.parentCardLabel || '';
-  const mode = b.Pay_Mode || b.payMode || '';
-  const isSub = b.Card_Is_Sub || b.cardIsSub;
-  if (isSub && pLbl) return `🏦 ${pLbl} • ${modeIcon(mode)} ${mode || 'Sub'} (${lbl})`;
-  return `${modeIcon(mode)} ${lbl}${mode ? ' • ' + mode : ''}`;
-}
-
 function updateOverlayHeaderMeta() {
   if (!currentBill) return;
   const store = (document.getElementById('editStore') && document.getElementById('editStore').value.trim()) || currentBill.store || 'New Bill';
@@ -1707,9 +1780,63 @@ function updateOverlayHeaderMeta() {
     (currentBill.billId ? `<span class="muted" style="font-size:10px">${esc(currentBill.billId)}</span>` : '');
 }
 
-// --- CARD SELECTOR & INLINE MANDATORY SETUP IN BILL OVERLAY ---
+// --- CARD SELECTOR WITH [PARENT] / [CHILD] TAGS & INLINE MANDATORY SETUP ---
 function getMainCardsList() { return state.cards.filter(c => !c.Parent_Card_Hash); }
 function getCardsByHash() { return Object.fromEntries(state.cards.map(c => [String(c.Card_Hash), c])); }
+
+function buildParentPickerOptions(excludeHash, selectedParentHash, restrictOwner) {
+  const byHash = getCardsByHash();
+  const childCountByParent = {};
+  state.cards.forEach(c => {
+    if (c.Parent_Card_Hash) childCountByParent[c.Parent_Card_Hash] = (childCountByParent[c.Parent_Card_Hash] || 0) + 1;
+  });
+
+  const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  const filteredOwners = restrictOwner ? owners.filter(o => o === restrictOwner) : owners;
+
+  let html = '<option value="">-- Select Linked Parent Card --</option>';
+  filteredOwners.forEach(owner => {
+    const ownerCards = state.cards.filter(c => c.Owner_Name === owner && String(c.Card_Hash) !== String(excludeHash || ''));
+    if (!ownerCards.length) return;
+    html += `<optgroup label="${esc(owner)}">`;
+    // Parents first (selectable)
+    ownerCards.filter(c => !c.Parent_Card_Hash).forEach(m => {
+      const cnt = childCountByParent[m.Card_Hash] || 0;
+      const sel = String(m.Card_Hash) === String(selectedParentHash || '') ? 'selected' : '';
+      html += `<option value="${esc(m.Card_Hash)}" ${sel}>🏦 ${esc(getCardDisplayName(m))} [Parent • ${cnt} child${cnt===1?'':'ren'}]</option>`;
+    });
+    // Existing children listed as disabled so user sees they are already used elsewhere
+    ownerCards.filter(c => c.Parent_Card_Hash).forEach(ch => {
+      const p = byHash[ch.Parent_Card_Hash];
+      const pTitle = p ? getCardDisplayName(p) : 'another parent';
+      html += `<option value="" disabled>🔒 ${esc(getCardDisplayName(ch))} [Child of ${esc(pTitle)} — already linked]</option>`;
+    });
+    html += `</optgroup>`;
+  });
+  return html;
+}
+
+function buildChildModeOptions(parentHash, currentHash, selectedMode) {
+  const siblings = parentHash ? state.cards.filter(c => String(c.Parent_Card_Hash) === String(parentHash) && String(c.Card_Hash) !== String(currentHash || '')) : [];
+  const usedByMode = {};
+  siblings.forEach(s => {
+    const m = s.Pay_Mode || '';
+    if (!m) return;
+    if (!usedByMode[m]) usedByMode[m] = [];
+    usedByMode[m].push(extractLast4Display(s.Masked_Label) || s.Card_Name || s.Masked_Label);
+  });
+
+  return '<option value="">-- Select Mode (Required) --</option>' + getPayModes().map(m => {
+    const used = usedByMode[m];
+    const sel = m === selectedMode ? 'selected' : '';
+    if (used && used.length) {
+      // Allow multiple Apple Pay tokens (e.g. iPhone + Watch) with a clear tag; disable other already-used modes on the same parent
+      const dis = (m === 'Apple Pay' || m === selectedMode) ? '' : 'disabled';
+      return `<option value="${esc(m)}" ${sel} ${dis}>${modeIcon(m)} ${esc(m)} [Used: ${esc(used.join(', '))}]</option>`;
+    }
+    return `<option value="${esc(m)}" ${sel}>${modeIcon(m)} ${esc(m)}</option>`;
+  }).join('');
+}
 
 function populateBillCardDropdown() {
   const sel = document.getElementById('cardSelect');
@@ -1722,20 +1849,19 @@ function populateBillCardDropdown() {
     html += `<option value="${esc(curHash)}">🆕 ${esc(curLabel || 'New Detected Card')} (Complete Setup Below)</option>`;
   }
 
-  // Group saved cards by User -> Main Card -> Sub-card
-  const owners = [...state.people.map(p => p.Display_Name), 'Any / Shared'];
-  const extraOwners = state.cards.map(c => c.Owner_Name).filter(o => o && !owners.includes(o));
-  const allOwners = Array.from(new Set([...owners, ...extraOwners]));
-
-  allOwners.forEach(owner => {
+  const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  owners.forEach(owner => {
     const uMains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
     if (!uMains.length) return;
     html += `<optgroup label="${esc(owner)}">`;
     uMains.forEach(m => {
-      html += `<option value="${esc(m.Card_Hash)}">🏦 ${esc(m.Masked_Label)}${m.Pay_Mode ? ' [' + esc(m.Pay_Mode) + ']' : ''}</option>`;
+      const modeTag = (m.Pay_Mode && m.Pay_Mode !== 'Physical Card') ? ` • ${m.Pay_Mode}` : '';
+      html += `<option value="${esc(m.Card_Hash)}">🏦 ${esc(getCardDisplayName(m))}${esc(modeTag)} [Parent]</option>`;
       const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
       subs.forEach(s => {
-        html += `<option value="${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)} (${esc(s.Pay_Mode || 'Sub-card')})</option>`;
+        const sNum = extractLast4Display(s.Masked_Label);
+        const sLbl = s.Pay_Mode && s.Pay_Mode !== 'Physical Card' ? `${s.Pay_Mode}${sNum ? ' ' + sNum : ''}` : getCardDisplayName(s);
+        html += `<option value="${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(sLbl)} [Child • ${esc(m.Card_Name || m.Masked_Label)}]</option>`;
       });
     });
     html += `</optgroup>`;
@@ -1757,17 +1883,22 @@ function renderInlineNewCardBox() {
     return;
   }
   box.classList.remove('hidden');
-  const modes = getPayModes();
   const defMode = currentBill.payMode || 'Physical Card';
   inlineCardType = (defMode === 'Apple Pay' || defMode === 'Google Pay' || defMode === 'PayPal Rewards') ? 'sub' : 'main';
   document.getElementById('inCardTypeMain').classList.toggle('on', inlineCardType === 'main');
   document.getElementById('inCardTypeSub').classList.toggle('on', inlineCardType === 'sub');
   document.getElementById('inCardParentWrap').classList.toggle('hidden', inlineCardType !== 'sub');
 
-  document.getElementById('inCardMode').innerHTML = modes.map(m => `<option value="${esc(m)}" ${m===defMode?'selected':''}>${esc(m)}</option>`).join('');
-  document.getElementById('inCardParent').innerHTML = '<option value="">-- Pick Parent Main Card --</option>' +
-    getMainCardsList().map(m => `<option value="${esc(m.Card_Hash)}">${esc(m.Owner_Name)} — ${esc(m.Masked_Label)}</option>`).join('');
+  document.getElementById('inCardParent').innerHTML = buildParentPickerOptions('', '', state.isAdmin ? '' : state.currentUser);
+  document.getElementById('inCardMode').innerHTML = buildChildModeOptions('', '', defMode);
   document.getElementById('inCardLabel').value = currentBill.maskedLabel || '';
+  document.getElementById('inCardName').value = currentBill.cardName || '';
+
+  const defNet = inferClientNetwork(currentBill.maskedLabel, defMode);
+  const defAcc = inferClientAccType(currentBill.maskedLabel, defMode);
+  document.getElementById('inCardNetwork').innerHTML = CARD_NETWORKS.map(n => `<option value="${esc(n)}" ${n===defNet?'selected':''}>${esc(n)}</option>`).join('');
+  document.getElementById('inCardAccType').innerHTML = ACCOUNT_TYPES.map(t => `<option value="${esc(t)}" ${t===defAcc?'selected':''}>${esc(t)}</option>`).join('');
+
   const curOwner = currentBill.paidBy || (state.currentUser !== 'Admin' ? state.currentUser : '');
   document.getElementById('inCardOwner').innerHTML = '<option value="">Owner...</option><option value="Any / Shared">Any / Shared</option>' +
     state.people.map(p => `<option value="${esc(p.Display_Name)}" ${p.Display_Name===curOwner?'selected':''}>${esc(p.Display_Name)}</option>`).join('');
@@ -1787,8 +1918,17 @@ function setInlineCardType(t) {
 function syncInlineCardToBill() {
   if (!currentBill) return;
   const label = document.getElementById('inCardLabel').value.trim();
-  const mode = document.getElementById('inCardMode').value;
+  const cardName = document.getElementById('inCardName').value.trim() || label;
+  const cardNetwork = document.getElementById('inCardNetwork').value;
+  const accountType = document.getElementById('inCardAccType').value;
   const parentHash = inlineCardType === 'sub' ? document.getElementById('inCardParent').value : '';
+  const prevMode = document.getElementById('inCardMode').value;
+
+  if (inlineCardType === 'sub') {
+    document.getElementById('inCardMode').innerHTML = buildChildModeOptions(parentHash, '', prevMode);
+  }
+  const mode = document.getElementById('inCardMode').value;
+
   let owner = document.getElementById('inCardOwner').value;
   if (inlineCardType === 'sub' && parentHash) {
     const pCard = state.cards.find(c => String(c.Card_Hash) === String(parentHash));
@@ -1800,15 +1940,18 @@ function syncInlineCardToBill() {
         document.getElementById('paidBySelect').value = owner;
       }
       currentBill.parentCardLabel = pCard.Masked_Label;
+      currentBill.parentCardName = pCard.Card_Name;
       currentBill.cardIsSub = true;
     }
   } else {
     currentBill.parentCardLabel = '';
+    currentBill.parentCardName = '';
     currentBill.cardIsSub = false;
   }
   currentBill.maskedLabel = label;
+  currentBill.cardName = cardName;
   currentBill.payMode = mode;
-  currentBill.newCardSetup = { maskedLabel: label, payMode: mode, parentCardHash: parentHash, owner };
+  currentBill.newCardSetup = { maskedLabel: label, cardName, cardNetwork, accountType, payMode: mode, parentCardHash: parentHash, owner };
   updateOverlayHeaderMeta();
 }
 
@@ -1819,8 +1962,10 @@ function onBillCardChange() {
   if (matched) {
     const parent = matched.Parent_Card_Hash ? (byHash[matched.Parent_Card_Hash] || matched) : matched;
     currentBill.maskedLabel = matched.Masked_Label;
+    currentBill.cardName = matched.Card_Name;
     currentBill.parentCardHash = parent.Card_Hash;
     currentBill.parentCardLabel = parent.Masked_Label;
+    currentBill.parentCardName = parent.Card_Name;
     currentBill.payMode = matched.Pay_Mode || '';
     currentBill.cardIsSub = Boolean(matched.Parent_Card_Hash);
     currentBill.newCardSetup = null;
@@ -1829,8 +1974,9 @@ function onBillCardChange() {
       currentBill.paidBy = parent.Owner_Name;
     }
   } else if (!hash) {
-    currentBill.maskedLabel = ''; currentBill.parentCardHash = ''; currentBill.parentCardLabel = '';
-    currentBill.payMode = ''; currentBill.cardIsSub = false; currentBill.newCardSetup = null;
+    currentBill.maskedLabel = ''; currentBill.cardName = ''; currentBill.parentCardHash = '';
+    currentBill.parentCardLabel = ''; currentBill.parentCardName = ''; currentBill.payMode = '';
+    currentBill.cardIsSub = false; currentBill.newCardSetup = null;
   }
   renderInlineNewCardBox();
   updateOverlayHeaderMeta();
@@ -1841,6 +1987,7 @@ function quickAddCardFromBill() {
   openCardFormModal('', 'main', '', (saved) => {
     currentBill.cardHash = saved.cardHash;
     currentBill.maskedLabel = saved.maskedLabel;
+    currentBill.cardName = saved.cardName;
     currentBill.payMode = saved.payMode;
     currentBill.parentCardHash = saved.effectiveParentHash;
     currentBill.cardIsSub = Boolean(saved.parentCardHash);
@@ -1872,7 +2019,7 @@ async function identifyCurrentStoreAI() {
   btn.disabled = false; btn.textContent = '🔍 AI Store';
 }
 
-// --- BALANCE & CARD HEALTH CHECK MODAL (READ-ONLY FOR ALL MEMBERS) ---
+// --- BALANCE & CARD HEALTH CHECK MODAL ---
 async function openBalanceHealthModal() {
   openModal('🩺 Balance & Card Health Check', '<p class="muted">Auditing Bills, Items, and Card Assignments across your sheet...</p>');
   try {
@@ -1929,7 +2076,7 @@ async function openBalanceHealthModal() {
 
     if (h.payerPendingBills.length > 0) {
       html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">Payer Stuck as Pending (${h.payerPendingBills.length})</strong>
-        <p class="muted" style="margin:4px 0">Run "🔄 Sync & Heal Reviews" in Admin Tools to auto-approve these.</p>` +
+        <p class="muted" style="margin:4px 0">Run "🔄 Sync & Heal Reviews" in Tools to auto-approve these.</p>` +
         h.payerPendingBills.map(p => `<div class="muted">• ${esc(p.store)} (${esc(p.date)}) — Paid by ${esc(p.paidBy)}</div>`).join('') + `</div>`;
     }
 
@@ -2221,6 +2368,8 @@ async function runAiAuditBill(billId) {
   } catch (e) { openModal('AI Audit Failed', `<p style="color:#f87171">${esc(e.message)}</p>`); }
 }
 function runAiAuditCurrentBill() { if (currentBill && currentBill.billId) runAiAuditBill(currentBill.billId); }
+
+<script>
   // --- REVIEW TAB (BULK SELF-APPROVE + PERSON CHIPS + STICKY BARS) ---
 function getPendingPeople(bill) {
   return Object.entries(bill.Review_Status || {}).filter(([_, st]) => st === 'pending').map(([name]) => name);
@@ -2453,8 +2602,8 @@ function setUploadMode(mode) {
   document.getElementById('modeBatchBtn').classList.toggle('on', mode === 'batch');
   document.getElementById('modeMultiBtn').classList.toggle('on', mode === 'multi');
   document.getElementById('dropZoneTitle').textContent = mode === 'multi'
-    ? '🧩 Drop, pick, or Ctrl+V 2–3+ screenshots for ONE single bill'
-    : 'Click or drop receipt images / PDFs (Full Quality • HEIC Supported)';
+    ? '🧩 Drop, pick, or paste (Ctrl+V) multiple pages for 1 bill'
+    : 'Click, drop, or paste (Ctrl+V) receipts / PDFs';
   renderMultiPageStage();
 }
 
@@ -2462,7 +2611,7 @@ function renderMultiPageStage() {
   const card = document.getElementById('multiPageStagingCard');
   if (uploadMode !== 'multi' && multiPageStage.length === 0) { card.classList.add('hidden'); return; }
   card.classList.toggle('hidden', multiPageStage.length === 0);
-  document.getElementById('multiStageTitle').textContent = `🧩 Multi-Page Bill Draft (${multiPageStage.length} page${multiPageStage.length===1?'':'s'})`;
+  document.getElementById('multiStageTitle').textContent = `🧩 Multi-Page Draft (${multiPageStage.length} page${multiPageStage.length===1?'':'s'})`;
   document.getElementById('multiStageList').innerHTML = multiPageStage.map((p, idx) =>
     `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px">
       <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>Page ${idx+1}:</strong> ${esc(p.fileName)}</span>
@@ -2482,16 +2631,16 @@ function moveMultiStagePage(idx, delta) {
   renderMultiPageStage();
 }
 function removeMultiStagePage(idx) { multiPageStage.splice(idx, 1); renderMultiPageStage(); }
-function clearMultiPageStaging() { multiPageStage = []; renderMultiPageStage(); }
+function clearMultiPageStaging() { multiPageStage = []; renderMultiPageStage(); setScanStatus(''); }
 
 async function finalizeMultiPageBundle() {
-  if (!multiPageStage.length) return alert('Add at least 1 screenshot first.');
+  if (!multiPageStage.length) return alert('Add at least 1 page first.');
   const qid = 'Q' + Date.now() + '_M';
   const pages = multiPageStage.map(p => ({ base64: p.base64, mimeType: p.mimeType, fileHash: p.hash, fileName: p.fileName }));
   await idbSet(qid, pages);
   batchQueue.push({
     id: qid,
-    fileName: `${pages.length} screenshots (${pages[0].fileName})`,
+    fileName: `${pages.length} pages (${pages[0].fileName})`,
     hash: pages[0].fileHash,
     mimeType: pages[0].mimeType,
     pageCount: pages.length,
@@ -2500,6 +2649,7 @@ async function finalizeMultiPageBundle() {
   });
   multiPageStage = [];
   renderMultiPageStage();
+  setScanStatus('');
   persistQueueMeta();
   openQueueItem(qid);
 }
@@ -2507,13 +2657,13 @@ async function finalizeMultiPageBundle() {
 async function handleFiles(fileList) {
   if (!hasPerm('can_add_bills')) return alert('You do not have permission to upload bills.');
   const files = Array.from(fileList); if (!files.length) return;
-  const statusEl = document.getElementById('scanStatus'); document.getElementById('recoveryCard').classList.add('hidden');
+  document.getElementById('recoveryCard').classList.add('hidden');
   const existingHashes = new Map(state.bills.filter(b => b.File_Hash).map(b => [String(b.File_Hash), b]));
   let added = 0, failed = [];
 
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
-    statusEl.textContent = `Preparing ${i+1} of ${files.length} (full quality): ${f.name}...`;
+    setScanStatus(`Preparing ${i+1} of ${files.length}: ${f.name}...`);
     try {
       const processed = await prepareFileLossless(f);
       if (uploadMode === 'multi') {
@@ -2533,10 +2683,10 @@ async function handleFiles(fileList) {
   }
 
   if (uploadMode === 'multi') {
-    statusEl.textContent = `Added ${added} page(s) to Multi-Page draft.` + (failed.length ? ` Skipped: ${failed.join(', ')}` : ' Add more pages or click "Scan as 1 Bill".');
+    setScanStatus(failed.length ? `Added ${added} page(s). Skipped: ${failed.join(', ')}` : '');
     renderMultiPageStage();
   } else {
-    statusEl.textContent = `Queued ${added} file(s).` + (failed.length ? ` Skipped: ${failed.join(', ')}` : ' Tap any bill to scan, or check 2+ to merge into 1 bill.');
+    setScanStatus(failed.length ? `Queued ${added} file(s). Skipped: ${failed.join(', ')}` : '');
     persistQueueMeta();
     if (added === 1 && batchQueue.length === 1 && batchQueue[0].status === 'pending') openNextPendingInQueue();
   }
@@ -2572,7 +2722,7 @@ async function mergeSelectedQueueItems() {
   batchQueue = batchQueue.filter(q => !ids.includes(q.id));
   batchQueue.splice(Math.max(0, firstIdx), 0, {
     id: newId,
-    fileName: `${combinedPages.length} merged screenshots`,
+    fileName: `${combinedPages.length} merged pages`,
     hash: combinedPages[0] ? combinedPages[0].fileHash : '',
     mimeType: combinedPages[0] ? combinedPages[0].mimeType : 'image/jpeg',
     pageCount: combinedPages.length,
@@ -2609,7 +2759,7 @@ function renderBatchQueue() {
     return `<div class="q-row">
       ${canSel ? `<input type="checkbox" ${selectedQueueIds.has(q.id)?'checked':''} onchange="toggleQueueSelect('${esc(q.id)}', this.checked, event)" style="transform:scale(1.15)">` : '<span style="width:16px"></span>'}
       <div style="min-width:0;flex:1;cursor:pointer" onclick="openQueueItem('${esc(q.id)}')"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>
-      <div class="row" style="gap:5px;flex-shrink:0">${pgBadge}${badgeMap[q.status] || ''}<button class="sm" onclick="removeQueueItem('${esc(q.id)}', event)" title="Remove from queue">✕</button></div>
+      <div class="row" style="gap:5px;flex-shrink:0">${pgBadge}${badgeMap[q.status] || ''}<button class="sm" onclick="removeQueueItem('${esc(q.id)}', event)" title="Remove">✕</button></div>
     </div>`;
   }).join('');
 }
@@ -2709,7 +2859,7 @@ function startManualBill() {
   activeQueueId = null; isEditMode = false; activeReceiptSource = null; lookupCache = {}; dupOverridden = false;
   const defPeople = getDefaultPeopleList(); involved = new Set(defPeople);
   currentBill = {
-    _isManualNew: true, _manualTotalTouched: false, store: '', date: todayISO(), time: '', cardHash: '', maskedLabel: '', payMode: '',
+    _isManualNew: true, _manualTotalTouched: false, store: '', date: todayISO(), time: '', cardHash: '', maskedLabel: '', cardName: '', payMode: '',
     subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '', pages: [],
     autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
     paidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
@@ -2947,7 +3097,6 @@ async function saveCurrentBill() {
   const paidBy = document.getElementById('paidBySelect').value;
   if (!paidBy) return alert('Select who paid.');
 
-  // Mandatory Card / Payment Mode validation
   const cardHash = document.getElementById('cardSelect').value;
   if (!cardHash) return alert('A Card or Payment Method is required before saving. Select one or tap "+ Card".');
   const savedCard = state.cards.find(c => String(c.Card_Hash) === String(cardHash));
@@ -2955,7 +3104,7 @@ async function saveCurrentBill() {
     syncInlineCardToBill();
     const ns = currentBill.newCardSetup || {};
     if (!ns.maskedLabel || !ns.payMode) return alert('Complete the New Card label and Payment Mode before saving.');
-    if (inlineCardType === 'sub' && !ns.parentCardHash) return alert('Select a Parent Main Card for this sub-card (or switch to Main Card).');
+    if (inlineCardType === 'sub' && !ns.parentCardHash) return alert('Select a Parent Card for this child card (or switch to Parent Card).');
     if (!ns.owner) ns.owner = paidBy;
   }
 
@@ -2995,8 +3144,15 @@ async function pushCurrentOverlayToSplitwise() {
   catch (e) { alert('Splitwise push failed: ' + e.message); }
 }
 
-// --- BILLS TAB, COMPACT CARD POPOVER & SETTLEMENTS ---
+// --- BILLS TAB (CARDS + TABLE VIEW + EXCEL EXPORT + COMPACT CARD POPOVER) ---
 function getLatestSettlementDate() { return (state.settlements && state.settlements.length) ? (state.settlements[0].Cutoff_Date || '') : ''; }
+
+function setBillsViewMode(mode) {
+  billsViewMode = mode;
+  document.getElementById('billsViewCardsBtn').classList.toggle('on', mode === 'cards');
+  document.getElementById('billsViewTableBtn').classList.toggle('on', mode === 'table');
+  renderBillsList();
+}
 
 function renderDashboardInit() {
   const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
@@ -3029,8 +3185,8 @@ function renderBillCardDropdownPanel() {
 
   const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
   let html = `<div class="row between" style="margin-bottom:8px"><strong>Filter by Card & Mode</strong><button class="sm" onclick="clearCardAndModeFilters()">Clear All</button></div>`;
-  html += `<div class="muted" style="margin-bottom:5px">Payment Mode:</div><div class="row" style="gap:5px;margin-bottom:10px">` +
-    getPayModes().map(m => `<span class="pill sm-chip ${selectedModeFilters.has(m)?'on':''}" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m)}</span>`).join('') + `</div>`;
+  html += `<div class="muted" style="margin-bottom:5px">Channel / Mode:</div><div class="row" style="gap:5px;margin-bottom:10px">` +
+    getPayModes().map(m => `<span class="pill sm-chip ${selectedModeFilters.has(m)?'on':''}" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m==='Physical Card'?'Direct Card':m)}</span>`).join('') + `</div>`;
 
   if (unassignedCnt > 0) {
     html += `<label class="row" style="padding:6px 8px;background:#451a03;border:1px solid var(--warn);border-radius:6px;margin-bottom:8px;cursor:pointer;font-size:12.5px">
@@ -3049,18 +3205,18 @@ function renderBillCardDropdownPanel() {
       const allChecked = allHashes.every(h => selectedCardFilters.has(String(h)));
       const grpCnt = allHashes.reduce((s, h) => s + (counts[h] || 0), 0);
       html += `<label class="row between" style="padding:4px 6px;border-radius:6px;background:var(--card2);margin-bottom:3px;cursor:pointer;font-size:12.5px">
-        <span class="row" style="gap:6px"><input type="checkbox" ${allChecked?'checked':''} onchange="toggleMainCardFilter('${esc(m.Card_Hash)}')"><strong>🏦 ${esc(m.Masked_Label)}</strong></span>
+        <span class="row" style="gap:6px"><input type="checkbox" ${allChecked?'checked':''} onchange="toggleMainCardFilter('${esc(m.Card_Hash)}')"><strong>🏦 ${esc(getCardDisplayName(m))}</strong> <span class="badge info" style="font-size:9.5px">Parent</span></span>
         <span class="muted">${grpCnt}</span>
       </label>`;
       if (subs.length) {
         const directCnt = counts[m.Card_Hash] || 0;
         html += `<div style="padding-left:18px;margin-bottom:4px">
           <label class="row between" style="padding:2px 4px;cursor:pointer;font-size:12px">
-            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(m.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(m.Card_Hash)}')">${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'Direct')}</span>
+            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(m.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(m.Card_Hash)}')">🏦 Direct (${esc(extractLast4Display(m.Masked_Label) || m.Card_Name)})</span>
             <span class="muted">${directCnt}</span>
           </label>` +
           subs.map(s => `<label class="row between" style="padding:2px 4px;cursor:pointer;font-size:12px">
-            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(s.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(s.Card_Hash)}')">${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)} <span class="muted">(${esc(s.Pay_Mode || 'Sub')})</span></span>
+            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(s.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(s.Card_Hash)}')">${modeIcon(s.Pay_Mode)} ${esc(s.Pay_Mode || 'Child')} <span class="muted">(${esc(extractLast4Display(s.Masked_Label) || s.Masked_Label)})</span> <span class="badge purp" style="font-size:9.5px">Child</span></span>
             <span class="muted">${counts[s.Card_Hash] || 0}</span>
           </label>`).join('') + `</div>`;
       }
@@ -3109,15 +3265,15 @@ function updateBillCardDropdownBtnAndTags() {
     const allH = [String(m.Card_Hash), ...subs.map(s => String(s.Card_Hash))];
     if (subs.length > 0 && allH.every(h => selectedCardFilters.has(h))) {
       allH.forEach(h => consumed.add(h));
-      tags.push(`<span class="pill sm-chip on" onclick="toggleMainCardFilter('${esc(m.Card_Hash)}')">🏦 ${esc(m.Masked_Label)} (All) ✕</span>`);
+      tags.push(`<span class="pill sm-chip on" onclick="toggleMainCardFilter('${esc(m.Card_Hash)}')">🏦 ${esc(getCardDisplayName(m))} (All) ✕</span>`);
     }
   });
   selectedCardFilters.forEach(h => {
     if (h === '__UNASSIGNED__' || consumed.has(h)) return;
     const c = byHash[h];
-    if (c) tags.push(`<span class="pill sm-chip on" onclick="toggleSubCardFilter('${esc(h)}')">${modeIcon(c.Pay_Mode)} ${esc(c.Masked_Label)} ✕</span>`);
+    if (c) tags.push(`<span class="pill sm-chip on" onclick="toggleSubCardFilter('${esc(h)}')">${modeIcon(c.Pay_Mode)} ${esc(getCardDisplayName(c))} ✕</span>`);
   });
-  selectedModeFilters.forEach(m => tags.push(`<span class="pill sm-chip on2" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m)} ✕</span>`));
+  selectedModeFilters.forEach(m => tags.push(`<span class="pill sm-chip on2" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m==='Physical Card'?'Direct Card':m)} ✕</span>`));
   tags.push(`<button class="sm" onclick="clearCardAndModeFilters()">Clear</button>`);
   tagsEl.innerHTML = tags.join(''); tagsEl.classList.remove('hidden');
 }
@@ -3265,22 +3421,29 @@ function renderBillsList() {
     const isVerified = revKeys.length > 0 && pendingList.length === 0;
     if (statusFilter === 'VERIFIED' && !isVerified) return false;
     if (statusFilter === 'PENDING' && isVerified) return false;
-    if (q && ![b.Store, b.Paid_By, b.Card_Label, b.Parent_Card_Label, b.Pay_Mode, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase().includes(q)) return false;
+    if (q && ![b.Store, b.Paid_By, b.Card_Label, b.Card_Name, b.Parent_Card_Label, b.Parent_Card_Name, b.Pay_Mode, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase().includes(q)) return false;
     return true;
   }));
+  lastFilteredBills = filtered;
 
   const filteredTotal = filtered.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
   const modeTotals = {};
   filtered.forEach(b => {
-    const m = b.Card_Assigned ? (b.Pay_Mode || 'Unspecified Mode') : 'Unassigned';
+    const rawM = b.Card_Assigned ? (b.Pay_Mode || 'Direct') : 'Unassigned';
+    const m = rawM === 'Physical Card' ? 'Direct Card' : rawM;
     modeTotals[m] = (modeTotals[m] || 0) + Number(b.Grand_Total || 0);
   });
   const modeBreakHtml = Object.keys(modeTotals).length > 1
-    ? `<div class="muted" style="width:100%;font-size:11.5px">${Object.entries(modeTotals).sort((a,b)=>b[1]-a[1]).map(([m,v]) => `${modeIcon(m)} ${esc(m)}: <strong>${fmtMoney(v)}</strong>`).join(' &nbsp;•&nbsp; ')}</div>` : '';
+    ? `<div class="muted" style="width:100%;font-size:11.5px">${Object.entries(modeTotals).sort((a,b)=>b[1]-a[1]).map(([m,v]) => `${esc(m)}: <strong>${fmtMoney(v)}</strong>`).join(' &nbsp;•&nbsp; ')}</div>` : '';
 
   document.getElementById('billsFilteredSummary').innerHTML =
     `<span>Showing <strong>${filtered.length}</strong> of ${state.bills.length} bills</span>` +
     `<span>Filtered Total: <strong style="color:#86efac">${fmtMoney(filteredTotal)}</strong></span>${modeBreakHtml}`;
+
+  if (billsViewMode === 'table') {
+    renderBillsTableView(filtered, filteredTotal);
+    return;
+  }
 
   const hasActiveFilter = Boolean(q || mFilter !== 'ALL' || from || to || payerFilter !== 'ALL' || statusFilter !== 'ALL' || selectedCardFilters.size > 0 || selectedModeFilters.size > 0 || hideSettled);
   const settlements = (!hasActiveFilter && state.settlements) ? [...state.settlements] : [];
@@ -3316,6 +3479,151 @@ function renderBillsList() {
   document.getElementById('billsHistory').innerHTML = html || '<p class="muted">No matching bills found.</p>';
 }
 
+function renderBillsTableView(filtered, filteredTotal) {
+  if (!filtered.length) { document.getElementById('billsHistory').innerHTML = '<p class="muted" style="padding:10px">No matching bills found.</p>'; return; }
+  const peopleCols = state.people.map(p => p.Display_Name);
+  const subSum = filtered.reduce((s, b) => s + Number(b.Subtotal || 0), 0);
+  const taxSum = filtered.reduce((s, b) => s + Number(b.Tax || 0), 0);
+  const personSums = Object.fromEntries(peopleCols.map(p => [p, 0]));
+
+  const rowsHtml = filtered.map(b => {
+    const revKeys = Object.keys(b.Review_Status || {}), pend = getPendingPeople(b);
+    const isVerified = revKeys.length > 0 && pend.length === 0;
+    const statusHtml = revKeys.length === 0 ? '<span class="muted">—</span>' : (isVerified ? '<span class="badge ok">Verified</span>' : '<span class="badge warn">Pending</span>');
+    const cardDisp = b.Card_Assigned ? (b.Parent_Card_Name || b.Card_Name || b.Card_Label) : '⚠️ Unassigned';
+    const variantDisp = b.Card_Is_Sub
+      ? `${b.Pay_Mode && b.Pay_Mode !== 'Physical Card' ? b.Pay_Mode : 'Child'} ${extractLast4Display(b.Card_Label)}`.trim()
+      : (extractLast4Display(b.Card_Label) || (b.Pay_Mode && b.Pay_Mode !== 'Physical Card' ? b.Pay_Mode : '—'));
+    const pCells = peopleCols.map(p => {
+      const v = Number((b.Person_Totals || {})[p] || 0);
+      personSums[p] += v;
+      return `<td class="num">${v ? fmtMoney(v) : '<span class="muted">—</span>'}</td>`;
+    }).join('');
+
+    return `<tr class="clickable" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified?'Verified':'Saved'}')">
+      <td><strong>${esc(b.Date)}</strong></td>
+      <td title="${esc(b.Store)}">${esc(b.Store)}</td>
+      <td>${esc(cardDisp)}</td>
+      <td class="muted">${esc(variantDisp)}</td>
+      <td>${esc(b.Paid_By)}</td>
+      <td class="num">${fmtMoney(b.Subtotal)}</td>
+      <td class="num">${fmtMoney(b.Tax)}</td>
+      <td class="num"><strong>${fmtMoney(b.Grand_Total)}</strong></td>
+      ${pCells}
+      <td>${statusHtml}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('billsHistory').innerHTML = `<div class="tbl-wrap"><table class="split-tbl left-cols">
+    <thead><tr>
+      <th>Date</th><th>Store</th><th>Card</th><th>Card # / Variant</th><th>Paid By</th>
+      <th class="num">Subtotal</th><th class="num">Tax</th><th class="num">Total</th>
+      ${peopleCols.map(p => `<th class="num">${esc(p)}</th>`).join('')}
+      <th>Status</th>
+    </tr></thead>
+    <tbody>${rowsHtml}</tbody>
+    <tfoot><tr>
+      <td colspan="5">TOTAL (${filtered.length} bills)</td>
+      <td class="num">${fmtMoney(subSum)}</td>
+      <td class="num">${fmtMoney(taxSum)}</td>
+      <td class="num" style="color:#86efac">${fmtMoney(filteredTotal)}</td>
+      ${peopleCols.map(p => `<td class="num">${fmtMoney(personSums[p])}</td>`).join('')}
+      <td></td>
+    </tr></tfoot>
+  </table></div>`;
+}
+
+function downloadWorkbookOrCsv(sheetsMap, filePrefix) {
+  const stamp = todayISO();
+  if (window.XLSX) {
+    const wb = XLSX.utils.book_new();
+    Object.entries(sheetsMap).forEach(([sheetName, rows]) => {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+    });
+    XLSX.writeFile(wb, `${filePrefix}_${stamp}.xlsx`);
+    return;
+  }
+  const firstRows = Object.values(sheetsMap)[0] || [];
+  if (!firstRows.length) return;
+  const headers = Object.keys(firstRows[0]);
+  const csv = [headers.join(','), ...firstRows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${filePrefix}_${stamp}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function exportFilteredBillsToExcel() {
+  if (!lastFilteredBills.length) return alert('No bills match the current filters to export.');
+  const peopleCols = state.people.map(p => p.Display_Name);
+  const billIdSet = new Set(lastFilteredBills.map(b => String(b.Bill_ID)));
+
+  let subSum = 0, taxSum = 0, tipSum = 0, feeSum = 0, grandSum = 0;
+  const pSums = Object.fromEntries(peopleCols.map(p => [p, 0]));
+
+  const billRows = lastFilteredBills.map(b => {
+    const sub = +Number(b.Subtotal || 0).toFixed(2);
+    const tax = +Number(b.Tax || 0).toFixed(2);
+    const tip = +Number(b.Tip || 0).toFixed(2);
+    const fees = +Number(b.Fees || 0).toFixed(2);
+    const tot = +Number(b.Grand_Total || 0).toFixed(2);
+    subSum += sub; taxSum += tax; tipSum += tip; feeSum += fees; grandSum += tot;
+    const revKeys = Object.keys(b.Review_Status || {}), pend = getPendingPeople(b);
+    const status = revKeys.length === 0 ? '' : (pend.length === 0 ? 'Verified' : `Pending: ${pend.join(', ')}`);
+    const row = {
+      Date: b.Date || '',
+      Store: b.Store || '',
+      Card_Name: b.Card_Assigned ? (b.Parent_Card_Name || b.Card_Name || b.Card_Label) : 'Unassigned',
+      Card_Number: b.Card_Assigned ? (extractLast4Display(b.Card_Label) || b.Card_Label) : '',
+      Variant_Mode: b.Card_Is_Sub ? (b.Pay_Mode || 'Child') : (b.Pay_Mode === 'Physical Card' ? '' : (b.Pay_Mode || '')),
+      Paid_By: b.Paid_By || '',
+      Subtotal: sub,
+      Tax: tax,
+      Tip: tip,
+      Fees: fees,
+      Grand_Total: tot
+    };
+    peopleCols.forEach(p => {
+      const val = +Number((b.Person_Totals || {})[p] || 0).toFixed(2);
+      pSums[p] += val;
+      row[p] = val;
+    });
+    row.Status = status;
+    row.Notes = b.Notes || '';
+    row.Bill_ID = b.Bill_ID || '';
+    return row;
+  });
+
+  const totalRow = {
+    Date: 'TOTAL', Store: `${lastFilteredBills.length} bill(s)`, Card_Name: '', Card_Number: '', Variant_Mode: '', Paid_By: '',
+    Subtotal: +subSum.toFixed(2), Tax: +taxSum.toFixed(2), Tip: +tipSum.toFixed(2), Fees: +feeSum.toFixed(2), Grand_Total: +grandSum.toFixed(2)
+  };
+  peopleCols.forEach(p => { totalRow[p] = +pSums[p].toFixed(2); });
+  totalRow.Status = ''; totalRow.Notes = ''; totalRow.Bill_ID = '';
+  billRows.push(totalRow);
+
+  const itemRows = (state.items || []).filter(it => billIdSet.has(String(it.billId))).map(it => {
+    const r = {
+      Date: it.date || '',
+      Store: it.store || '',
+      Item_Name: it.name || '',
+      Category: it.category || 'Other',
+      Split_Type: it.splitType || '',
+      Base_Price: +Number(it.basePrice || 0).toFixed(2),
+      Total_Line: +Number(it.total || 0).toFixed(2),
+      Split_Between: (it.splitBetween || []).join(', ')
+    };
+    peopleCols.forEach(p => { r[p] = +Number((it.shares || {})[p] || 0).toFixed(2); });
+    r.Bill_ID = it.billId;
+    return r;
+  });
+
+  const sheets = { Bills: billRows };
+  if (itemRows.length) sheets.Items = itemRows;
+  downloadWorkbookOrCsv(sheets, 'ReceiptSplitter_Bills');
+}
+
 async function viewHistoryModal(billId) {
   try {
     const logs = await api({ action: 'getBillHistory', billId });
@@ -3339,9 +3647,10 @@ function buildCardFilterSelectOptions() {
     html += `<optgroup label="${esc(owner)}">`;
     mains.forEach(m => {
       const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
-      html += `<option value="PARENT:${esc(m.Card_Hash)}">🏦 ${esc(m.Masked_Label)}${subs.length?' (All Modes)':''}</option>`;
+      html += `<option value="PARENT:${esc(m.Card_Hash)}">🏦 ${esc(getCardDisplayName(m))} [Parent${subs.length?' • All':''}]</option>`;
       subs.forEach(s => {
-        html += `<option value="CARD:${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)}</option>`;
+        const sNum = extractLast4Display(s.Masked_Label);
+        html += `<option value="CARD:${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(s.Pay_Mode || 'Child')} ${esc(sNum)} [Child]</option>`;
       });
     });
     html += `</optgroup>`;
@@ -3358,7 +3667,7 @@ function matchesCardFilterValue(filterVal, cardHash, parentCardHash) {
   return true;
 }
 
-// --- ITEMS ANALYTICS (EXCLUDES <=$0 FROM QTY BOUGHT + UNIFIED FILTERS + RENAME/MERGE) ---
+// --- ITEMS ANALYTICS ---
 let currentAggregatedItems = [];
 
 function renderItemsAnalyticsInit() {
@@ -3489,7 +3798,7 @@ function openItemDetailModal(idx) {
   ).join('');
   const editHtml = canEdit ? `<div style="padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;margin-bottom:10px">
     <div class="muted" style="margin-bottom:6px">Rename / Merge Item & Update Category across all matching past rows:</div>
-    <input id="inlineItemRenameIn" type="text" value="${esc(r.name)}" style="width:100%;margin-bottom:6px" placeholder="Enter clean/merged name (e.g. Bananas)">
+    <input id="inlineItemRenameIn" type="text" value="${esc(r.name)}" style="width:100%;margin-bottom:6px" placeholder="Enter clean/merged name">
     <div class="row">
       <select id="inlineItemCatSel" style="flex:1">${catOpts}</select>
       <button class="sm" onclick="addCatAndSelectInItemModal()">+ New</button>
@@ -3520,7 +3829,7 @@ async function saveInlineItemCategoryOrMerge(idx) {
   } catch (e) { alert('Update failed: ' + e.message); }
 }
 
-// --- CHARTS (UNIFIED CARD / MODE / DATE FILTERS + ACCURATE PURCHASED QTY) ---
+// --- CHARTS ---
 function renderChartsInit() {
   const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
   const sel = document.getElementById('chartMonthFilter'), prev = sel.value;
@@ -3627,7 +3936,7 @@ function renderCharts() {
     const cat = it.category || 'Other';
     if (!byCat[cat]) byCat[cat] = { total: 0, qty: 0 };
     byCat[cat].total += amt;
-    if (Number(it.total || 0) > 0) byCat[cat].qty++; // Exclude discounts & $0 rows from purchased qty
+    if (Number(it.total || 0) > 0) byCat[cat].qty++;
 
     if (pFilter !== 'ALL') {
       const st = (it.store || 'Other').trim();
@@ -3809,8 +4118,21 @@ function renderPeople() {
   }).join('') || '<p class="muted">Add your household members above first.</p>';
 }
 
-// --- 3-LEVEL CARDS TAB (USER -> MAIN CARD -> SUB-CARD RECONCILIATION HUB) ---
+// --- CARDS TAB: RESPONSIVE MULTI-COLUMN CARD GRID + MASTER TABLE + EXCEL EXPORT + PARENT <-> CHILD SWAP ---
 let cardFormContext = { editHash: '', type: 'main', onSaved: null };
+let lastCardsMasterRows = [];
+
+function setCardsViewMode(mode) {
+  cardsViewMode = mode;
+  document.getElementById('cardsViewGridBtn').classList.toggle('on', mode === 'grid');
+  document.getElementById('cardsViewTableBtn').classList.toggle('on', mode === 'table');
+  renderCards();
+}
+
+function setCardsOwnerFilter(owner) {
+  document.getElementById('cardsOwnerFilter').value = owner;
+  renderCards();
+}
 
 function renderCardsInit(isUserSwitch) {
   const oSel = document.getElementById('cardsOwnerFilter'), prevO = oSel.value;
@@ -3825,7 +4147,7 @@ function renderCardsInit(isUserSwitch) {
   if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
 
   const pmSel = document.getElementById('cardsModeFilter'), prevPm = pmSel.value;
-  pmSel.innerHTML = '<option value="ALL">All Pay Modes</option>' + getPayModes().map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  pmSel.innerHTML = '<option value="ALL">All Channels</option>' + getPayModes().map(m => `<option value="${esc(m)}">${esc(m==='Physical Card'?'Direct Card':m)}</option>`).join('');
   if (prevPm) pmSel.value = prevPm;
 }
 
@@ -3837,11 +4159,6 @@ function resetCardsFilters() {
   document.getElementById('cardsModeFilter').value = 'ALL';
   document.getElementById('cardsFromDate').value = '';
   document.getElementById('cardsToDate').value = '';
-  renderCards();
-}
-
-function setCardsOwnerFilter(owner) {
-  document.getElementById('cardsOwnerFilter').value = owner;
   renderCards();
 }
 
@@ -3875,7 +4192,8 @@ function renderCards() {
 
   const visibleOwners = oFilter === 'ALL' ? owners : owners.filter(o => o === oFilter);
   let kpiSpend = 0, kpiBills = 0, totalParents = 0, totalVariants = 0;
-  let boardHtml = '';
+  let gridHtml = '';
+  const masterRows = [];
 
   visibleOwners.forEach(owner => {
     const mains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
@@ -3894,46 +4212,88 @@ function renderCards() {
       });
       kpiSpend += grpTotal; kpiBills += grpBills;
 
+      const mNum = extractLast4Display(m.Masked_Label) || m.Masked_Label;
+      const mName = m.Card_Name || m.Masked_Label;
+      const mNet = m.Card_Network || inferClientNetwork(m.Masked_Label, m.Pay_Mode);
+      const mAcc = m.Account_Type || inferClientAccType(m.Masked_Label, m.Pay_Mode);
+
+      masterRows.push({
+        role: 'Parent',
+        cardHash: m.Card_Hash,
+        allHashes: [m.Card_Hash, ...subs.map(s => s.Card_Hash)],
+        cardName: mName,
+        cardNumber: mNum,
+        network: mNet,
+        accountType: mAcc,
+        owner: m.Owner_Name,
+        childMode: '—',
+        childNumber: '—',
+        linkedParent: '—',
+        bills: directStat.count,
+        spend: +directStat.total.toFixed(2),
+        familyTotal: +grpTotal.toFixed(2),
+        canManage: canManageOwner
+      });
+
       const allHashesJson = esc(JSON.stringify([m.Card_Hash, ...subs.map(s => s.Card_Hash)]));
       const directHashJson = esc(JSON.stringify([m.Card_Hash]));
-      const last4Match = String(m.Masked_Label || '').match(/\d{4}$/);
-      const cardNumDisplay = last4Match ? `•••• ${last4Match[0]}` : m.Masked_Label;
       const warnBadges = (/0000/.test(m.Masked_Label) ? ' <span class="badge warn">Placeholder #</span>' : '') +
                          (!m.Pay_Mode ? ' <span class="badge warn">Set Mode</span>' : '');
 
       const childRowsHtml = subs.length ? subs.map(s => {
         const sst = statsByHash[s.Card_Hash] || { count: 0, total: 0 };
         const subHashJson = esc(JSON.stringify([s.Card_Hash]));
+        const sNum = extractLast4Display(s.Masked_Label) || s.Masked_Label;
+        masterRows.push({
+          role: 'Child',
+          cardHash: s.Card_Hash,
+          allHashes: [s.Card_Hash],
+          cardName: mName,
+          cardNumber: mNum,
+          network: s.Card_Network || mNet,
+          accountType: s.Account_Type || mAcc,
+          owner: m.Owner_Name,
+          childMode: s.Pay_Mode || 'Child',
+          childNumber: sNum,
+          linkedParent: `${mName} (${mNum})`,
+          bills: sst.count,
+          spend: +sst.total.toFixed(2),
+          familyTotal: +sst.total.toFixed(2),
+          canManage: canManageOwner
+        });
+
         return `<div class="child-card-item">
           <div class="child-card-meta">
-            <span style="font-weight:600;cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${modeIcon(s.Pay_Mode)} ${esc(s.Pay_Mode || 'Variant')}</span>
-            <span class="badge info" style="cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${esc(s.Masked_Label)}</span>
+            <span style="font-weight:600;cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>
+              <span class="badge purp" style="font-size:9.5px;margin-right:3px">CHILD</span>${modeIcon(s.Pay_Mode)} ${esc(s.Pay_Mode || 'Variant')}
+            </span>
+            <span class="badge info" style="cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${esc(sNum)}</span>
           </div>
           <div class="row between muted" style="margin-top:4px;font-size:11.5px">
             <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${sst.count} bill${sst.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(sst.total)}</strong></span>
             <div class="row" style="gap:4px">
-              <button class="sm" style="padding:2px 6px" onclick='drillToCardBillsFromCards(${subHashJson})'>📋</button>
-              ${canManageOwner ? `<button class="sm" style="padding:2px 6px" onclick="openCardFormModal('${esc(s.Card_Hash)}')">✏️</button><button class="sm err" style="padding:2px 6px" onclick="removeCard('${esc(s.Card_Hash)}')">✕</button>` : ''}
+              <button class="sm" style="padding:2px 6px" onclick='drillToCardBillsFromCards(${subHashJson})' title="View bills">📋</button>
+              ${canManageOwner ? `<button class="sm" style="padding:2px 6px" onclick="openCardFormModal('${esc(s.Card_Hash)}')" title="Edit / Swap">✏️</button><button class="sm err" style="padding:2px 6px" onclick="removeCard('${esc(s.Card_Hash)}')" title="Delete">✕</button>` : ''}
             </div>
           </div>
         </div>`;
       }).join('') : `<div class="muted" style="padding:6px 0;font-size:12px;text-align:center">No child cards linked</div>`;
 
-      boardHtml += `<div class="card-board-column">
+      gridHtml += `<div class="card-grid-box">
         <div class="col-header">
           <div style="min-width:0">
-            <span class="badge info" style="display:inline-block;margin-bottom:4px">PARENT CARD</span>${warnBadges}
-            <strong style="display:block;font-size:15px;word-break:break-word">${esc(m.Masked_Label)}</strong>
+            <span class="badge info" style="display:inline-block;margin-bottom:4px">PARENT</span>${warnBadges}
+            <strong style="display:block;font-size:15px;word-break:break-word">${esc(mName)}</strong>
           </div>
           ${canManageOwner ? `<div class="row" style="gap:4px;flex-shrink:0">
-            <button class="sm" style="padding:4px 6px" onclick="openCardFormModal('${esc(m.Card_Hash)}')">✏️</button>
-            <button class="sm err" style="padding:4px 6px" onclick="removeCard('${esc(m.Card_Hash)}')">✕</button>
+            <button class="sm" style="padding:4px 6px" onclick="openCardFormModal('${esc(m.Card_Hash)}')" title="Edit card">✏️</button>
+            <button class="sm err" style="padding:4px 6px" onclick="removeCard('${esc(m.Card_Hash)}')" title="Delete card">✕</button>
           </div>` : ''}
         </div>
         <div class="col-body">
           <div class="col-details-grid">
-            <div class="col-detail-row"><span class="muted">Parent Card #:</span><strong>${esc(cardNumDisplay)}</strong></div>
-            <div class="col-detail-row"><span class="muted">Card Type:</span><strong>${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'Unset')}</strong></div>
+            <div class="col-detail-row"><span class="muted">Card #:</span><strong>${esc(mNum)}</strong></div>
+            <div class="col-detail-row"><span class="muted">Network / Type:</span><strong>${esc(mNet)} • ${esc(mAcc)}</strong></div>
             <div class="col-detail-row"><span class="muted">Owner:</span><strong>${esc(m.Owner_Name)}</strong></div>
             <div class="col-detail-row" style="cursor:pointer" onclick='drillToCardBillsFromCards(${directHashJson})'>
               <span class="muted">Direct Parent Spend:</span>
@@ -3942,7 +4302,7 @@ function renderCards() {
           </div>
           <div class="col-nested-section">
             <div class="col-nested-title">Child Cards / Variants (${subs.length})</div>
-            <div style="max-height:190px;overflow-y:auto">${childRowsHtml}</div>
+            <div>${childRowsHtml}</div>
             ${canManageOwner ? `<button class="sm" style="width:100%;margin-top:8px;border:1px dashed var(--line);background:transparent" onclick="openCardFormModal('','sub','${esc(m.Card_Hash)}')">+ Add Child Card / Variant</button>` : ''}
           </div>
         </div>
@@ -3959,17 +4319,19 @@ function renderCards() {
 
   if (hasPerm('can_manage_cards')) {
     const defOwner = (oFilter !== 'ALL' && oFilter !== 'Any / Shared') ? oFilter : (state.isAdmin ? '' : state.currentUser);
-    boardHtml += `<div class="card-board-column add-new-col" onclick="openCardFormModal('','main','${esc(defOwner)}')">
-      <div style="font-size:32px;color:var(--muted);margin-bottom:8px">＋</div>
+    gridHtml += `<div class="card-grid-box add-new-col" onclick="openCardFormModal('','main','${esc(defOwner)}')">
+      <div style="font-size:30px;color:var(--muted);margin-bottom:8px">＋</div>
       <strong style="color:var(--muted)">Add New Parent Card</strong>
-      <div class="muted" style="margin-top:4px;font-size:12px">Create a main bank card or account</div>
+      <div class="muted" style="margin-top:4px;font-size:12px">Register a bank card or account</div>
     </div>`;
   }
+
+  lastCardsMasterRows = masterRows;
 
   document.getElementById('cardsPeriodKpis').innerHTML =
     `<div class="kpi"><span class="muted">Matched Spend</span><strong>${fmtMoney(kpiSpend)}</strong></div>` +
     `<div class="kpi"><span class="muted">Matched Bills</span><strong>${kpiBills}</strong></div>` +
-    `<div class="kpi"><span class="muted">Parent / Variants</span><strong>${totalParents} / ${totalVariants}</strong></div>`;
+    `<div class="kpi"><span class="muted">Parent / Child</span><strong>${totalParents} / ${totalVariants}</strong></div>`;
 
   const unBanner = document.getElementById('cardsUnassignedBanner');
   if (unassignedBills.length > 0 && pmFilter === 'ALL') {
@@ -3978,7 +4340,78 @@ function renderCards() {
     unBanner.innerHTML = `<div class="row between"><span style="color:#fde68a"><strong>⚠️ ${unassignedBills.length} bill(s) with No Card Assigned</strong> (${fmtMoney(unTot)})</span><span class="badge warn">View & Assign →</span></div>`;
   } else unBanner.classList.add('hidden');
 
-  document.getElementById('cardsBoard').innerHTML = boardHtml || '<div class="card"><p class="muted">No cards match the current filter.</p></div>';
+  const gridEl = document.getElementById('cardsGridWrap');
+  const tblEl = document.getElementById('cardsMasterTableWrap');
+  gridEl.classList.toggle('hidden', cardsViewMode !== 'grid');
+  tblEl.classList.toggle('hidden', cardsViewMode !== 'table');
+
+  gridEl.innerHTML = gridHtml || '<div class="card"><p class="muted">No cards match the current filter.</p></div>';
+
+  if (cardsViewMode === 'table') {
+    if (!masterRows.length) {
+      tblEl.innerHTML = '<p class="muted" style="padding:10px">No cards match the current filter.</p>';
+    } else {
+      tblEl.innerHTML = `<div class="tbl-wrap"><table class="split-tbl left-cols">
+        <thead><tr>
+          <th>Role</th><th>Card Name</th><th>Card #</th><th>Network</th><th>Type</th><th>Owner</th>
+          <th>Child Mode</th><th>Child #</th><th>Linked Parent</th><th class="num">Bills</th><th class="num">Spend</th><th>Actions</th>
+        </tr></thead>
+        <tbody>${masterRows.map(r => {
+          const roleBadge = r.role === 'Parent' ? '<span class="badge info">Parent</span>' : '<span class="badge purp">Child</span>';
+          const hJson = esc(JSON.stringify([r.cardHash]));
+          return `<tr>
+            <td>${roleBadge}</td>
+            <td><strong>${esc(r.cardName)}</strong></td>
+            <td>${esc(r.cardNumber)}</td>
+            <td>${esc(r.network)}</td>
+            <td>${esc(r.accountType)}</td>
+            <td>${esc(r.owner)}</td>
+            <td>${r.role==='Child' ? `${modeIcon(r.childMode)} ${esc(r.childMode)}` : '<span class="muted">—</span>'}</td>
+            <td>${esc(r.childNumber)}</td>
+            <td class="muted">${esc(r.linkedParent)}</td>
+            <td class="num">${r.bills}</td>
+            <td class="num"><strong>${fmtMoney(r.spend)}</strong></td>
+            <td>
+              <button class="sm" style="padding:2px 6px" onclick='drillToCardBillsFromCards(${hJson})' title="View bills">📋</button>
+              ${r.canManage ? `<button class="sm" style="padding:2px 6px" onclick="openCardFormModal('${esc(r.cardHash)}')" title="Edit">✏️</button><button class="sm err" style="padding:2px 6px" onclick="removeCard('${esc(r.cardHash)}')" title="Delete">✕</button>` : ''}
+            </td>
+          </tr>`;
+        }).join('')}</tbody>
+        <tfoot><tr>
+          <td colspan="9">TOTAL (${totalParents} Parents • ${totalVariants} Children)</td>
+          <td class="num">${kpiBills}</td>
+          <td class="num" style="color:#86efac">${fmtMoney(kpiSpend)}</td>
+          <td></td>
+        </tr></tfoot>
+      </table></div>`;
+    }
+  }
+}
+
+function exportCardsMasterToExcel() {
+  if (!lastCardsMasterRows.length) return alert('No cards to export.');
+  let totalBills = 0, totalSpend = 0;
+  const rows = lastCardsMasterRows.map(r => {
+    totalBills += r.bills; totalSpend += r.spend;
+    return {
+      Role: r.role,
+      Card_Name: r.cardName,
+      Card_Number: r.cardNumber,
+      Network: r.network,
+      Account_Type: r.accountType,
+      Owner: r.owner,
+      Child_Mode: r.childMode === '—' ? '' : r.childMode,
+      Child_Number: r.childNumber === '—' ? '' : r.childNumber,
+      Linked_Parent: r.linkedParent === '—' ? '' : r.linkedParent,
+      Bills: r.bills,
+      Spend: +r.spend.toFixed(2)
+    };
+  });
+  rows.push({
+    Role: 'TOTAL', Card_Name: `${lastCardsMasterRows.length} entries`, Card_Number: '', Network: '', Account_Type: '',
+    Owner: '', Child_Mode: '', Child_Number: '', Linked_Parent: '', Bills: totalBills, Spend: +totalSpend.toFixed(2)
+  });
+  downloadWorkbookOrCsv({ Cards_Master: rows }, 'ReceiptSplitter_Cards_Master');
 }
 
 function drillToCardBillsFromCards(cardHashes) {
@@ -4011,44 +4444,66 @@ function drillToUnassignedBillsFromCards() {
 function openCardFormModal(editHash, defaultType, defaultParentOrOwner, onSavedCb) {
   if (!hasPerm('can_manage_cards')) return alert('Permission required to manage cards.');
   const existing = editHash ? state.cards.find(c => String(c.Card_Hash) === String(editHash)) : null;
-  const hasChildren = existing && state.cards.some(c => String(c.Parent_Card_Hash) === String(existing.Card_Hash));
   const initType = existing ? (existing.Parent_Card_Hash ? 'sub' : 'main') : (defaultType === 'sub' ? 'sub' : 'main');
   const linkedCount = existing ? state.bills.filter(b => String(b.Card_Hash) === String(existing.Card_Hash)).length : 0;
 
   cardFormContext = { editHash: editHash || '', type: initType, onSaved: onSavedCb || null };
-  const availParents = getMainCardsList().filter(m => String(m.Card_Hash) !== String(editHash || '') && (state.isAdmin || m.Owner_Name === state.currentUser));
   const initParent = existing ? (existing.Parent_Card_Hash || '') : (initType === 'sub' ? (defaultParentOrOwner || '') : '');
   const initOwner = existing ? existing.Owner_Name : (initType === 'main' && defaultParentOrOwner ? defaultParentOrOwner : (state.isAdmin ? '' : state.currentUser));
   const initMode = existing ? (existing.Pay_Mode || '') : (initType === 'sub' ? 'Apple Pay' : 'Physical Card');
+  const initName = existing ? (existing.Card_Name || '') : '';
+  const initLabel = existing ? (existing.Masked_Label || '') : '';
+  const initNet = existing ? (existing.Card_Network || inferClientNetwork(initLabel, initMode)) : 'Visa';
+  const initAcc = existing ? (existing.Account_Type || inferClientAccType(initLabel, initMode)) : 'Credit';
 
   const ownerOpts = (state.isAdmin ? ['Any / Shared', ...state.people.map(p => p.Display_Name)] : [state.currentUser])
     .map(o => `<option value="${esc(o)}" ${o===initOwner?'selected':''}>${esc(o)}</option>`).join('');
-  const parentOpts = '<option value="">-- Select Parent Main Card --</option>' +
-    availParents.map(m => `<option value="${esc(m.Card_Hash)}" ${String(m.Card_Hash)===String(initParent)?'selected':''}>${esc(m.Owner_Name)} — ${esc(m.Masked_Label)}</option>`).join('');
-  const modeOpts = '<option value="">-- Select Mode (Required) --</option>' +
-    getPayModes().map(m => `<option value="${esc(m)}" ${m===initMode?'selected':''}>${modeIcon(m)} ${esc(m)}</option>`).join('');
+  const parentOpts = buildParentPickerOptions(editHash || '', initParent, state.isAdmin ? '' : state.currentUser);
+  const modeOpts = initType === 'sub'
+    ? buildChildModeOptions(initParent, editHash || '', initMode)
+    : ('<option value="">-- Select Channel (Required) --</option>' + getPayModes().map(m => `<option value="${esc(m)}" ${m===initMode?'selected':''}>${modeIcon(m)} ${esc(m)}</option>`).join(''));
+  const netOpts = CARD_NETWORKS.map(n => `<option value="${esc(n)}" ${n===initNet?'selected':''}>${esc(n)}</option>`).join('');
+  const accOpts = ACCOUNT_TYPES.map(t => `<option value="${esc(t)}" ${t===initAcc?'selected':''}>${esc(t)}</option>`).join('');
 
-  openModal(existing ? `Edit Card: ${existing.Masked_Label}` : (initType === 'sub' ? 'Add Sub-card / Variant' : 'Add Main Card'), `
+  const quickConvertBar = existing ? (
+    existing.Parent_Card_Hash
+      ? `<div class="row" style="margin-bottom:10px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;gap:6px">
+          <span class="muted" style="flex:1">Currently a <strong style="color:#ddd6fe">Child Card</strong>:</span>
+          <button type="button" class="sm ok" onclick="setCardFormType('main')">⬆️ Make Parent</button>
+          <button type="button" class="sm warn" onclick="swapCurrentEditCardWithParent()">🔄 Swap with Parent</button>
+        </div>`
+      : `<div class="row" style="margin-bottom:10px;padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;gap:6px">
+          <span class="muted" style="flex:1">Currently a <strong style="color:#93c5fd">Parent Card</strong>:</span>
+          <button type="button" class="sm warn" onclick="setCardFormType('sub')">⬇️ Convert to Child</button>
+        </div>`
+  ) : '';
+
+  openModal(existing ? `Edit Card: ${getCardDisplayName(existing)}` : (initType === 'sub' ? 'Add Child Card / Variant' : 'Add Parent Card'), `
+    ${quickConvertBar}
     <div style="margin-bottom:10px">
       <div class="seg-bar">
-        <button id="cfTypeMain" type="button" class="seg-btn ${initType==='main'?'on':''}" onclick="setCardFormType('main')">🏦 Main / Parent Card</button>
-        <button id="cfTypeSub" type="button" class="seg-btn ${initType==='sub'?'on':''}" ${hasChildren?'disabled title="Has linked sub-cards"':''} onclick="setCardFormType('sub')">📱 Sub-card / Variant</button>
+        <button id="cfTypeMain" type="button" class="seg-btn ${initType==='main'?'on':''}" onclick="setCardFormType('main')">🏦 Parent Card</button>
+        <button id="cfTypeSub" type="button" class="seg-btn ${initType==='sub'?'on':''}" onclick="setCardFormType('sub')">📱 Child Card / Variant</button>
       </div>
     </div>
     <div id="cfParentWrap" class="${initType==='sub'?'':'hidden'}" style="margin-bottom:8px">
-      <label class="muted">Parent Main Card <span style="color:#f87171">*</span>:</label>
+      <label class="muted">Linked Parent Card <span style="color:#f87171">*</span>:</label>
       <select id="cfParent" style="width:100%;margin-top:4px" onchange="onCardFormParentChange()">${parentOpts}</select>
     </div>
-    <div style="margin-bottom:8px">
-      <label class="muted">Card / Variant Label <span style="color:#f87171">*</span>:</label>
-      <input id="cfLabel" type="text" value="${esc(existing ? existing.Masked_Label : '')}" placeholder="e.g. Discover It **** 7601 or DISCOVER **** 0562" style="width:100%;margin-top:4px">
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:1;min-width:160px"><label class="muted">Card / Bank Name <span style="color:#f87171">*</span>:</label><input id="cfName" type="text" value="${esc(initName)}" placeholder="e.g. Discover It, Costco Visa, Citi" style="width:100%;margin-top:4px"></div>
+      <div style="flex:1;min-width:160px"><label class="muted">Receipt Label / Last 4 <span style="color:#f87171">*</span>:</label><input id="cfLabel" type="text" value="${esc(initLabel)}" placeholder="e.g. DISCOVER **** 7601" style="width:100%;margin-top:4px"></div>
     </div>
     <div class="row" style="margin-bottom:8px">
-      <div style="flex:1"><label class="muted">Payment Mode <span style="color:#f87171">*</span>:</label><select id="cfMode" style="width:100%;margin-top:4px">${modeOpts}</select></div>
+      <div style="flex:1"><label class="muted">Network:</label><select id="cfNetwork" style="width:100%;margin-top:4px">${netOpts}</select></div>
+      <div style="flex:1"><label class="muted">Credit / Debit:</label><select id="cfAccType" style="width:100%;margin-top:4px">${accOpts}</select></div>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:1"><label class="muted">Channel / Mode <span style="color:#f87171">*</span>:</label><select id="cfMode" style="width:100%;margin-top:4px">${modeOpts}</select></div>
       <div style="flex:1"><label class="muted">Owner <span style="color:#f87171">*</span>:</label><select id="cfOwner" style="width:100%;margin-top:4px" ${initType==='sub'?'disabled':''}>${ownerOpts}</select></div>
     </div>
     ${linkedCount > 0 ? `<label class="row muted" style="margin-bottom:12px"><input type="checkbox" id="cfCascade" checked> If owner changed, update "Paid By" on ${linkedCount} linked bill(s)</label>` : ''}
-    <button class="pri" style="width:100%" onclick="submitCardFormModal()">${existing ? 'Save Changes' : 'Create Card'}</button>
+    <button class="pri" style="width:100%" onclick="submitCardFormModal(false)">${existing ? 'Save Changes' : 'Create Card'}</button>
   `);
 }
 
@@ -4058,29 +4513,66 @@ function setCardFormType(t) {
   document.getElementById('cfTypeSub').classList.toggle('on', t === 'sub');
   document.getElementById('cfParentWrap').classList.toggle('hidden', t !== 'sub');
   document.getElementById('cfOwner').disabled = (t === 'sub');
-  if (t === 'sub') onCardFormParentChange();
+  const prevMode = document.getElementById('cfMode').value;
+  if (t === 'sub') {
+    onCardFormParentChange();
+  } else {
+    document.getElementById('cfMode').innerHTML = '<option value="">-- Select Channel (Required) --</option>' +
+      getPayModes().map(m => `<option value="${esc(m)}" ${m===prevMode?'selected':''}>${modeIcon(m)} ${esc(m)}</option>`).join('');
+  }
 }
 
 function onCardFormParentChange() {
   const pHash = document.getElementById('cfParent').value;
   const p = state.cards.find(c => String(c.Card_Hash) === String(pHash));
-  if (p) document.getElementById('cfOwner').value = p.Owner_Name;
+  const prevMode = document.getElementById('cfMode').value;
+  if (p) {
+    document.getElementById('cfOwner').value = p.Owner_Name;
+    if (!document.getElementById('cfName').value.trim()) document.getElementById('cfName').value = p.Card_Name || '';
+    document.getElementById('cfNetwork').value = p.Card_Network || document.getElementById('cfNetwork').value;
+    document.getElementById('cfAccType').value = p.Account_Type || document.getElementById('cfAccType').value;
+  }
+  document.getElementById('cfMode').innerHTML = buildChildModeOptions(pHash, cardFormContext.editHash, prevMode);
 }
 
-async function submitCardFormModal() {
+async function swapCurrentEditCardWithParent() {
+  if (!cardFormContext.editHash) return;
+  if (!confirm('Swap this Child Card with its Parent Card? This card will become the new Parent, and the old Parent (plus any sibling children) will link under it.')) return;
+  try {
+    const res = await api({ action: 'swapCardWithParent', childCardHash: cardFormContext.editHash });
+    closeModal();
+    alert(`Swapped Parent ↔ Child successfully (synced ${res.updatedBills} bill(s)).`);
+    await loadInitData();
+  } catch (e) { alert('Swap failed: ' + e.message); }
+}
+
+async function submitCardFormModal(forceMoveChildren) {
+  const cardName = document.getElementById('cfName').value.trim();
   const maskedLabel = document.getElementById('cfLabel').value.trim();
+  const cardNetwork = document.getElementById('cfNetwork').value;
+  const accountType = document.getElementById('cfAccType').value;
   const payMode = document.getElementById('cfMode').value;
   const parentCardHash = cardFormContext.type === 'sub' ? document.getElementById('cfParent').value : '';
   const owner = document.getElementById('cfOwner').value;
   const cascadeBills = document.getElementById('cfCascade') ? document.getElementById('cfCascade').checked : false;
 
-  if (!maskedLabel) return alert('Enter a card label.');
-  if (!payMode) return alert('Select a Payment Mode.');
-  if (cardFormContext.type === 'sub' && !parentCardHash) return alert('Select a Parent Main Card.');
+  if (!cardName) return alert('Enter a Card / Bank Name (e.g. Discover It, Costco Visa).');
+  if (!maskedLabel) return alert('Enter a Receipt Label / Last 4 (e.g. DISCOVER **** 7601).');
+  if (!payMode) return alert('Select a Channel / Mode.');
+  if (cardFormContext.type === 'sub' && !parentCardHash) return alert('Select a Linked Parent Card.');
   if (!owner) return alert('Select an Owner.');
 
   try {
-    const res = await api({ action: 'saveCard', cardHash: cardFormContext.editHash, maskedLabel, owner, parentCardHash, payMode, cascadeBills });
+    const res = await api({
+      action: 'saveCard', cardHash: cardFormContext.editHash,
+      cardName, maskedLabel, cardNetwork, accountType,
+      owner, parentCardHash, payMode, cascadeBills,
+      moveChildrenToNewParent: Boolean(forceMoveChildren)
+    });
+    if (res.needsConfirmMoveChildren) {
+      if (confirm('⚠️ ' + res.warning)) return submitCardFormModal(true);
+      return;
+    }
     closeModal();
     if (res.updatedBillsCount > 0) alert(`Updated card and cascaded Paid By to ${res.updatedBillsCount} bill(s).`);
     await loadInitData();
