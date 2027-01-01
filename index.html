@@ -7,6 +7,21 @@
 <link rel="manifest" href="manifest.json">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/heic-to/dist/iife/heic-to.js"></script>
+  /* HORIZONTAL COLUMN BOARD FOR CARDS */
+  .cards-board-container { display:flex; gap:14px; overflow-x:auto; padding-bottom:12px; -webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; }
+  .card-board-column { flex:0 0 295px; scroll-snap-align:start; background:var(--card); border:1px solid var(--line); border-radius:14px; display:flex; flex-direction:column; box-shadow:0 4px 12px rgba(0,0,0,0.25); }
+  .card-board-column.add-new-col { border:2px dashed #475569; background:rgba(30,41,59,0.35); justify-content:center; align-items:center; text-align:center; padding:32px 16px; cursor:pointer; min-height:360px; }
+  .card-board-column.add-new-col:hover { border-color:var(--pri); background:rgba(59,130,246,0.08); }
+  .col-header { padding:12px 14px; background:rgba(15,23,42,0.45); border-bottom:1px solid var(--line); border-top-left-radius:13px; border-top-right-radius:13px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .col-body { padding:12px 14px; flex:1; }
+  .col-footer { padding:12px 14px; background:var(--card2); border-top:1px solid var(--line); border-bottom-left-radius:13px; border-bottom-right-radius:13px; }
+  .col-details-grid { display:grid; gap:6px; margin-bottom:12px; font-size:12.5px; }
+  .col-detail-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .col-nested-section { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:8px; }
+  .col-nested-title { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); letter-spacing:0.5px; margin-bottom:8px; }
+  .child-card-item { padding:7px 0; border-bottom:1px solid rgba(51,65,85,0.6); font-size:12.5px; }
+  .child-card-item:last-child { border-bottom:none; }
+  .child-card-meta { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#b91c1c; --line:#334155; }
   * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
@@ -540,11 +555,11 @@
     </div>
   </section>
 
-  <!-- TAB 7: CARDS (3-LEVEL USER -> MAIN CARD -> SUB-CARD RECONCILIATION HUB) -->
+<!-- TAB 7: CARDS BOARD (USER -> PARENT CARD -> CHILD VARIANTS COLUMN BOARD) -->
   <section id="tab-cards" class="hidden">
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
-        <h3 style="margin:0">Card Statement Reconciliation</h3>
+        <h3 style="margin:0">💳 Cards & Variants Reconciliation</h3>
         <div class="row" style="gap:6px">
           <span id="addCardBtnWrap" class="row hidden" style="gap:6px">
             <button class="sm pri" onclick="openCardFormModal('', 'main')">+ Main Card</button>
@@ -553,20 +568,24 @@
           <button class="sm" onclick="resetCardsFilters()">Reset</button>
         </div>
       </div>
+
+      <div class="row" style="gap:6px;margin-bottom:8px">
+        <select id="cardsOwnerFilter" style="width:140px" onchange="renderCards()"></select>
+        <div id="cardsOwnerPills" class="row" style="gap:5px"></div>
+      </div>
+
       <div class="row" style="margin-bottom:8px">
-        <select id="cardsOwnerFilter" style="flex:1;min-width:130px" onchange="renderCards()"></select>
-        <select id="cardsMonthFilter" style="flex:1;min-width:130px" onchange="onCardsMonthChange()"></select>
-        <select id="cardsModeFilter" style="flex:1;min-width:130px" onchange="renderCards()"></select>
+        <select id="cardsMonthFilter" style="flex:1;min-width:120px" onchange="onCardsMonthChange()"></select>
+        <select id="cardsModeFilter" style="flex:1;min-width:120px" onchange="renderCards()"></select>
+        <input id="cardsFromDate" type="date" style="flex:1;min-width:125px" title="Statement From" onchange="onCardsDateChange()">
+        <input id="cardsToDate" type="date" style="flex:1;min-width:125px" title="Statement To" onchange="onCardsDateChange()">
       </div>
-      <div class="row" style="margin-bottom:10px">
-        <label class="muted" style="flex:1">Statement From: <input id="cardsFromDate" type="date" style="width:100%;margin-top:2px" onchange="onCardsDateChange()"></label>
-        <label class="muted" style="flex:1">Statement To: <input id="cardsToDate" type="date" style="width:100%;margin-top:2px" onchange="onCardsDateChange()"></label>
-      </div>
+
       <div id="cardsPeriodKpis" class="kpi-grid"></div>
-      <div id="cardsUnassignedBanner" class="hidden" style="padding:9px 11px;border-radius:8px;background:#451a03;border:1px solid var(--warn);margin-bottom:4px;cursor:pointer" onclick="drillToUnassignedBillsFromCards()"></div>
+      <div id="cardsUnassignedBanner" class="hidden" style="padding:9px 11px;border-radius:8px;background:#451a03;border:1px solid var(--warn);cursor:pointer" onclick="drillToUnassignedBillsFromCards()"></div>
     </div>
 
-    <div id="cardsTreeList"></div>
+    <div id="cardsBoard" class="cards-board-container"></div>
   </section>
 </main>
 
@@ -3821,11 +3840,21 @@ function resetCardsFilters() {
   renderCards();
 }
 
+function setCardsOwnerFilter(owner) {
+  document.getElementById('cardsOwnerFilter').value = owner;
+  renderCards();
+}
+
 function renderCards() {
   const oFilter = document.getElementById('cardsOwnerFilter').value || 'ALL';
   const mFilter = document.getElementById('cardsMonthFilter').value || 'ALL';
   const pmFilter = document.getElementById('cardsModeFilter').value || 'ALL';
   const fromD = document.getElementById('cardsFromDate').value, toD = document.getElementById('cardsToDate').value;
+
+  const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  document.getElementById('cardsOwnerPills').innerHTML =
+    `<span class="pill sm-chip ${oFilter==='ALL'?'on':''}" onclick="setCardsOwnerFilter('ALL')">All Members</span>` +
+    owners.map(o => `<span class="pill sm-chip ${oFilter===o?'on':''}" onclick="setCardsOwnerFilter('${esc(o)}')">${esc(o)}</span>`).join('');
 
   const periodBills = state.bills.filter(b => {
     if (mFilter !== 'ALL' && !String(b.Date || '').startsWith(mFilter)) return false;
@@ -3844,95 +3873,112 @@ function renderCards() {
     statsByHash[b.Card_Hash].total += Number(b.Grand_Total || 0);
   });
 
-  const allOwners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
-  const visibleOwners = oFilter === 'ALL' ? allOwners : allOwners.filter(o => o === oFilter);
-
-  let kpiSpend = 0, kpiBills = 0, kpiCards = 0;
-  let treeHtml = '';
+  const visibleOwners = oFilter === 'ALL' ? owners : owners.filter(o => o === oFilter);
+  let kpiSpend = 0, kpiBills = 0, totalParents = 0, totalVariants = 0;
+  let boardHtml = '';
 
   visibleOwners.forEach(owner => {
     const mains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
     const canManageOwner = state.isAdmin || (hasPerm('can_manage_cards') && owner === state.currentUser);
-    if (!mains.length && owner === 'Any / Shared' && oFilter === 'ALL') return;
-
-    let userTotal = 0, userBills = 0;
-    const mainBlocks = [];
 
     mains.forEach(m => {
+      totalParents++;
       const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+      totalVariants += subs.length;
+
       const directStat = statsByHash[m.Card_Hash] || { count: 0, total: 0 };
       let grpTotal = directStat.total, grpBills = directStat.count;
-      subs.forEach(s => { const st = statsByHash[s.Card_Hash] || { count: 0, total: 0 }; grpTotal += st.total; grpBills += st.count; });
-      userTotal += grpTotal; userBills += grpBills; kpiCards += 1 + subs.length;
+      subs.forEach(s => {
+        const sst = statsByHash[s.Card_Hash] || { count: 0, total: 0 };
+        grpTotal += sst.total; grpBills += sst.count;
+      });
+      kpiSpend += grpTotal; kpiBills += grpBills;
 
       const allHashesJson = esc(JSON.stringify([m.Card_Hash, ...subs.map(s => s.Card_Hash)]));
-      const warn0000 = /0000/.test(m.Masked_Label) ? ' <span class="badge warn">Placeholder #</span>' : '';
-      const warnMode = !m.Pay_Mode ? ' <span class="badge warn">Set Mode</span>' : '';
+      const directHashJson = esc(JSON.stringify([m.Card_Hash]));
+      const last4Match = String(m.Masked_Label || '').match(/\d{4}$/);
+      const cardNumDisplay = last4Match ? `•••• ${last4Match[0]}` : m.Masked_Label;
+      const warnBadges = (/0000/.test(m.Masked_Label) ? ' <span class="badge warn">Placeholder #</span>' : '') +
+                         (!m.Pay_Mode ? ' <span class="badge warn">Set Mode</span>' : '');
 
-      const subRowsHtml = subs.length ? (
-        `<div class="card-tree-sub">
-          <div class="row between" style="padding:4px 0;font-size:12.5px">
-            <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([m.Card_Hash]))})'>${modeIcon(m.Pay_Mode)} <strong>${esc(m.Pay_Mode || 'Direct / Physical')}</strong> <span class="muted">(${esc(m.Masked_Label)})</span></span>
-            <div class="row" style="gap:6px">
-              <span class="muted">${directStat.count} bill${directStat.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(directStat.total)}</strong></span>
-              <button class="sm" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([m.Card_Hash]))})'>📋 Bills</button>
-            </div>
-          </div>` +
-        subs.map(s => {
-          const sst = statsByHash[s.Card_Hash] || { count: 0, total: 0 };
-          return `<div class="row between" style="padding:5px 0;border-top:1px solid var(--line);font-size:12.5px">
-            <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([s.Card_Hash]))})'>${modeIcon(s.Pay_Mode)} <strong>${esc(s.Pay_Mode || 'Sub-card')}</strong> <span class="muted">(${esc(s.Masked_Label)})</span></span>
-            <div class="row" style="gap:5px">
-              <span class="muted">${sst.count} bill${sst.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(sst.total)}</strong></span>
-              <button class="sm" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([s.Card_Hash]))})'>📋 Bills</button>
-              ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('${esc(s.Card_Hash)}')">✏️</button><button class="sm err" onclick="removeCard('${esc(s.Card_Hash)}')">🗑️</button>` : ''}
-            </div>
-          </div>`;
-        }).join('') + `</div>`
-      ) : '';
-
-      mainBlocks.push(`<div class="card-tree-main">
-        <div class="row between">
-          <div style="cursor:pointer" onclick='drillToCardBillsFromCards(${allHashesJson})'>
-            <strong>🏦 ${esc(m.Masked_Label)}</strong>${warn0000}${warnMode}
-            <div class="muted">${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'No Mode')}${subs.length ? ` + ${subs.length} sub-card${subs.length>1?'s':''}` : ''} • <strong>${grpBills} bill${grpBills===1?'':'s'} • <span style="color:#86efac">${fmtMoney(grpTotal)}</span></strong></div>
+      const childRowsHtml = subs.length ? subs.map(s => {
+        const sst = statsByHash[s.Card_Hash] || { count: 0, total: 0 };
+        const subHashJson = esc(JSON.stringify([s.Card_Hash]));
+        return `<div class="child-card-item">
+          <div class="child-card-meta">
+            <span style="font-weight:600;cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${modeIcon(s.Pay_Mode)} ${esc(s.Pay_Mode || 'Variant')}</span>
+            <span class="badge info" style="cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${esc(s.Masked_Label)}</span>
           </div>
-          <div class="row" style="gap:5px">
-            <button class="sm pri" onclick='drillToCardBillsFromCards(${allHashesJson})'>📋 ${subs.length?'All ':''}${grpBills} Bills</button>
-            ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('','sub','${esc(m.Card_Hash)}')">+ Sub</button><button class="sm" onclick="openCardFormModal('${esc(m.Card_Hash)}')">✏️</button><button class="sm err" onclick="removeCard('${esc(m.Card_Hash)}')">🗑️</button>` : ''}
+          <div class="row between muted" style="margin-top:4px;font-size:11.5px">
+            <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${subHashJson})'>${sst.count} bill${sst.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(sst.total)}</strong></span>
+            <div class="row" style="gap:4px">
+              <button class="sm" style="padding:2px 6px" onclick='drillToCardBillsFromCards(${subHashJson})'>📋</button>
+              ${canManageOwner ? `<button class="sm" style="padding:2px 6px" onclick="openCardFormModal('${esc(s.Card_Hash)}')">✏️</button><button class="sm err" style="padding:2px 6px" onclick="removeCard('${esc(s.Card_Hash)}')">✕</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('') : `<div class="muted" style="padding:6px 0;font-size:12px;text-align:center">No child cards linked</div>`;
+
+      boardHtml += `<div class="card-board-column">
+        <div class="col-header">
+          <div style="min-width:0">
+            <span class="badge info" style="display:inline-block;margin-bottom:4px">PARENT CARD</span>${warnBadges}
+            <strong style="display:block;font-size:15px;word-break:break-word">${esc(m.Masked_Label)}</strong>
+          </div>
+          ${canManageOwner ? `<div class="row" style="gap:4px;flex-shrink:0">
+            <button class="sm" style="padding:4px 6px" onclick="openCardFormModal('${esc(m.Card_Hash)}')">✏️</button>
+            <button class="sm err" style="padding:4px 6px" onclick="removeCard('${esc(m.Card_Hash)}')">✕</button>
+          </div>` : ''}
+        </div>
+        <div class="col-body">
+          <div class="col-details-grid">
+            <div class="col-detail-row"><span class="muted">Parent Card #:</span><strong>${esc(cardNumDisplay)}</strong></div>
+            <div class="col-detail-row"><span class="muted">Card Type:</span><strong>${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'Unset')}</strong></div>
+            <div class="col-detail-row"><span class="muted">Owner:</span><strong>${esc(m.Owner_Name)}</strong></div>
+            <div class="col-detail-row" style="cursor:pointer" onclick='drillToCardBillsFromCards(${directHashJson})'>
+              <span class="muted">Direct Parent Spend:</span>
+              <strong>${fmtMoney(directStat.total)} <span class="muted">(${directStat.count})</span></strong>
+            </div>
+          </div>
+          <div class="col-nested-section">
+            <div class="col-nested-title">Child Cards / Variants (${subs.length})</div>
+            <div style="max-height:190px;overflow-y:auto">${childRowsHtml}</div>
+            ${canManageOwner ? `<button class="sm" style="width:100%;margin-top:8px;border:1px dashed var(--line);background:transparent" onclick="openCardFormModal('','sub','${esc(m.Card_Hash)}')">+ Add Child Card / Variant</button>` : ''}
           </div>
         </div>
-        ${subRowsHtml}
-      </div>`);
+        <div class="col-footer">
+          <div class="row between" style="margin-bottom:8px">
+            <span class="muted">Total (${grpBills} bill${grpBills===1?'':'s'}):</span>
+            <strong style="font-size:15px;color:var(--ok)">${fmtMoney(grpTotal)}</strong>
+          </div>
+          <button class="sm pri" style="width:100%" onclick='drillToCardBillsFromCards(${allHashesJson})'>📋 View All ${grpBills} Bills</button>
+        </div>
+      </div>`;
     });
-
-    kpiSpend += userTotal; kpiBills += userBills;
-    const userAllHashes = esc(JSON.stringify(state.cards.filter(c => c.Owner_Name === owner).map(c => c.Card_Hash)));
-    treeHtml += `<div class="card-tree-user">
-      <div class="row between">
-        <div style="cursor:pointer" onclick='drillToCardBillsFromCards(${userAllHashes})'>
-          <strong style="font-size:15px">${owner==='Any / Shared'?'🤝':'👤'} ${esc(owner)}</strong>
-          <span class="muted" style="margin-left:8px">${userBills} bill${userBills===1?'':'s'} • <strong style="color:#86efac">${fmtMoney(userTotal)}</strong></span>
-        </div>
-        ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('','main','${esc(owner)}')">+ Main Card</button>` : ''}
-      </div>
-      ${mainBlocks.join('') || '<p class="muted" style="margin:8px 0 0">No cards added under this user yet.</p>'}
-    </div>`;
   });
+
+  if (hasPerm('can_manage_cards')) {
+    const defOwner = (oFilter !== 'ALL' && oFilter !== 'Any / Shared') ? oFilter : (state.isAdmin ? '' : state.currentUser);
+    boardHtml += `<div class="card-board-column add-new-col" onclick="openCardFormModal('','main','${esc(defOwner)}')">
+      <div style="font-size:32px;color:var(--muted);margin-bottom:8px">＋</div>
+      <strong style="color:var(--muted)">Add New Parent Card</strong>
+      <div class="muted" style="margin-top:4px;font-size:12px">Create a main bank card or account</div>
+    </div>`;
+  }
 
   document.getElementById('cardsPeriodKpis').innerHTML =
     `<div class="kpi"><span class="muted">Matched Spend</span><strong>${fmtMoney(kpiSpend)}</strong></div>` +
     `<div class="kpi"><span class="muted">Matched Bills</span><strong>${kpiBills}</strong></div>` +
-    `<div class="kpi"><span class="muted">Cards / Variants</span><strong>${kpiCards}</strong></div>`;
+    `<div class="kpi"><span class="muted">Parent / Variants</span><strong>${totalParents} / ${totalVariants}</strong></div>`;
 
   const unBanner = document.getElementById('cardsUnassignedBanner');
   if (unassignedBills.length > 0 && pmFilter === 'ALL') {
     const unTot = unassignedBills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
     unBanner.classList.remove('hidden');
-    unBanner.innerHTML = `<div class="row between"><span style="color:#fde68a"><strong>⚠️ ${unassignedBills.length} bill(s) with No Card Assigned</strong> (${fmtMoney(unTot)})</span><span class="badge warn">Click to View & Assign →</span></div>`;
+    unBanner.innerHTML = `<div class="row between"><span style="color:#fde68a"><strong>⚠️ ${unassignedBills.length} bill(s) with No Card Assigned</strong> (${fmtMoney(unTot)})</span><span class="badge warn">View & Assign →</span></div>`;
   } else unBanner.classList.add('hidden');
 
-  document.getElementById('cardsTreeList').innerHTML = treeHtml || '<div class="card"><p class="muted">No cards match the current filter.</p></div>';
+  document.getElementById('cardsBoard').innerHTML = boardHtml || '<div class="card"><p class="muted">No cards match the current filter.</p></div>';
 }
 
 function drillToCardBillsFromCards(cardHashes) {
