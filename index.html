@@ -771,7 +771,8 @@
   <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
 </nav>
 
-<script>if (window.pdfjsLib) {
+<script>
+  if (window.pdfjsLib) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 
@@ -2201,7 +2202,7 @@ async function runAiAuditBill(billId) {
   } catch (e) { openModal('AI Audit Failed', `<p style="color:#f87171">${esc(e.message)}</p>`); }
 }
 function runAiAuditCurrentBill() { if (currentBill && currentBill.billId) runAiAuditBill(currentBill.billId); }
-// --- REVIEW TAB (BULK SELF-APPROVE + PERSON CHIPS + STICKY BARS) ---
+  // --- REVIEW TAB (BULK SELF-APPROVE + PERSON CHIPS + STICKY BARS) ---
 function getPendingPeople(bill) {
   return Object.entries(bill.Review_Status || {}).filter(([_, st]) => st === 'pending').map(([name]) => name);
 }
@@ -2394,7 +2395,7 @@ async function approveCurrentOverlayBill() { if (!currentBill || !currentBill.bi
 async function unverifyBillQuick(billId) { const reason = prompt('Reopen this verified bill for review? Optional reason:', ''); if (reason === null) return; try { await api({ action: 'unverifyBillReview', billId, reason }); await loadInitData(); } catch (e) { alert('Unverify failed: ' + e.message); } }
 async function unverifyCurrentOverlayBill() { if (!currentBill || !currentBill.billId) return; const reason = prompt('Reopen this verified bill for review? Optional reason:', ''); if (reason === null) return; try { await api({ action: 'unverifyBillReview', billId: currentBill.billId, reason }); await loadInitData(); closeBillOverlay(); } catch (e) { alert('Unverify failed: ' + e.message); } }
 async function runBackfillReviews() {
-  try { const res = await api({ action: 'backfillReviewStatuses' }); alert(`Initialized ${res.updated} past bill(s) and auto-healed${res.fixedPayers || 0} payer/solo-pending bill(s).`); loadInitData(); }
+  try { const res = await api({ action: 'backfillReviewStatuses' }); alert(`Initialized ${res.updated} past bill(s) and auto-healed ${res.fixedPayers || 0} payer/solo-pending bill(s).`); loadInitData(); }
   catch (e) { alert('Sync failed: ' + e.message); }
 }
 async function runBulkVerifyAll() { if (!confirm('Mark ALL currently pending bills as Verified?')) return; try { const res = await api({ action: 'bulkVerifyBills', billIds: [] }); alert(`Marked ${res.verifiedCount} bill(s) as Verified.`); loadInitData(); } catch (e) { alert('Verify failed: ' + e.message); } }
@@ -2414,12 +2415,12 @@ function openWhatsAppReminders() {
   const ids = Array.from(selectedRemindIds); if (!ids.length) return;
   const phoneMap = Object.fromEntries(state.people.map(p => [p.Display_Name, String(p.Phone || '').replace(/\D/g, '')]));
   const selectedBills = state.bills.filter(b => ids.includes(String(b.Bill_ID)));
-  const groupLines = selectedBills.map(b => `• ${b.Store} (${b.Date}) —${fmtMoney(b.Grand_Total)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
+  const groupLines = selectedBills.map(b => `• ${b.Store} (${b.Date}) — ${fmtMoney(b.Grand_Total)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
   const groupWaUrl = `https://wa.me/?text=${encodeURIComponent(`Pending bills to review on Receipt Splitter:\n${groupLines}`)}`;
   const digest = {};
   selectedBills.forEach(b => { getPendingPeople(b).forEach(person => { if (!digest[person]) digest[person] = []; digest[person].push(b); }); });
   const perPersonHtml = Object.entries(digest).map(([person, bills]) => {
-    const lines = bills.map(b => `• ${b.Store} (${b.Date}): ${fmtMoney(b.Grand_Total)} — Your share:${fmtMoney((b.Person_Totals || {})[person] || 0)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
+    const lines = bills.map(b => `• ${b.Store} (${b.Date}): ${fmtMoney(b.Grand_Total)} — Your share: ${fmtMoney((b.Person_Totals || {})[person] || 0)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
     const phone = phoneMap[person];
     const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${person}, please review ${bills.length} pending bill(s):\n${lines}`)}` : `https://wa.me/?text=${encodeURIComponent(`Hi ${person}, please review ${bills.length} pending bill(s):\n${lines}`)}`;
     return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(person)} (${bills.length} bill${bills.length>1?'s':''})</strong><a href="${esc(waUrl)}" target="_blank" style="text-decoration:none"><button class="sm wa">💬 WhatsApp</button></a></div><div class="muted" style="margin-top:4px">${phone ? 'Direct chat: +' + esc(phone) : 'Opens WhatsApp contact/group picker'}</div></div>`;
@@ -2445,7 +2446,7 @@ function renderMultiPageStage() {
   document.getElementById('multiStageTitle').textContent = `🧩 Multi-Page Bill Draft (${multiPageStage.length} page${multiPageStage.length===1?'':'s'})`;
   document.getElementById('multiStageList').innerHTML = multiPageStage.map((p, idx) =>
     `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px">
-      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>Page ${idx+1}:</strong>${esc(p.fileName)}</span>
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>Page ${idx+1}:</strong> ${esc(p.fileName)}</span>
       <div class="row" style="gap:4px;flex-shrink:0">
         <button class="sm" ${idx===0?'disabled':''} onclick="moveMultiStagePage(${idx},-1)">↑</button>
         <button class="sm" ${idx===multiPageStage.length-1?'disabled':''} onclick="moveMultiStagePage(${idx},1)">↓</button>
@@ -2493,7 +2494,7 @@ async function handleFiles(fileList) {
 
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
-    statusEl.textContent = `Preparing ${i+1} of${files.length} (full quality): ${f.name}...`;
+    statusEl.textContent = `Preparing ${i+1} of ${files.length} (full quality): ${f.name}...`;
     try {
       const processed = await prepareFileLossless(f);
       if (uploadMode === 'multi') {
@@ -2588,7 +2589,7 @@ function renderBatchQueue() {
     const pgBadge = (q.pageCount && q.pageCount > 1) ? `<span class="badge purp">${q.pageCount} pages</span>` : '';
     return `<div class="q-row">
       ${canSel ? `<input type="checkbox" ${selectedQueueIds.has(q.id)?'checked':''} onchange="toggleQueueSelect('${esc(q.id)}', this.checked, event)" style="transform:scale(1.15)">` : '<span style="width:16px"></span>'}
-      <div style="min-width:0;flex:1;cursor:pointer" onclick="openQueueItem('${esc(q.id)}')"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}.${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>
+      <div style="min-width:0;flex:1;cursor:pointer" onclick="openQueueItem('${esc(q.id)}')"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}. ${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>
       <div class="row" style="gap:5px;flex-shrink:0">${pgBadge}${badgeMap[q.status] || ''}<button class="sm" onclick="removeQueueItem('${esc(q.id)}', event)" title="Remove from queue">✕</button></div>
     </div>`;
   }).join('');
@@ -2601,7 +2602,7 @@ async function openQueueItem(qid) {
   activeQueueId = qid; lookupCache = {};
   if (q.status === 'already_exists' && q.existingBillId) return openSavedBillOverlay(q.existingBillId, 'Already Exists');
 
-  openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
+  openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of ${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
   const pages = await getQueuePagesFromIdb(q);
   activeReceiptSource = pages.length ? { type: 'local', pages: pages.map(p => ({ ...p, previewUrl: '' })) } : null;
   splitPageState = { fileIdx: 0, totalFiles: Math.max(1, pages.length), pdfPage: 1, pdfTotal: 1, pdfDoc: null };
@@ -2776,7 +2777,7 @@ function renderReview() {
   const dupEl = document.getElementById('dupBanner');
   if (!isEditMode && currentBill.duplicate) {
     dupEl.classList.remove('hidden');
-    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Saved: ${currentBill.duplicate.existing.Store}${fmtMoney(currentBill.duplicate.existing.Grand_Total)})`;
+    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Saved: ${currentBill.duplicate.existing.Store} ${fmtMoney(currentBill.duplicate.existing.Grand_Total)})`;
     document.getElementById('overlayStatusBadge').textContent = 'Already Exists'; document.getElementById('overlayStatusBadge').className = 'badge err';
   } else dupEl.classList.add('hidden');
 
@@ -2864,7 +2865,7 @@ function dismissLookup(idx) { delete lookupCache[idx]; renderItems(); }
 function renderItems() {
   const invArr = Array.from(involved), cats = getCategories();
   document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => {
-    const shareParts = Object.entries(it.shares || {}).map(([k, v]) => `<strong>${esc(k)}:</strong>$${Number(v).toFixed(2)}`);
+    const shareParts = Object.entries(it.shares || {}).map(([k, v]) => `<strong>${esc(k)}:</strong> $${Number(v).toFixed(2)}`);
     const taxNote = (it.itemTax > 0 || it.extraShare > 0) ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)` : '';
     const discBadge = Number(it.discount || 0) > 0 ? ` <span class="badge ok">Sav -$${Number(it.discount).toFixed(2)}</span>` : '';
     const stType = it.splitType || computeSplitType(it.splitBetween);
@@ -2884,7 +2885,8 @@ function renderItems() {
         <label class="muted">Net $: <input type="number" step="0.01" class="price-in" value="${Number(it.price).toFixed(2)}" onchange="updateItemPrice(${i}, this.value)"></label>
         <label class="muted">Sav $: <input type="number" step="0.01" class="price-in" style="width:62px;color:#86efac" value="${Number(it.discount || 0).toFixed(2)}" onchange="updateItemDiscount(${i}, this.value)"></label>
         <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label>
-        <select class="cat-sel" onchange="onItemCategoryChange(${i}, this)">${catOpts}</select>${stBadge}
+        <select class="cat-sel" onchange="onItemCategoryChange(${i}, this)">${catOpts}</select>
+        ${stBadge}
       </div>
       <div class="row" style="margin-top:6px">${invArr.map((p, pIdx) => { const cnt = it.splitBetween.filter(x => x === p).length; const cls = cnt >= 2 ? 'on2' : (cnt === 1 ? 'on' : ''); const lbl = cnt >= 2 ? `${p} (${cnt}x)` : (cnt === 1 ? `${p} (1x)` : p); return `<span class="pill ${cls}" onclick="toggleItemPerson(${i},${pIdx})">${esc(lbl)}</span>`; }).join('')}</div>
       <div class="share-line">Row: <strong>$${Number(it.totalLine || 0).toFixed(2)}</strong><span class="muted">${taxNote}</span>${discBadge}${shareParts.length ? ' → ' + shareParts.join(' · ') : ' → <span style="color:#f87171">Unassigned</span>'}</div>
@@ -2914,7 +2916,7 @@ function renderLiveBreakdownTable() { document.getElementById('liveBreakdownTabl
 function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
 function copyCurrentBillWhatsApp() {
   const totals = {}; const lines = (currentBill.items || []).map(it => { Object.entries(it.shares || {}).forEach(([k, v]) => totals[k] = (totals[k] || 0) + Number(v)); return `• ${it.name} ($${Number(it.totalLine).toFixed(2)}): ${Object.entries(it.shares || {}).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(', ')}`; });
-  copyText(`${currentBill.store} (${currentBill.date}) — Total:$${Number(currentBill.grand_total).toFixed(2)} (Paid by ${document.getElementById('paidBySelect').value || currentBill.paidBy})\n` + (currentBill.notes ? `Note: ${currentBill.notes}\n` : '') + lines.join('\n') + '\n\nTotals: ' + Object.entries(totals).map(([k, v]) => `${k}:$${v.toFixed(2)}`).join(' | ') + `\nOpen bill: ${billDeepLink(currentBill.billId)}`);
+  copyText(`${currentBill.store} (${currentBill.date}) — Total: $${Number(currentBill.grand_total).toFixed(2)} (Paid by ${document.getElementById('paidBySelect').value || currentBill.paidBy})\n` + (currentBill.notes ? `Note: ${currentBill.notes}\n` : '') + lines.join('\n') + '\n\nTotals: ' + Object.entries(totals).map(([k, v]) => `${k}: $${v.toFixed(2)}`).join(' | ') + `\nOpen bill: ${billDeepLink(currentBill.billId)}`);
 }
 async function copyText(str) { try { await navigator.clipboard.writeText(str); alert('Copied!'); } catch (_) { prompt('Copy:', str); } }
 
@@ -3009,7 +3011,7 @@ function renderBillCardDropdownPanel() {
   const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
   let html = `<div class="row between" style="margin-bottom:8px"><strong>Filter by Card & Mode</strong><button class="sm" onclick="clearCardAndModeFilters()">Clear All</button></div>`;
   html += `<div class="muted" style="margin-bottom:5px">Payment Mode:</div><div class="row" style="gap:5px;margin-bottom:10px">` +
-    getPayModes().map(m => `<span class="pill sm-chip ${selectedModeFilters.has(m)?'on':''}" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)}${esc(m)}</span>`).join('') + `</div>`;
+    getPayModes().map(m => `<span class="pill sm-chip ${selectedModeFilters.has(m)?'on':''}" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m)}</span>`).join('') + `</div>`;
 
   if (unassignedCnt > 0) {
     html += `<label class="row" style="padding:6px 8px;background:#451a03;border:1px solid var(--warn);border-radius:6px;margin-bottom:8px;cursor:pointer;font-size:12.5px">
@@ -3034,4 +3036,1023 @@ function renderBillCardDropdownPanel() {
       if (subs.length) {
         const directCnt = counts[m.Card_Hash] || 0;
         html += `<div style="padding-left:18px;margin-bottom:4px">
-          <label class="row between" style="padding:2px 4px;cursor:pointer;font-
+          <label class="row between" style="padding:2px 4px;cursor:pointer;font-size:12px">
+            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(m.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(m.Card_Hash)}')">${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'Direct')}</span>
+            <span class="muted">${directCnt}</span>
+          </label>` +
+          subs.map(s => `<label class="row between" style="padding:2px 4px;cursor:pointer;font-size:12px">
+            <span class="row" style="gap:6px"><input type="checkbox" ${selectedCardFilters.has(String(s.Card_Hash))?'checked':''} onchange="toggleSubCardFilter('${esc(s.Card_Hash)}')">${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)} <span class="muted">(${esc(s.Pay_Mode || 'Sub')})</span></span>
+            <span class="muted">${counts[s.Card_Hash] || 0}</span>
+          </label>`).join('') + `</div>`;
+      }
+    });
+    html += `</div>`;
+  });
+  panel.innerHTML = html;
+}
+
+function toggleMainCardFilter(mainHash) {
+  const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(mainHash));
+  const allHashes = [String(mainHash), ...subs.map(s => String(s.Card_Hash))];
+  const allOn = allHashes.every(h => selectedCardFilters.has(h));
+  allHashes.forEach(h => { if (allOn) selectedCardFilters.delete(h); else selectedCardFilters.add(h); });
+  renderBillCardDropdownPanel(); updateBillCardDropdownBtnAndTags(); renderBillsList();
+}
+function toggleSubCardFilter(hash) {
+  const h = String(hash);
+  if (selectedCardFilters.has(h)) selectedCardFilters.delete(h); else selectedCardFilters.add(h);
+  renderBillCardDropdownPanel(); updateBillCardDropdownBtnAndTags(); renderBillsList();
+}
+function toggleModeFilter(mode) {
+  if (selectedModeFilters.has(mode)) selectedModeFilters.delete(mode); else selectedModeFilters.add(mode);
+  renderBillCardDropdownPanel(); updateBillCardDropdownBtnAndTags(); renderBillsList();
+}
+function toggleUnassignedCardFilter() {
+  if (selectedCardFilters.has('__UNASSIGNED__')) selectedCardFilters.delete('__UNASSIGNED__');
+  else selectedCardFilters.add('__UNASSIGNED__');
+  renderBillCardDropdownPanel(); updateBillCardDropdownBtnAndTags(); renderBillsList();
+}
+function clearCardAndModeFilters() {
+  selectedCardFilters.clear(); selectedModeFilters.clear();
+  renderBillCardDropdownPanel(); updateBillCardDropdownBtnAndTags(); renderBillsList();
+}
+
+function updateBillCardDropdownBtnAndTags() {
+  const btn = document.getElementById('billCardDdBtn'), tagsEl = document.getElementById('billActiveCardTags');
+  const totalSel = selectedCardFilters.size + selectedModeFilters.size;
+  btn.innerHTML = `<span>💳 Cards${totalSel ? ` (${totalSel})` : ': All'}</span><span>▾</span>`;
+  if (!totalSel) { tagsEl.classList.add('hidden'); tagsEl.innerHTML = ''; return; }
+  const byHash = getCardsByHash(), tags = [];
+  if (selectedCardFilters.has('__UNASSIGNED__')) tags.push(`<span class="pill sm-chip on" onclick="toggleUnassignedCardFilter()">⚠️ Unassigned ✕</span>`);
+  const consumed = new Set();
+  getMainCardsList().forEach(m => {
+    const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+    const allH = [String(m.Card_Hash), ...subs.map(s => String(s.Card_Hash))];
+    if (subs.length > 0 && allH.every(h => selectedCardFilters.has(h))) {
+      allH.forEach(h => consumed.add(h));
+      tags.push(`<span class="pill sm-chip on" onclick="toggleMainCardFilter('${esc(m.Card_Hash)}')">🏦 ${esc(m.Masked_Label)} (All) ✕</span>`);
+    }
+  });
+  selectedCardFilters.forEach(h => {
+    if (h === '__UNASSIGNED__' || consumed.has(h)) return;
+    const c = byHash[h];
+    if (c) tags.push(`<span class="pill sm-chip on" onclick="toggleSubCardFilter('${esc(h)}')">${modeIcon(c.Pay_Mode)} ${esc(c.Masked_Label)} ✕</span>`);
+  });
+  selectedModeFilters.forEach(m => tags.push(`<span class="pill sm-chip on2" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)} ${esc(m)} ✕</span>`));
+  tags.push(`<button class="sm" onclick="clearCardAndModeFilters()">Clear</button>`);
+  tagsEl.innerHTML = tags.join(''); tagsEl.classList.remove('hidden');
+}
+
+function onBillMonthChange() {
+  if (document.getElementById('billMonthFilter').value !== 'ALL') { document.getElementById('searchFrom').value = ''; document.getElementById('searchTo').value = ''; }
+  renderBillsList();
+}
+function onBillDateInput() {
+  if (document.getElementById('searchFrom').value || document.getElementById('searchTo').value) document.getElementById('billMonthFilter').value = 'ALL';
+  renderBillsList();
+}
+function onBalanceModeChange() {
+  document.getElementById('balCustomRange').classList.toggle('hidden', document.getElementById('balModeSelect').value !== 'custom');
+  renderBalancesCard();
+}
+
+function computeBalancesForMode(mode, fromDate, toDate) {
+  if (mode === 'all') {
+    return {
+      rows: (state.balances || []).filter(b => b.paid > 0 || b.owed > 0 || Math.abs(b.settledAdj || 0) > 0),
+      note: state.settlements.length ? `All time net (after ${state.settlements.length} recorded settlement${state.settlements.length>1?'s':''})` : 'All time balances'
+    };
+  }
+  const latestCutoff = getLatestSettlementDate();
+  let filteredBills = [], note = '';
+  if (mode === 'since_settle') {
+    if (!latestCutoff) { filteredBills = state.bills; note = 'No settlements recorded yet — showing all bills.'; }
+    else { filteredBills = state.bills.filter(b => String(b.Date || '') > latestCutoff); note = `Showing ${filteredBills.length} bill(s) strictly after settlement line (${latestCutoff}).`; }
+  } else {
+    filteredBills = state.bills.filter(b => (!fromDate || String(b.Date || '') >= fromDate) && (!toDate || String(b.Date || '') <= toDate));
+    note = `Showing ${filteredBills.length} bill(s) in range ${fromDate || 'start'} → ${toDate || 'today'}.`;
+  }
+  const paid = {}, owed = {};
+  filteredBills.forEach(b => {
+    if (b.Paid_By) paid[b.Paid_By] = (paid[b.Paid_By] || 0) + Number(b.Grand_Total || 0);
+    Object.entries(b.Person_Totals || {}).forEach(([p, v]) => { owed[p] = (owed[p] || 0) + Number(v || 0); });
+  });
+  const rows = Object.keys({ ...paid, ...owed }).map(name => ({
+    name, paid: +(paid[name] || 0).toFixed(2), owed: +(owed[name] || 0).toFixed(2), net: +((paid[name] || 0) - (owed[name] || 0)).toFixed(2)
+  })).filter(r => r.paid > 0 || r.owed > 0);
+  return { rows, note };
+}
+
+function renderDashboard() { renderBalancesCard(); renderBillsList(); }
+
+function renderBalancesCard() {
+  const mode = document.getElementById('balModeSelect').value || 'all';
+  const from = document.getElementById('balFromDate').value, to = document.getElementById('balToDate').value;
+  const { rows, note } = computeBalancesForMode(mode, from, to);
+  document.getElementById('balPeriodNote').textContent = note;
+
+  const netSum = rows.reduce((s, r) => s + Number(r.net || 0), 0);
+  const alertEl = document.getElementById('balMismatchAlert');
+  if (Math.abs(netSum) > 0.02) {
+    alertEl.classList.remove('hidden');
+    alertEl.innerHTML = `⚠️ Total Paid vs Total Share differs by <strong>${fmtMoney(Math.abs(netSum))}</strong>. <button class="sm warn" style="margin-left:6px" onclick="openBalanceHealthModal()">🩺 Find Offending Bill(s)</button>`;
+  } else alertEl.classList.add('hidden');
+
+  document.getElementById('balancesList').innerHTML = rows.map(b => {
+    const status = Math.abs(b.net) < 0.01 ? 'Settled ($0.00)' : (b.net > 0 ? `Gets back ${fmtMoney(b.net)}` : `Owes ${fmtMoney(Math.abs(b.net))}`);
+    const cls = Math.abs(b.net) < 0.01 ? 'info' : (b.net > 0 ? 'ok' : 'err');
+    return `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line)">
+      <div><strong>${esc(b.name)}</strong><div class="muted">Paid ${fmtMoney(b.paid)} • Share ${fmtMoney(b.owed)}</div></div>
+      <span class="badge ${cls}">${status}</span>
+    </div>`;
+  }).join('') || '<p class="muted">No bills in this period.</p>';
+
+  const sWrap = document.getElementById('settlementsHistoryWrap');
+  if (state.settlements && state.settlements.length) {
+    sWrap.innerHTML = `<details><summary class="muted" style="cursor:pointer">📜 Recorded Settlements (${state.settlements.length})</summary>` +
+      state.settlements.map(s => `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);font-size:12px">
+        <div><strong>${esc(s.Cutoff_Date)}:</strong> ${esc(s.From_Person)} → ${esc(s.To_Person)} <strong>${fmtMoney(s.Amount)}</strong>${s.Note ? `<div class="muted">${esc(s.Note)}</div>` : ''}</div>
+        ${hasPerm('can_settle_up') ? `<button class="sm err" onclick="removeSettlement('${esc(s.Settlement_ID)}')">🗑️ Del</button>` : ''}
+      </div>`).join('') + `</details>`;
+  } else sWrap.innerHTML = '';
+}
+
+function openSettleUpModal() {
+  if (!hasPerm('can_settle_up')) return alert('Permission required to record settlements.');
+  const allBal = (state.balances || []).filter(b => Math.abs(b.net) >= 0.01).sort((a, b) => a.net - b.net);
+  const debtor = allBal.length ? allBal[0].name : (state.people[0] ? state.people[0].Display_Name : '');
+  const creditor = allBal.length > 1 ? allBal[allBal.length - 1].name : (state.people[1] ? state.people[1].Display_Name : '');
+  const suggestedAmt = allBal.length ? Math.min(Math.abs(allBal[0].net), Math.abs(allBal[allBal.length - 1].net)).toFixed(2) : '';
+  const pOpts = (sel) => state.people.map(p => `<option value="${esc(p.Display_Name)}" ${p.Display_Name===sel?'selected':''}>${esc(p.Display_Name)}</option>`).join('');
+  openModal('💸 Settle Up (Draw a Line)', `
+    <p class="muted" style="margin:0 0 10px">Records a payment and draws a visual settled line in your Bills list without deleting past history.</p>
+    <div style="margin-bottom:8px"><label class="muted">Settled Through Date:</label><input id="settleDateIn" type="date" value="${todayISO()}" style="width:100%;margin-top:4px"></div>
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:1"><label class="muted">Who Paid (Debtor):</label><select id="settleFromIn" style="width:100%;margin-top:4px">${pOpts(debtor)}</select></div>
+      <div style="flex:1"><label class="muted">Paid To (Creditor):</label><select id="settleToIn" style="width:100%;margin-top:4px">${pOpts(creditor)}</select></div>
+    </div>
+    <div style="margin-bottom:8px"><label class="muted">Amount ($):</label><input id="settleAmtIn" type="number" step="0.01" value="${suggestedAmt}" style="width:100%;margin-top:4px"></div>
+    <div style="margin-bottom:12px"><label class="muted">Note (optional):</label><input id="settleNoteIn" type="text" placeholder="e.g. Zelle settled through Dec 15" style="width:100%;margin-top:4px"></div>
+    <button class="ok" style="width:100%" onclick="submitSettlement()">✅ Record Settlement Line</button>
+  `);
+}
+async function submitSettlement() {
+  const cutoffDate = document.getElementById('settleDateIn').value, fromPerson = document.getElementById('settleFromIn').value, toPerson = document.getElementById('settleToIn').value;
+  const amount = parseFloat(document.getElementById('settleAmtIn').value) || 0, note = document.getElementById('settleNoteIn').value.trim();
+  if (!cutoffDate || !fromPerson || !toPerson || fromPerson === toPerson || amount <= 0) return alert('Enter a valid date, two different people, and positive amount.');
+  try { await api({ action: 'addSettlement', cutoffDate, fromPerson, toPerson, amount, note }); closeModal(); await loadInitData(); }
+  catch (e) { alert('Settlement failed: ' + e.message); }
+}
+async function removeSettlement(settlementId) {
+  if (!confirm('Delete this settlement line?')) return;
+  try { await api({ action: 'deleteSettlement', settlementId }); await loadInitData(); }
+  catch (e) { alert('Delete failed: ' + e.message); }
+}
+
+function clearSearch() {
+  document.getElementById('searchQuery').value = '';
+  document.getElementById('billMonthFilter').value = 'ALL';
+  document.getElementById('searchFrom').value = '';
+  document.getElementById('searchTo').value = '';
+  document.getElementById('billPayerFilter').value = 'ALL';
+  document.getElementById('billStatusFilter').value = 'ALL';
+  document.getElementById('hideSettledChk').checked = false;
+  selectedCardFilters.clear(); selectedModeFilters.clear();
+  updateBillCardDropdownBtnAndTags();
+  renderBillsList();
+}
+
+function renderBillsList() {
+  const q = (document.getElementById('searchQuery').value || '').trim().toLowerCase();
+  const mFilter = document.getElementById('billMonthFilter').value || 'ALL';
+  const from = document.getElementById('searchFrom').value, to = document.getElementById('searchTo').value;
+  const payerFilter = document.getElementById('billPayerFilter').value || 'ALL';
+  const statusFilter = document.getElementById('billStatusFilter').value || 'ALL';
+  const hideSettled = document.getElementById('hideSettledChk').checked;
+  const latestCutoff = getLatestSettlementDate();
+
+  const filtered = sortBillsByDateDesc(state.bills.filter(b => {
+    if (hideSettled && latestCutoff && String(b.Date || '') <= latestCutoff) return false;
+    if (mFilter !== 'ALL' && !String(b.Date || '').startsWith(mFilter)) return false;
+    if (from && String(b.Date || '') < from) return false;
+    if (to && String(b.Date || '') > to) return false;
+    if (payerFilter !== 'ALL' && b.Paid_By !== payerFilter) return false;
+    if (selectedCardFilters.size > 0) {
+      const cardKey = b.Card_Assigned ? String(b.Card_Hash) : '__UNASSIGNED__';
+      if (!selectedCardFilters.has(cardKey)) return false;
+    }
+    if (selectedModeFilters.size > 0 && !selectedModeFilters.has(b.Pay_Mode || '')) return false;
+    const revKeys = Object.keys(b.Review_Status || {}), pendingList = getPendingPeople(b);
+    const isVerified = revKeys.length > 0 && pendingList.length === 0;
+    if (statusFilter === 'VERIFIED' && !isVerified) return false;
+    if (statusFilter === 'PENDING' && isVerified) return false;
+    if (q && ![b.Store, b.Paid_By, b.Card_Label, b.Parent_Card_Label, b.Pay_Mode, b.Notes, ...(b.Item_Names || [])].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  }));
+
+  const filteredTotal = filtered.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
+  const modeTotals = {};
+  filtered.forEach(b => {
+    const m = b.Card_Assigned ? (b.Pay_Mode || 'Unspecified Mode') : 'Unassigned';
+    modeTotals[m] = (modeTotals[m] || 0) + Number(b.Grand_Total || 0);
+  });
+  const modeBreakHtml = Object.keys(modeTotals).length > 1
+    ? `<div class="muted" style="width:100%;font-size:11.5px">${Object.entries(modeTotals).sort((a,b)=>b[1]-a[1]).map(([m,v]) => `${modeIcon(m)} ${esc(m)}: <strong>${fmtMoney(v)}</strong>`).join(' &nbsp;•&nbsp; ')}</div>` : '';
+
+  document.getElementById('billsFilteredSummary').innerHTML =
+    `<span>Showing <strong>${filtered.length}</strong> of ${state.bills.length} bills</span>` +
+    `<span>Filtered Total: <strong style="color:#86efac">${fmtMoney(filteredTotal)}</strong></span>${modeBreakHtml}`;
+
+  const hasActiveFilter = Boolean(q || mFilter !== 'ALL' || from || to || payerFilter !== 'ALL' || statusFilter !== 'ALL' || selectedCardFilters.size > 0 || selectedModeFilters.size > 0 || hideSettled);
+  const settlements = (!hasActiveFilter && state.settlements) ? [...state.settlements] : [];
+  let sIdx = 0, html = '';
+  const renderSettleLine = (s) => `<div class="settle-line"><div class="settle-pill">✅ Settled through ${esc(s.Cutoff_Date)} • ${esc(s.From_Person)} paid ${esc(s.To_Person)} ${fmtMoney(s.Amount)}${s.Note ? ' (' + esc(s.Note) + ')' : ''}</div></div>`;
+
+  filtered.forEach(b => {
+    while (sIdx < settlements.length && String(settlements[sIdx].Cutoff_Date || '') >= String(b.Date || '')) { html += renderSettleLine(settlements[sIdx]); sIdx++; }
+    const isSynced = b.Splitwise_Status === 'Synced', isSwErr = String(b.Splitwise_Status || '').startsWith('Error');
+    const swBadge = isSynced ? `<span class="badge ok">Splitwise</span>` : (isSwErr ? `<span class="badge err" title="${esc(b.Splitwise_Status)}">SW Error</span>` : '');
+    const cardTxt = formatBillCardBadgeText(b);
+    const cardHtml = cardTxt ? `<span class="card-tag">${esc(cardTxt)}</span>` : `<span class="card-tag warn-tag">⚠️ Unassigned Card</span>`;
+    const pendingList = getPendingPeople(b), revKeys = Object.keys(b.Review_Status || {});
+    const isVerified = revKeys.length > 0 && pendingList.length === 0;
+    const revBadge = revKeys.length === 0 ? '' : (isVerified ? '<span class="badge ok">Verified</span>' : `<span class="badge warn">Pending: ${esc(pendingList.join(', '))}</span>`);
+    const receiptBtn = b.Has_Receipt ? `<button class="sm" onclick="openReceiptModalForBill('${esc(b.Bill_ID)}')">🧾 Receipt${b.Receipt_Count>1?' ('+b.Receipt_Count+')':''}</button>` : '';
+    const auditBtn = b.Has_Receipt ? `<button class="sm" onclick="runAiAuditBill('${esc(b.Bill_ID)}')">🤖 Audit</button>` : '';
+    const delBtn = hasPerm('can_delete_bills') ? `<button class="sm err" onclick="deleteSavedBill('${esc(b.Bill_ID)}')">🗑️ Del</button>` : '';
+    html += `<div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified ? 'Verified' : 'Saved'}')"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><div class="row" style="gap:4px">${revBadge}${swBadge}</div></div>
+      <div class="muted" style="margin:4px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)} &nbsp;${cardHtml}</div>
+      ${b.Notes ? `<div class="muted" style="color:#cbd5e1;margin-bottom:4px">📝 ${esc(b.Notes)}</div>` : ''}
+      <div class="row" style="margin-top:6px">
+        <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','${isVerified ? 'Verified' : 'Saved'}')">📋 View / Edit</button>
+        <button class="sm wa" onclick="openShareModalForBillId('${esc(b.Bill_ID)}')">📤 Share</button>
+        ${receiptBtn}
+        ${auditBtn}
+        <button class="sm" onclick="viewHistoryModal('${esc(b.Bill_ID)}')">🕒 History</button>
+        ${delBtn}
+      </div></div>`;
+  });
+  while (sIdx < settlements.length) { html += renderSettleLine(settlements[sIdx]); sIdx++; }
+  document.getElementById('billsHistory').innerHTML = html || '<p class="muted">No matching bills found.</p>';
+}
+
+async function viewHistoryModal(billId) {
+  try {
+    const logs = await api({ action: 'getBillHistory', billId });
+    openModal(`Edit History (${billId})`, logs.length ? logs.map(l => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(l.Action)} by ${esc(l.Edited_By)}</strong><span class="muted">${new Date(l.Timestamp).toLocaleString()}</span></div><div class="muted" style="color:#cbd5e1;margin-top:3px">${esc(l.Changes_Summary)}</div></div>`).join('') : '<p class="muted">No edit history recorded yet.</p>');
+  } catch (e) { alert('Could not load history: ' + e.message); }
+}
+async function deleteSavedBill(billId) {
+  const b = state.bills.find(x => String(x.Bill_ID) === String(billId));
+  if (!confirm(`Delete "${b ? b.Store : billId}" (${b ? fmtMoney(b.Grand_Total) : ''})?`)) return;
+  try { await api({ action: 'deleteBill', billId }); loadInitData(); } catch (e) { alert('Delete failed: ' + e.message); }
+}
+async function pushBillSplitwise(billId) { if (!confirm('Push this bill to Splitwise now?')) return; try { await api({ action: 'pushSavedBillToSplitwise', billId }); alert('Synced!'); loadInitData(); } catch (e) { alert('Push failed: ' + e.message); } }
+
+// --- SHARED CARD FILTER DROPDOWN BUILDER (ITEMS & CHARTS) ---
+function buildCardFilterSelectOptions() {
+  let html = '<option value="ALL">All Cards</option>';
+  const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  owners.forEach(owner => {
+    const mains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
+    if (!mains.length) return;
+    html += `<optgroup label="${esc(owner)}">`;
+    mains.forEach(m => {
+      const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+      html += `<option value="PARENT:${esc(m.Card_Hash)}">🏦 ${esc(m.Masked_Label)}${subs.length?' (All Modes)':''}</option>`;
+      subs.forEach(s => {
+        html += `<option value="CARD:${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)}</option>`;
+      });
+    });
+    html += `</optgroup>`;
+  });
+  html += `<option value="UNASSIGNED">⚠️ Unassigned Card</option>`;
+  return html;
+}
+
+function matchesCardFilterValue(filterVal, cardHash, parentCardHash) {
+  if (!filterVal || filterVal === 'ALL') return true;
+  if (filterVal === 'UNASSIGNED') return !cardHash;
+  if (filterVal.startsWith('PARENT:')) return String(parentCardHash || cardHash) === filterVal.slice(7);
+  if (filterVal.startsWith('CARD:')) return String(cardHash) === filterVal.slice(5);
+  return true;
+}
+
+// --- ITEMS ANALYTICS (EXCLUDES <=$0 FROM QTY BOUGHT + UNIFIED FILTERS + RENAME/MERGE) ---
+let currentAggregatedItems = [];
+
+function renderItemsAnalyticsInit() {
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const mSel = document.getElementById('itemMonthFilter'), prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">All Months</option><option value="SINCE_SETTLE">Since Last Settlement</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevM && (prevM === 'ALL' || prevM === 'SINCE_SETTLE' || months.includes(prevM))) mSel.value = prevM;
+
+  const pSel = document.getElementById('itemPersonFilter'), prevP = pSel.value;
+  pSel.innerHTML = '<option value="ALL">All People</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  if (prevP) pSel.value = prevP;
+
+  const cSel = document.getElementById('itemCategoryFilter'), prevC = cSel.value;
+  cSel.innerHTML = '<option value="ALL">All Categories</option>' + getCategories().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (prevC) cSel.value = prevC;
+
+  const stores = Array.from(new Set(state.bills.map(b => String(b.Store || '').trim()).filter(Boolean))).sort();
+  const sSel = document.getElementById('itemStoreFilter'), prevS = sSel.value;
+  sSel.innerHTML = '<option value="ALL">All Stores</option>' + stores.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if (prevS && (prevS === 'ALL' || stores.includes(prevS))) sSel.value = prevS;
+
+  const cardSel = document.getElementById('itemCardFilter'), prevCard = cardSel.value;
+  cardSel.innerHTML = buildCardFilterSelectOptions();
+  if (prevCard) cardSel.value = prevCard;
+
+  const pmSel = document.getElementById('itemPayModeFilter'), prevPm = pmSel.value;
+  pmSel.innerHTML = '<option value="ALL">All Pay Modes</option>' + getPayModes().map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  if (prevPm) pmSel.value = prevPm;
+}
+
+function onItemMonthChange() {
+  if (document.getElementById('itemMonthFilter').value !== 'ALL') { document.getElementById('itemFromDate').value = ''; document.getElementById('itemToDate').value = ''; }
+  renderItemsAnalytics();
+}
+function onItemDateChange() {
+  if (document.getElementById('itemFromDate').value || document.getElementById('itemToDate').value) document.getElementById('itemMonthFilter').value = 'ALL';
+  renderItemsAnalytics();
+}
+function resetItemsFilters() {
+  document.getElementById('itemSearch').value = '';
+  document.getElementById('itemStoreFilter').value = 'ALL';
+  document.getElementById('itemCategoryFilter').value = 'ALL';
+  document.getElementById('itemSplitTypeFilter').value = 'ALL';
+  document.getElementById('itemMonthFilter').value = 'ALL';
+  document.getElementById('itemFromDate').value = '';
+  document.getElementById('itemToDate').value = '';
+  document.getElementById('itemPersonFilter').value = 'ALL';
+  document.getElementById('itemCardFilter').value = 'ALL';
+  document.getElementById('itemPayModeFilter').value = 'ALL';
+  document.getElementById('itemSortBy').value = 'total';
+  document.getElementById('itemHideAdjChk').checked = false;
+  renderItemsAnalytics();
+}
+
+function renderItemsAnalytics() {
+  const q = (document.getElementById('itemSearch').value || '').trim().toLowerCase();
+  const stStore = document.getElementById('itemStoreFilter').value || 'ALL';
+  const mFilter = document.getElementById('itemMonthFilter').value || 'ALL';
+  const fromD = document.getElementById('itemFromDate').value, toD = document.getElementById('itemToDate').value;
+  const pFilter = document.getElementById('itemPersonFilter').value || 'ALL';
+  const cFilter = document.getElementById('itemCategoryFilter').value || 'ALL';
+  const stFilter = document.getElementById('itemSplitTypeFilter').value || 'ALL';
+  const cardFilter = document.getElementById('itemCardFilter').value || 'ALL';
+  const pmFilter = document.getElementById('itemPayModeFilter').value || 'ALL';
+  const hideAdj = document.getElementById('itemHideAdjChk').checked;
+  const sortBy = document.getElementById('itemSortBy').value || 'total';
+  const latestCutoff = getLatestSettlementDate();
+
+  const agg = {};
+  let totalFilteredSpend = 0, purchasedQty = 0, adjCount = 0;
+
+  (state.items || []).forEach(it => {
+    if (mFilter === 'SINCE_SETTLE') { if (latestCutoff && String(it.date || '') <= latestCutoff) return; }
+    else if (mFilter !== 'ALL' && !String(it.date || '').startsWith(mFilter)) return;
+    if (fromD && String(it.date || '') < fromD) return;
+    if (toD && String(it.date || '') > toD) return;
+    if (stStore !== 'ALL' && (it.store || '').trim() !== stStore) return;
+    if (cFilter !== 'ALL' && (it.category || 'Other') !== cFilter) return;
+    if (!matchesCardFilterValue(cardFilter, it.cardHash, it.parentCardHash)) return;
+    if (pmFilter !== 'ALL' && (it.payMode || '') !== pmFilter) return;
+    const stType = it.splitType || computeSplitType(it.splitBetween);
+    if (stFilter !== 'ALL' && stType !== stFilter) return;
+
+    const isAdj = Number(it.total || 0) <= 0;
+    let amt = Number(it.total || 0);
+    if (pFilter !== 'ALL') {
+      const pAmt = Number((it.shares || {})[pFilter] || 0);
+      if (pAmt === 0) return;
+      amt = pAmt;
+    }
+    if (q && !(it.name.toLowerCase().includes(q) || (it.store || '').toLowerCase().includes(q) || (it.category || '').toLowerCase().includes(q))) return;
+
+    totalFilteredSpend += amt;
+    if (isAdj) { adjCount++; if (hideAdj) return; }
+    else purchasedQty++;
+
+    const key = it.name.trim().toUpperCase();
+    if (!agg[key]) agg[key] = { name: it.name.trim(), category: it.category || 'Other', splitTypes: new Set(), count: 0, purchasedCount: 0, total: 0, fullTotal: 0, lastDate: it.date, lastStore: it.store, entries: [] };
+    agg[key].count++;
+    if (!isAdj) agg[key].purchasedCount++;
+    agg[key].total += amt;
+    agg[key].fullTotal += Number(it.total || 0);
+    if (stType) agg[key].splitTypes.add(stType);
+    agg[key].entries.push({ billId: it.billId, date: it.date, store: it.store, total: Number(it.total || 0), splitType: stType, splitBetween: it.splitBetween });
+    if (it.date > agg[key].lastDate) { agg[key].lastDate = it.date; agg[key].lastStore = it.store; agg[key].category = it.category || agg[key].category; }
+  });
+
+  currentAggregatedItems = Object.values(agg).sort((a, b) => sortBy === 'count' ? (b.purchasedCount - a.purchasedCount || b.total - a.total) : (sortBy === 'recent' ? (b.lastDate || '').localeCompare(a.lastDate || '') : b.total - a.total));
+  document.getElementById('itemsCountBadge').textContent = `${currentAggregatedItems.length} unique`;
+  document.getElementById('itemsSummaryLine').innerHTML = `Filtered Total: <strong style="color:#86efac">${fmtMoney(totalFilteredSpend)}</strong> • Purchased Qty: <strong>${purchasedQty}</strong>${adjCount ? ` <span class="muted">(${adjCount} discount/$0 adj)</span>` : ''}`;
+
+  document.getElementById('itemsAnalyticsWrap').innerHTML = currentAggregatedItems.length
+    ? `<table class="split-tbl"><thead><tr><th>Item</th><th>Category</th><th>Split</th><th>Qty</th><th>${pFilter==='ALL'?'Total':'Share'}</th><th>Avg</th><th>Last Bought</th></tr></thead><tbody>${currentAggregatedItems.map((r, idx) =>
+        `<tr class="clickable" onclick="openItemDetailModal(${idx})"><td title="${esc(r.name)}">${esc(r.name)}</td><td class="muted">${esc(r.category)}</td><td><span class="badge info">${esc(Array.from(r.splitTypes).join('/'))}</span></td><td>${r.purchasedCount || '—'}</td><td><strong>${fmtMoney(r.total)}</strong></td><td>${fmtMoney(r.fullTotal/r.count)}</td><td class="muted">${esc(r.lastStore)} (${esc(r.lastDate)})</td></tr>`
+      ).join('')}</tbody></table>`
+    : '<p class="muted" style="padding:10px">No matching items found.</p>';
+}
+
+function openItemDetailModal(idx) {
+  const r = currentAggregatedItems[idx]; if (!r) return;
+  const catOpts = getCategories().map(c => `<option value="${esc(c)}" ${c===r.category?'selected':''}>${esc(c)}</option>`).join('');
+  const canEdit = hasPerm('can_run_tools');
+  const entriesHtml = r.entries.sort((a,b) => String(b.date).localeCompare(String(a.date))).map(e =>
+    `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px">
+      <div><strong>${esc(e.store)}</strong> <span class="muted">(${esc(e.date)})</span><div class="muted">${esc(e.splitType)} • ${esc((e.splitBetween||[]).join(', '))}</div></div>
+      <div class="row" style="gap:6px"><strong>${fmtMoney(e.total)}</strong><button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(e.billId)}','Saved')">Open Bill</button></div>
+    </div>`
+  ).join('');
+  const editHtml = canEdit ? `<div style="padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;margin-bottom:10px">
+    <div class="muted" style="margin-bottom:6px">Rename / Merge Item & Update Category across all matching past rows:</div>
+    <input id="inlineItemRenameIn" type="text" value="${esc(r.name)}" style="width:100%;margin-bottom:6px" placeholder="Enter clean/merged name (e.g. Bananas)">
+    <div class="row">
+      <select id="inlineItemCatSel" style="flex:1">${catOpts}</select>
+      <button class="sm" onclick="addCatAndSelectInItemModal()">+ New</button>
+      <button class="sm pri" onclick="saveInlineItemCategoryOrMerge(${idx})">Save Changes</button>
+    </div>
+  </div>` : '';
+  openModal('Item Details & Merge', `
+    <div style="margin-bottom:10px"><strong style="font-size:15px">${esc(r.name)}</strong><div class="muted" style="margin-top:3px">Entries: ${r.count} • Total ${fmtMoney(r.fullTotal)} • Avg ${fmtMoney(r.fullTotal/r.count)}</div></div>
+    ${editHtml}
+    <div style="max-height:42dvh;overflow-y:auto">${entriesHtml}</div>
+  `);
+}
+async function addCatAndSelectInItemModal() {
+  const created = await promptAddGlobalCategory(); if (!created) return;
+  const sel = document.getElementById('inlineItemCatSel');
+  if (sel) { sel.innerHTML = getCategories().map(c => `<option value="${esc(c)}" ${c===created?'selected':''}>${esc(c)}</option>`).join(''); sel.value = created; }
+}
+async function saveInlineItemCategoryOrMerge(idx) {
+  const r = currentAggregatedItems[idx]; if (!r) return;
+  const newName = document.getElementById('inlineItemRenameIn').value.trim() || r.name;
+  const newCat = document.getElementById('inlineItemCatSel').value;
+  try {
+    const res = (newName !== r.name)
+      ? await api({ action: 'renameMergeItem', oldName: r.name, newName, category: newCat })
+      : await api({ action: 'updateItemCategoryBulk', itemName: r.name, category: newCat });
+    alert(`Updated ${res.updatedRows} row(s).`);
+    closeModal(); await loadInitData();
+  } catch (e) { alert('Update failed: ' + e.message); }
+}
+
+// --- CHARTS (UNIFIED CARD / MODE / DATE FILTERS + ACCURATE PURCHASED QTY) ---
+function renderChartsInit() {
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const sel = document.getElementById('chartMonthFilter'), prev = sel.value;
+  sel.innerHTML = '<option value="ALL">All Months</option><option value="SINCE_SETTLE">Since Last Settlement</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prev && (prev === 'ALL' || prev === 'SINCE_SETTLE' || months.includes(prev))) sel.value = prev;
+
+  const pSel = document.getElementById('chartPersonFilter'), prevP = pSel.value;
+  pSel.innerHTML = '<option value="ALL">All People</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  if (prevP) pSel.value = prevP;
+
+  const cSel = document.getElementById('chartCardFilter'), prevC = cSel.value;
+  cSel.innerHTML = buildCardFilterSelectOptions();
+  if (prevC) cSel.value = prevC;
+
+  const pmSel = document.getElementById('chartPayModeFilter'), prevPm = pmSel.value;
+  pmSel.innerHTML = '<option value="ALL">All Pay Modes</option>' + getPayModes().map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  if (prevPm) pmSel.value = prevPm;
+}
+function onChartMonthChange() { if (document.getElementById('chartMonthFilter').value !== 'ALL') { document.getElementById('chartFromDate').value = ''; document.getElementById('chartToDate').value = ''; } renderCharts(); }
+function onChartDateChange() { if (document.getElementById('chartFromDate').value || document.getElementById('chartToDate').value) document.getElementById('chartMonthFilter').value = 'ALL'; renderCharts(); }
+function resetChartFilters() {
+  document.getElementById('chartPersonFilter').value = 'ALL';
+  document.getElementById('chartMonthFilter').value = 'ALL';
+  document.getElementById('chartCardFilter').value = 'ALL';
+  document.getElementById('chartPayModeFilter').value = 'ALL';
+  document.getElementById('chartFromDate').value = '';
+  document.getElementById('chartToDate').value = '';
+  renderCharts();
+}
+
+function drillToCategory(cat) {
+  document.getElementById('itemCategoryFilter').value = cat;
+  document.getElementById('itemMonthFilter').value = document.getElementById('chartMonthFilter').value || 'ALL';
+  document.getElementById('itemFromDate').value = document.getElementById('chartFromDate').value || '';
+  document.getElementById('itemToDate').value = document.getElementById('chartToDate').value || '';
+  document.getElementById('itemPersonFilter').value = document.getElementById('chartPersonFilter').value || 'ALL';
+  document.getElementById('itemCardFilter').value = document.getElementById('chartCardFilter').value || 'ALL';
+  document.getElementById('itemPayModeFilter').value = document.getElementById('chartPayModeFilter').value || 'ALL';
+  document.getElementById('itemSearch').value = '';
+  document.getElementById('itemStoreFilter').value = 'ALL';
+  showTab('items');
+}
+
+function drillToStore(store) {
+  const mFilter = document.getElementById('chartMonthFilter').value || 'ALL';
+  clearSearch();
+  document.getElementById('searchQuery').value = store;
+  document.getElementById('searchFrom').value = document.getElementById('chartFromDate').value || '';
+  document.getElementById('searchTo').value = document.getElementById('chartToDate').value || '';
+  if (mFilter === 'SINCE_SETTLE') document.getElementById('hideSettledChk').checked = true;
+  else if (mFilter !== 'ALL') document.getElementById('billMonthFilter').value = mFilter;
+  showTab('dash');
+}
+function drillToMonth(monthStr) {
+  const sel = document.getElementById('chartMonthFilter');
+  document.getElementById('chartFromDate').value = ''; document.getElementById('chartToDate').value = '';
+  sel.value = (sel.value === monthStr) ? 'ALL' : monthStr;
+  renderCharts();
+}
+
+function renderCharts() {
+  const mFilter = document.getElementById('chartMonthFilter').value || 'ALL';
+  const pFilter = document.getElementById('chartPersonFilter').value || 'ALL';
+  const cFilter = document.getElementById('chartCardFilter').value || 'ALL';
+  const pmFilter = document.getElementById('chartPayModeFilter').value || 'ALL';
+  const fromD = document.getElementById('chartFromDate').value, toD = document.getElementById('chartToDate').value;
+  const latestCutoff = getLatestSettlementDate();
+
+  const matchesDate = (d) => {
+    if (mFilter === 'SINCE_SETTLE' && latestCutoff && String(d || '') <= latestCutoff) return false;
+    if (mFilter !== 'ALL' && mFilter !== 'SINCE_SETTLE' && !String(d || '').startsWith(mFilter)) return false;
+    if (fromD && String(d || '') < fromD) return false;
+    if (toD && String(d || '') > toD) return false;
+    return true;
+  };
+
+  const bills = state.bills.filter(b => matchesDate(b.Date) && matchesCardFilterValue(cFilter, b.Card_Hash, b.Parent_Card_Hash) && (pmFilter === 'ALL' || (b.Pay_Mode || '') === pmFilter));
+  const items = (state.items || []).filter(it => matchesDate(it.date) && matchesCardFilterValue(cFilter, it.cardHash, it.parentCardHash) && (pmFilter === 'ALL' || (it.payMode || '') === pmFilter));
+
+  const billPaidTotal = bills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
+  let directSum = 0, s1xSum = 0, s2xSum = 0, unassSum = 0, totalItemSpend = 0;
+  const paidMap = {}, shareMap = {}, byCat = {}, byStore = {};
+
+  bills.forEach(b => {
+    if (b.Paid_By) paidMap[b.Paid_By] = (paidMap[b.Paid_By] || 0) + Number(b.Grand_Total || 0);
+    const st = (b.Store || 'Other').trim();
+    if (!byStore[st]) byStore[st] = { total: 0, visits: 0 };
+    if (pFilter === 'ALL') { byStore[st].total += Number(b.Grand_Total || 0); byStore[st].visits++; }
+  });
+
+  const storeVisitsForPerson = {};
+  items.forEach(it => {
+    Object.entries(it.shares || {}).forEach(([p, v]) => { shareMap[p] = (shareMap[p] || 0) + Number(v || 0); });
+    const amt = pFilter === 'ALL' ? Number(it.total || 0) : Number((it.shares || {})[pFilter] || 0);
+    if (pFilter !== 'ALL' && amt === 0) return;
+
+    totalItemSpend += amt;
+    const stType = it.splitType || computeSplitType(it.splitBetween);
+    if (!stType) unassSum += amt;
+    else if (stType === 'Direct') directSum += amt;
+    else if (stType === '2x' || stType === 'Custom') s2xSum += amt;
+    else s1xSum += amt;
+
+    const cat = it.category || 'Other';
+    if (!byCat[cat]) byCat[cat] = { total: 0, qty: 0 };
+    byCat[cat].total += amt;
+    if (Number(it.total || 0) > 0) byCat[cat].qty++; // Exclude discounts & $0 rows from purchased qty
+
+    if (pFilter !== 'ALL') {
+      const st = (it.store || 'Other').trim();
+      if (!byStore[st]) byStore[st] = { total: 0, visits: 0 };
+      byStore[st].total += amt;
+      if (!storeVisitsForPerson[st]) storeVisitsForPerson[st] = new Set();
+      storeVisitsForPerson[st].add(it.billId);
+    }
+  });
+  if (pFilter !== 'ALL') Object.keys(storeVisitsForPerson).forEach(st => { if (byStore[st]) byStore[st].visits = storeVisitsForPerson[st].size; });
+
+  const displayTotal = pFilter === 'ALL' ? billPaidTotal : totalItemSpend;
+  const relevantBillCount = pFilter === 'ALL' ? bills.length : new Set(items.filter(it => Number((it.shares || {})[pFilter] || 0) !== 0).map(it => it.billId)).size;
+  document.getElementById('chartKpis').innerHTML =
+    `<div class="kpi"><span class="muted">${pFilter==='ALL'?'Total Spend':esc(pFilter)+' Share'}</span><strong>${fmtMoney(displayTotal)}</strong></div>` +
+    `<div class="kpi"><span class="muted">Bills</span><strong>${relevantBillCount}</strong></div>` +
+    `<div class="kpi"><span class="muted">Avg / Bill</span><strong>${fmtMoney(relevantBillCount ? displayTotal / relevantBillCount : 0)}</strong></div>`;
+
+  const warnEl = document.getElementById('chartMismatchWarn');
+  if (pFilter === 'ALL' && Math.abs(billPaidTotal - totalItemSpend) > 0.02) {
+    warnEl.classList.remove('hidden');
+    warnEl.innerHTML = `⚠️ Bills Total (${fmtMoney(billPaidTotal)}) ≠ Items Total (${fmtMoney(totalItemSpend)}) — gap of <strong>${fmtMoney(Math.abs(billPaidTotal - totalItemSpend))}</strong>. <button class="sm warn" style="margin-left:6px" onclick="openBalanceHealthModal()">🩺 Inspect</button>`;
+  } else warnEl.classList.add('hidden');
+
+  const spTot = directSum + s1xSum + s2xSum + unassSum || 1;
+  document.getElementById('sharedVsPersonalChart').innerHTML =
+    `<div class="muted" style="margin-bottom:5px">1x Shared: <strong>${fmtMoney(s1xSum)}</strong> (${Math.round(s1xSum/spTot*100)}%) • 2x Weighted: <strong>${fmtMoney(s2xSum)}</strong> (${Math.round(s2xSum/spTot*100)}%) • Direct: <strong>${fmtMoney(directSum)}</strong> (${Math.round(directSum/spTot*100)}%)${unassSum>0?` • <span style="color:#f87171">Unassigned: ${fmtMoney(unassSum)}</span>`:''}</div>` +
+    `<div class="bar-track" style="display:flex"><div style="width:${(s1xSum/spTot*100).toFixed(1)}%;background:var(--pri)"></div><div style="width:${(s2xSum/spTot*100).toFixed(1)}%;background:#ec4899"></div><div style="width:${(directSum/spTot*100).toFixed(1)}%;background:var(--pri2)"></div>${unassSum>0?`<div style="width:${(unassSum/spTot*100).toFixed(1)}%;background:#ef4444"></div>`:''}</div>`;
+
+  const catEntries = Object.entries(byCat).sort((a, b) => b[1].total - a[1].total);
+  const maxCat = Math.max(...catEntries.map(e => e[1].total), 1);
+  document.getElementById('categoryChart').innerHTML = catEntries.map(([cat, info]) =>
+    `<div class="bar-row clickable" onclick="drillToCategory('${esc(cat)}')"><div class="row between"><span><strong>${esc(cat)}</strong> <span class="muted">(${info.qty} bought)</span></span><strong>${fmtMoney(info.total)} <span class="muted">(${(info.total/(spTot||1)*100).toFixed(0)}%)</span></strong></div><div class="bar-track"><div class="bar-fill ok" style="width:${Math.max(0, info.total/maxCat*100).toFixed(1)}%"></div></div></div>`
+  ).join('') || '<p class="muted">No categorized items yet.</p>';
+
+  const settleAdj = {};
+  if (mFilter === 'ALL' && cFilter === 'ALL' && pmFilter === 'ALL' && !fromD && !toD) {
+    (state.settlements || []).forEach(s => { const a = Number(s.Amount || 0); if (s.From_Person) settleAdj[s.From_Person] = (settleAdj[s.From_Person] || 0) + a; if (s.To_Person) settleAdj[s.To_Person] = (settleAdj[s.To_Person] || 0) - a; });
+  }
+  const personNames = Array.from(new Set([...Object.keys(paidMap), ...Object.keys(shareMap)])).filter(n => (paidMap[n] || 0) > 0 || (shareMap[n] || 0) > 0);
+  const maxP = Math.max(...personNames.flatMap(n => [paidMap[n] || 0, shareMap[n] || 0]), 1);
+  document.getElementById('personChart').innerHTML = personNames.map(name => {
+    const paid = paidMap[name] || 0, share = shareMap[name] || 0, adj = settleAdj[name] || 0;
+    const net = +(paid - share + adj).toFixed(2);
+    const badge = Math.abs(net) < 0.02 ? '<span class="badge ok">Settled</span>' : (net > 0 ? `<span class="badge ok">Gets back ${fmtMoney(net)}</span>` : `<span class="badge err">Owes ${fmtMoney(Math.abs(net))}</span>`);
+    return `<div class="person-card"><div class="row between" style="margin-bottom:6px"><strong>${esc(name)}${adj!==0?` <span class="muted">(incl. settlements)</span>`:''}</strong>${badge}</div><div class="row between muted"><span>Paid at Checkout</span><strong style="color:#93c5fd">${fmtMoney(paid)}</strong></div><div class="bar-track" style="margin-bottom:6px"><div class="bar-fill" style="width:${(paid/maxP*100).toFixed(1)}%"></div></div><div class="row between muted"><span>Actual Spend (Share)</span><strong style="color:#c4b5fd">${fmtMoney(share)}</strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(share/maxP*100).toFixed(1)}%"></div></div></div>`;
+  }).join('') || '<p class="muted">No spend recorded for this period.</p>';
+
+  const byMonth = {};
+  state.bills.filter(b => matchesCardFilterValue(cFilter, b.Card_Hash, b.Parent_Card_Hash) && (pmFilter === 'ALL' || (b.Pay_Mode || '') === pmFilter)).forEach(b => {
+    const m = String(b.Date || '').slice(0, 7) || 'Unknown';
+    const val = pFilter === 'ALL' ? Number(b.Grand_Total || 0) : Number((b.Person_Totals || {})[pFilter] || 0);
+    if (val > 0 || pFilter === 'ALL') byMonth[m] = (byMonth[m] || 0) + val;
+  });
+  const mEntries = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0]));
+  const maxM = Math.max(...mEntries.map(e => e[1]), 1);
+  document.getElementById('monthlyChart').innerHTML = mEntries.map(([m, v]) =>
+    `<div class="bar-row clickable ${mFilter===m?'active-bar':''}" onclick="drillToMonth('${esc(m)}')"><div class="row between"><span><strong>${esc(m)}</strong></span><strong>${fmtMoney(v)}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${(v/maxM*100).toFixed(1)}%"></div></div></div>`
+  ).join('') || '<p class="muted">No data yet.</p>';
+
+  const sEntries = Object.entries(byStore).filter(([_, info]) => info.total > 0 || info.visits > 0).sort((a, b) => b[1].total - a[1].total);
+  const maxS = Math.max(...sEntries.map(e => e[1].total), 1);
+  document.getElementById('storeCountBadge').textContent = `${sEntries.length} store${sEntries.length===1?'':'s'}`;
+  document.getElementById('storeChart').innerHTML = sEntries.map(([st, info]) =>
+    `<div class="bar-row clickable" onclick="drillToStore('${esc(st)}')"><div class="row between"><span><strong>${esc(st)}</strong> <span class="muted">(${info.visits} bill${info.visits===1?'':'s'})</span></span><strong>${fmtMoney(info.total)} <span class="muted">(${(info.total/(displayTotal||1)*100).toFixed(0)}%)</span></strong></div><div class="bar-track"><div class="bar-fill alt" style="width:${(info.total/maxS*100).toFixed(1)}%"></div></div></div>`
+  ).join('') || '<p class="muted">No data for this period.</p>';
+}
+
+// --- PEOPLE CRUD + ROLES & GRANULAR PRIVILEGES ---
+async function quickAddPerson() {
+  if (!state.isAdmin) return alert('Only Admin can add household members.');
+  const name = prompt('Enter person name:'); if (!name) return;
+  const pin = prompt('Personal PIN (optional):') || '';
+  try { const p = await api({ action: 'addPerson', name, splitwiseId: '', personPin: pin, email: '', phone: '', role: 'Member' }); state.people.push(p); involved.add(p.Display_Name); renderReview(); renderPeople(); }
+  catch (e) { alert('Add person failed: ' + e.message); }
+}
+
+async function addPersonFromTab() {
+  const name = document.getElementById('newPersonName').value.trim(), sw = document.getElementById('newPersonSw').value.trim(), pin = document.getElementById('newPersonPin').value.trim();
+  const role = document.getElementById('newPersonRole').value || 'Member';
+  const email = document.getElementById('newPersonEmail').value.trim(), phone = document.getElementById('newPersonPhone').value.trim();
+  if (!name) return alert('Enter a name.');
+  try { await api({ action: 'addPerson', name, splitwiseId: sw, personPin: pin, email, phone, role }); ['newPersonName','newPersonSw','newPersonPin','newPersonEmail','newPersonPhone'].forEach(id => document.getElementById(id).value = ''); loadInitData(); }
+  catch (e) { alert('Add person failed: ' + e.message); }
+}
+
+function openEditPersonModal(idx) {
+  const p = state.people[idx]; if (!p) return;
+  const canAdmin = state.isAdmin;
+  if (!canAdmin && state.currentUser !== p.Display_Name) return alert('Only Admin can edit other household members.');
+  const perms = p.Permissions || {};
+  const permChecksHtml = PERM_LABELS.map(([k, lbl]) =>
+    `<label class="row muted" style="padding:3px 0"><input type="checkbox" id="epPerm_${k}" ${perms[k]?'checked':''}> ${esc(lbl)}</label>`
+  ).join('');
+
+  openModal(`Edit Member: ${p.Display_Name}`, `
+    <div style="margin-bottom:8px"><label class="muted">Name${canAdmin?' (renaming updates all sheets)':''}:</label><input id="epName" type="text" value="${esc(p.Display_Name)}" ${canAdmin?'':'disabled'} style="width:100%;margin-top:4px"></div>
+    <div style="margin-bottom:8px"><label class="muted">Email:</label><input id="epEmail" type="email" value="${esc(p.Email||'')}" style="width:100%;margin-top:4px"></div>
+    <div style="margin-bottom:8px"><label class="muted">WhatsApp # (with country code):</label><input id="epPhone" type="tel" value="${esc(p.Phone||'')}" style="width:100%;margin-top:4px"></div>
+    <div style="margin-bottom:8px"><label class="muted">Splitwise User ID:</label><input id="epSw" type="text" value="${esc(p.Splitwise_User_ID||'')}" style="width:100%;margin-top:4px"></div>
+    ${canAdmin ? `
+      <div style="margin-bottom:8px"><label class="muted">Role:</label>
+        <select id="epRole" style="width:100%;margin-top:4px" onchange="toggleEditPersonRoleUi()">
+          <option value="Member" ${p.Role!=='Admin'?'selected':''}>Member (Custom Privileges)</option>
+          <option value="Admin" ${p.Role==='Admin'?'selected':''}>Admin (Full Access + Manage People & Privileges)</option>
+        </select>
+      </div>
+      <div id="epPermsWrap" class="${p.Role==='Admin'?'hidden':''}" style="padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;margin-bottom:10px">
+        <div class="muted" style="font-weight:700;margin-bottom:4px">Member Privileges (Read, Self-Approve, Share & Health Check are always granted):</div>
+        ${permChecksHtml}
+      </div>
+      <div style="margin-bottom:8px"><label class="muted">Set New PIN (leave blank to keep current):</label><input id="epPin" type="password" placeholder="${p.Has_PIN?'PIN currently set':'No PIN set'}" style="width:100%;margin-top:4px"></div>
+      ${p.Has_PIN ? `<label class="row muted" style="margin-bottom:12px"><input type="checkbox" id="epClearPin"> Remove / Clear existing PIN</label>` : ''}
+    ` : ''}
+    <button class="pri" style="width:100%" onclick="submitEditPerson(${idx})">Save Member</button>
+  `);
+}
+
+function toggleEditPersonRoleUi() {
+  const r = document.getElementById('epRole').value;
+  document.getElementById('epPermsWrap').classList.toggle('hidden', r === 'Admin');
+}
+
+async function submitEditPerson(idx) {
+  const p = state.people[idx]; if (!p) return;
+  const payload = {
+    action: 'updatePerson', personId: p.Person_ID,
+    name: document.getElementById('epName').value.trim(),
+    email: document.getElementById('epEmail').value.trim(),
+    phone: document.getElementById('epPhone').value.trim(),
+    splitwiseId: document.getElementById('epSw').value.trim()
+  };
+  if (!payload.name) return alert('Name cannot be empty.');
+  if (state.isAdmin) {
+    payload.role = document.getElementById('epRole').value;
+    payload.personPin = document.getElementById('epPin').value.trim();
+    payload.clearPin = document.getElementById('epClearPin') ? document.getElementById('epClearPin').checked : false;
+    const perms = {};
+    PERM_LABELS.forEach(([k]) => { const el = document.getElementById('epPerm_' + k); perms[k] = el ? el.checked : false; });
+    payload.permissions = perms;
+  }
+  try {
+    const res = await api(payload);
+    closeModal();
+    if (res.renamed) alert(`Renamed "${p.Display_Name}" → "${payload.name}" across all sheets.`);
+    await loadInitData();
+  } catch (e) { alert('Edit person failed: ' + e.message); }
+}
+
+async function removePerson(id) {
+  try {
+    const res = await api({ action: 'deletePerson', personId: id, force: false });
+    if (res.needsConfirm) { if (!confirm('⚠️ ' + res.warning)) return; await api({ action: 'deletePerson', personId: id, force: true }); }
+    loadInitData();
+  } catch (e) { alert('Delete person failed: ' + e.message); }
+}
+
+function renderPeople() {
+  document.getElementById('addPersonCard').classList.toggle('hidden', !state.isAdmin);
+  document.getElementById('peopleList').innerHTML = state.people.map((p, idx) => {
+    const isDef = p.Default_Split !== false;
+    const canEdit = state.isAdmin || state.currentUser === p.Display_Name;
+    const perms = p.Permissions || {};
+    const grantedSummary = p.Role === 'Admin'
+      ? 'Full Admin Access'
+      : (PERM_LABELS.filter(([k]) => perms[k]).map(([_, lbl]) => lbl.split(' ')[0]).join(', ') || 'Read & Self-Approve Only');
+    return `<div class="row between" style="padding:10px 0;border-top:1px solid var(--line)">
+      <div>
+        <div class="row" style="gap:6px"><strong>${esc(p.Display_Name)}</strong><span class="badge ${p.Role==='Admin'?'ok':'info'}">${esc(p.Role || 'Member')}</span></div>
+        <div class="muted" style="margin-top:2px">PIN: ${p.Has_PIN ? '🔒 Set' : 'No'} • ${p.Email ? '📧 '+esc(p.Email) : 'No email'} • ${p.Phone ? '💬 '+esc(p.Phone) : 'No phone'}</div>
+        <div class="muted" style="font-size:11px;color:#93c5fd">Privileges: ${esc(grantedSummary)}</div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button>
+        ${canEdit ? `<button class="sm" onclick="openEditPersonModal(${idx})">✏️ Edit</button>` : ''}
+        ${state.isAdmin ? `<button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️ Del</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<p class="muted">Add your household members above first.</p>';
+}
+
+// --- 3-LEVEL CARDS TAB (USER -> MAIN CARD -> SUB-CARD RECONCILIATION HUB) ---
+let cardFormContext = { editHash: '', type: 'main', onSaved: null };
+
+function renderCardsInit(isUserSwitch) {
+  const oSel = document.getElementById('cardsOwnerFilter'), prevO = oSel.value;
+  const owners = [...state.people.map(p => p.Display_Name), 'Any / Shared'];
+  oSel.innerHTML = '<option value="ALL">All Users</option>' + owners.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+  if (isUserSwitch && state.currentUser && owners.includes(state.currentUser)) oSel.value = state.currentUser;
+  else if (prevO) oSel.value = prevO;
+
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const mSel = document.getElementById('cardsMonthFilter'), prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
+
+  const pmSel = document.getElementById('cardsModeFilter'), prevPm = pmSel.value;
+  pmSel.innerHTML = '<option value="ALL">All Pay Modes</option>' + getPayModes().map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+  if (prevPm) pmSel.value = prevPm;
+}
+
+function onCardsMonthChange() { if (document.getElementById('cardsMonthFilter').value !== 'ALL') { document.getElementById('cardsFromDate').value = ''; document.getElementById('cardsToDate').value = ''; } renderCards(); }
+function onCardsDateChange() { if (document.getElementById('cardsFromDate').value || document.getElementById('cardsToDate').value) document.getElementById('cardsMonthFilter').value = 'ALL'; renderCards(); }
+function resetCardsFilters() {
+  document.getElementById('cardsOwnerFilter').value = 'ALL';
+  document.getElementById('cardsMonthFilter').value = 'ALL';
+  document.getElementById('cardsModeFilter').value = 'ALL';
+  document.getElementById('cardsFromDate').value = '';
+  document.getElementById('cardsToDate').value = '';
+  renderCards();
+}
+
+function renderCards() {
+  const oFilter = document.getElementById('cardsOwnerFilter').value || 'ALL';
+  const mFilter = document.getElementById('cardsMonthFilter').value || 'ALL';
+  const pmFilter = document.getElementById('cardsModeFilter').value || 'ALL';
+  const fromD = document.getElementById('cardsFromDate').value, toD = document.getElementById('cardsToDate').value;
+
+  const periodBills = state.bills.filter(b => {
+    if (mFilter !== 'ALL' && !String(b.Date || '').startsWith(mFilter)) return false;
+    if (fromD && String(b.Date || '') < fromD) return false;
+    if (toD && String(b.Date || '') > toD) return false;
+    if (pmFilter !== 'ALL' && (b.Pay_Mode || '') !== pmFilter) return false;
+    return true;
+  });
+
+  const statsByHash = {};
+  let unassignedBills = [];
+  periodBills.forEach(b => {
+    if (!b.Card_Assigned || !b.Card_Hash) { unassignedBills.push(b); return; }
+    if (!statsByHash[b.Card_Hash]) statsByHash[b.Card_Hash] = { count: 0, total: 0 };
+    statsByHash[b.Card_Hash].count++;
+    statsByHash[b.Card_Hash].total += Number(b.Grand_Total || 0);
+  });
+
+  const allOwners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  const visibleOwners = oFilter === 'ALL' ? allOwners : allOwners.filter(o => o === oFilter);
+
+  let kpiSpend = 0, kpiBills = 0, kpiCards = 0;
+  let treeHtml = '';
+
+  visibleOwners.forEach(owner => {
+    const mains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
+    const canManageOwner = state.isAdmin || (hasPerm('can_manage_cards') && owner === state.currentUser);
+    if (!mains.length && owner === 'Any / Shared' && oFilter === 'ALL') return;
+
+    let userTotal = 0, userBills = 0;
+    const mainBlocks = [];
+
+    mains.forEach(m => {
+      const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+      const directStat = statsByHash[m.Card_Hash] || { count: 0, total: 0 };
+      let grpTotal = directStat.total, grpBills = directStat.count;
+      subs.forEach(s => { const st = statsByHash[s.Card_Hash] || { count: 0, total: 0 }; grpTotal += st.total; grpBills += st.count; });
+      userTotal += grpTotal; userBills += grpBills; kpiCards += 1 + subs.length;
+
+      const allHashesJson = esc(JSON.stringify([m.Card_Hash, ...subs.map(s => s.Card_Hash)]));
+      const warn0000 = /0000/.test(m.Masked_Label) ? ' <span class="badge warn">Placeholder #</span>' : '';
+      const warnMode = !m.Pay_Mode ? ' <span class="badge warn">Set Mode</span>' : '';
+
+      const subRowsHtml = subs.length ? (
+        `<div class="card-tree-sub">
+          <div class="row between" style="padding:4px 0;font-size:12.5px">
+            <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([m.Card_Hash]))})'>${modeIcon(m.Pay_Mode)} <strong>${esc(m.Pay_Mode || 'Direct / Physical')}</strong> <span class="muted">(${esc(m.Masked_Label)})</span></span>
+            <div class="row" style="gap:6px">
+              <span class="muted">${directStat.count} bill${directStat.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(directStat.total)}</strong></span>
+              <button class="sm" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([m.Card_Hash]))})'>📋 Bills</button>
+            </div>
+          </div>` +
+        subs.map(s => {
+          const sst = statsByHash[s.Card_Hash] || { count: 0, total: 0 };
+          return `<div class="row between" style="padding:5px 0;border-top:1px solid var(--line);font-size:12.5px">
+            <span style="cursor:pointer" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([s.Card_Hash]))})'>${modeIcon(s.Pay_Mode)} <strong>${esc(s.Pay_Mode || 'Sub-card')}</strong> <span class="muted">(${esc(s.Masked_Label)})</span></span>
+            <div class="row" style="gap:5px">
+              <span class="muted">${sst.count} bill${sst.count===1?'':'s'} • <strong style="color:#e2e8f0">${fmtMoney(sst.total)}</strong></span>
+              <button class="sm" onclick='drillToCardBillsFromCards(${esc(JSON.stringify([s.Card_Hash]))})'>📋 Bills</button>
+              ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('${esc(s.Card_Hash)}')">✏️</button><button class="sm err" onclick="removeCard('${esc(s.Card_Hash)}')">🗑️</button>` : ''}
+            </div>
+          </div>`;
+        }).join('') + `</div>`
+      ) : '';
+
+      mainBlocks.push(`<div class="card-tree-main">
+        <div class="row between">
+          <div style="cursor:pointer" onclick='drillToCardBillsFromCards(${allHashesJson})'>
+            <strong>🏦 ${esc(m.Masked_Label)}</strong>${warn0000}${warnMode}
+            <div class="muted">${modeIcon(m.Pay_Mode)} ${esc(m.Pay_Mode || 'No Mode')}${subs.length ? ` + ${subs.length} sub-card${subs.length>1?'s':''}` : ''} • <strong>${grpBills} bill${grpBills===1?'':'s'} • <span style="color:#86efac">${fmtMoney(grpTotal)}</span></strong></div>
+          </div>
+          <div class="row" style="gap:5px">
+            <button class="sm pri" onclick='drillToCardBillsFromCards(${allHashesJson})'>📋 ${subs.length?'All ':''}${grpBills} Bills</button>
+            ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('','sub','${esc(m.Card_Hash)}')">+ Sub</button><button class="sm" onclick="openCardFormModal('${esc(m.Card_Hash)}')">✏️</button><button class="sm err" onclick="removeCard('${esc(m.Card_Hash)}')">🗑️</button>` : ''}
+          </div>
+        </div>
+        ${subRowsHtml}
+      </div>`);
+    });
+
+    kpiSpend += userTotal; kpiBills += userBills;
+    const userAllHashes = esc(JSON.stringify(state.cards.filter(c => c.Owner_Name === owner).map(c => c.Card_Hash)));
+    treeHtml += `<div class="card-tree-user">
+      <div class="row between">
+        <div style="cursor:pointer" onclick='drillToCardBillsFromCards(${userAllHashes})'>
+          <strong style="font-size:15px">${owner==='Any / Shared'?'🤝':'👤'} ${esc(owner)}</strong>
+          <span class="muted" style="margin-left:8px">${userBills} bill${userBills===1?'':'s'} • <strong style="color:#86efac">${fmtMoney(userTotal)}</strong></span>
+        </div>
+        ${canManageOwner ? `<button class="sm" onclick="openCardFormModal('','main','${esc(owner)}')">+ Main Card</button>` : ''}
+      </div>
+      ${mainBlocks.join('') || '<p class="muted" style="margin:8px 0 0">No cards added under this user yet.</p>'}
+    </div>`;
+  });
+
+  document.getElementById('cardsPeriodKpis').innerHTML =
+    `<div class="kpi"><span class="muted">Matched Spend</span><strong>${fmtMoney(kpiSpend)}</strong></div>` +
+    `<div class="kpi"><span class="muted">Matched Bills</span><strong>${kpiBills}</strong></div>` +
+    `<div class="kpi"><span class="muted">Cards / Variants</span><strong>${kpiCards}</strong></div>`;
+
+  const unBanner = document.getElementById('cardsUnassignedBanner');
+  if (unassignedBills.length > 0 && pmFilter === 'ALL') {
+    const unTot = unassignedBills.reduce((s, b) => s + Number(b.Grand_Total || 0), 0);
+    unBanner.classList.remove('hidden');
+    unBanner.innerHTML = `<div class="row between"><span style="color:#fde68a"><strong>⚠️ ${unassignedBills.length} bill(s) with No Card Assigned</strong> (${fmtMoney(unTot)})</span><span class="badge warn">Click to View & Assign →</span></div>`;
+  } else unBanner.classList.add('hidden');
+
+  document.getElementById('cardsTreeList').innerHTML = treeHtml || '<div class="card"><p class="muted">No cards match the current filter.</p></div>';
+}
+
+function drillToCardBillsFromCards(cardHashes) {
+  if (!Array.isArray(cardHashes) || !cardHashes.length) return;
+  clearSearch();
+  cardHashes.forEach(h => selectedCardFilters.add(String(h)));
+  const m = document.getElementById('cardsMonthFilter').value || 'ALL';
+  const pm = document.getElementById('cardsModeFilter').value || 'ALL';
+  const f = document.getElementById('cardsFromDate').value || '', t = document.getElementById('cardsToDate').value || '';
+  if (m !== 'ALL') document.getElementById('billMonthFilter').value = m;
+  if (f) document.getElementById('searchFrom').value = f;
+  if (t) document.getElementById('searchTo').value = t;
+  if (pm !== 'ALL') selectedModeFilters.add(pm);
+  updateBillCardDropdownBtnAndTags();
+  showTab('dash');
+}
+
+function drillToUnassignedBillsFromCards() {
+  clearSearch();
+  selectedCardFilters.add('__UNASSIGNED__');
+  const m = document.getElementById('cardsMonthFilter').value || 'ALL';
+  const f = document.getElementById('cardsFromDate').value || '', t = document.getElementById('cardsToDate').value || '';
+  if (m !== 'ALL') document.getElementById('billMonthFilter').value = m;
+  if (f) document.getElementById('searchFrom').value = f;
+  if (t) document.getElementById('searchTo').value = t;
+  updateBillCardDropdownBtnAndTags();
+  showTab('dash');
+}
+
+function openCardFormModal(editHash, defaultType, defaultParentOrOwner, onSavedCb) {
+  if (!hasPerm('can_manage_cards')) return alert('Permission required to manage cards.');
+  const existing = editHash ? state.cards.find(c => String(c.Card_Hash) === String(editHash)) : null;
+  const hasChildren = existing && state.cards.some(c => String(c.Parent_Card_Hash) === String(existing.Card_Hash));
+  const initType = existing ? (existing.Parent_Card_Hash ? 'sub' : 'main') : (defaultType === 'sub' ? 'sub' : 'main');
+  const linkedCount = existing ? state.bills.filter(b => String(b.Card_Hash) === String(existing.Card_Hash)).length : 0;
+
+  cardFormContext = { editHash: editHash || '', type: initType, onSaved: onSavedCb || null };
+  const availParents = getMainCardsList().filter(m => String(m.Card_Hash) !== String(editHash || '') && (state.isAdmin || m.Owner_Name === state.currentUser));
+  const initParent = existing ? (existing.Parent_Card_Hash || '') : (initType === 'sub' ? (defaultParentOrOwner || '') : '');
+  const initOwner = existing ? existing.Owner_Name : (initType === 'main' && defaultParentOrOwner ? defaultParentOrOwner : (state.isAdmin ? '' : state.currentUser));
+  const initMode = existing ? (existing.Pay_Mode || '') : (initType === 'sub' ? 'Apple Pay' : 'Physical Card');
+
+  const ownerOpts = (state.isAdmin ? ['Any / Shared', ...state.people.map(p => p.Display_Name)] : [state.currentUser])
+    .map(o => `<option value="${esc(o)}" ${o===initOwner?'selected':''}>${esc(o)}</option>`).join('');
+  const parentOpts = '<option value="">-- Select Parent Main Card --</option>' +
+    availParents.map(m => `<option value="${esc(m.Card_Hash)}" ${String(m.Card_Hash)===String(initParent)?'selected':''}>${esc(m.Owner_Name)} — ${esc(m.Masked_Label)}</option>`).join('');
+  const modeOpts = '<option value="">-- Select Mode (Required) --</option>' +
+    getPayModes().map(m => `<option value="${esc(m)}" ${m===initMode?'selected':''}>${modeIcon(m)} ${esc(m)}</option>`).join('');
+
+  openModal(existing ? `Edit Card: ${existing.Masked_Label}` : (initType === 'sub' ? 'Add Sub-card / Variant' : 'Add Main Card'), `
+    <div style="margin-bottom:10px">
+      <div class="seg-bar">
+        <button id="cfTypeMain" type="button" class="seg-btn ${initType==='main'?'on':''}" onclick="setCardFormType('main')">🏦 Main / Parent Card</button>
+        <button id="cfTypeSub" type="button" class="seg-btn ${initType==='sub'?'on':''}" ${hasChildren?'disabled title="Has linked sub-cards"':''} onclick="setCardFormType('sub')">📱 Sub-card / Variant</button>
+      </div>
+    </div>
+    <div id="cfParentWrap" class="${initType==='sub'?'':'hidden'}" style="margin-bottom:8px">
+      <label class="muted">Parent Main Card <span style="color:#f87171">*</span>:</label>
+      <select id="cfParent" style="width:100%;margin-top:4px" onchange="onCardFormParentChange()">${parentOpts}</select>
+    </div>
+    <div style="margin-bottom:8px">
+      <label class="muted">Card / Variant Label <span style="color:#f87171">*</span>:</label>
+      <input id="cfLabel" type="text" value="${esc(existing ? existing.Masked_Label : '')}" placeholder="e.g. Discover It **** 7601 or DISCOVER **** 0562" style="width:100%;margin-top:4px">
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:1"><label class="muted">Payment Mode <span style="color:#f87171">*</span>:</label><select id="cfMode" style="width:100%;margin-top:4px">${modeOpts}</select></div>
+      <div style="flex:1"><label class="muted">Owner <span style="color:#f87171">*</span>:</label><select id="cfOwner" style="width:100%;margin-top:4px" ${initType==='sub'?'disabled':''}>${ownerOpts}</select></div>
+    </div>
+    ${linkedCount > 0 ? `<label class="row muted" style="margin-bottom:12px"><input type="checkbox" id="cfCascade" checked> If owner changed, update "Paid By" on ${linkedCount} linked bill(s)</label>` : ''}
+    <button class="pri" style="width:100%" onclick="submitCardFormModal()">${existing ? 'Save Changes' : 'Create Card'}</button>
+  `);
+}
+
+function setCardFormType(t) {
+  cardFormContext.type = t;
+  document.getElementById('cfTypeMain').classList.toggle('on', t === 'main');
+  document.getElementById('cfTypeSub').classList.toggle('on', t === 'sub');
+  document.getElementById('cfParentWrap').classList.toggle('hidden', t !== 'sub');
+  document.getElementById('cfOwner').disabled = (t === 'sub');
+  if (t === 'sub') onCardFormParentChange();
+}
+
+function onCardFormParentChange() {
+  const pHash = document.getElementById('cfParent').value;
+  const p = state.cards.find(c => String(c.Card_Hash) === String(pHash));
+  if (p) document.getElementById('cfOwner').value = p.Owner_Name;
+}
+
+async function submitCardFormModal() {
+  const maskedLabel = document.getElementById('cfLabel').value.trim();
+  const payMode = document.getElementById('cfMode').value;
+  const parentCardHash = cardFormContext.type === 'sub' ? document.getElementById('cfParent').value : '';
+  const owner = document.getElementById('cfOwner').value;
+  const cascadeBills = document.getElementById('cfCascade') ? document.getElementById('cfCascade').checked : false;
+
+  if (!maskedLabel) return alert('Enter a card label.');
+  if (!payMode) return alert('Select a Payment Mode.');
+  if (cardFormContext.type === 'sub' && !parentCardHash) return alert('Select a Parent Main Card.');
+  if (!owner) return alert('Select an Owner.');
+
+  try {
+    const res = await api({ action: 'saveCard', cardHash: cardFormContext.editHash, maskedLabel, owner, parentCardHash, payMode, cascadeBills });
+    closeModal();
+    if (res.updatedBillsCount > 0) alert(`Updated card and cascaded Paid By to ${res.updatedBillsCount} bill(s).`);
+    await loadInitData();
+    if (cardFormContext.onSaved) cardFormContext.onSaved(res);
+  } catch (e) { alert('Save card failed: ' + e.message); }
+}
+
+async function removeCard(hash) {
+  try {
+    const res = await api({ action: 'deleteCard', cardHash: hash, force: false });
+    if (res.needsConfirm) {
+      if (!confirm('⚠️ ' + res.warning)) return;
+      const done = await api({ action: 'deleteCard', cardHash: hash, force: true });
+      if (done.disassociatedBills > 0) alert(`Card deleted. ${done.disassociatedBills} bill(s) are now Unassigned and flagged in Health Check.`);
+    }
+    loadInitData();
+  } catch (e) { alert('Delete card failed: ' + e.message); }
+}
+</script>
+</body>
+</html>
