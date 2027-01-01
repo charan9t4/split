@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Receipt Splitter AI</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic-to/dist/iife/heic-to.js"></script>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --pri:#3b82f6; --pri2:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; --err:#b91c1c; --line:#334155; }
+  * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+  html, body { overscroll-behavior-y: contain; }
+  body { margin:0; background:var(--bg); color:var(--text); padding-bottom:78px; }
+  header { padding:12px 16px; background:var(--card); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:20; border-bottom:1px solid var(--line); }
+  main { padding:12px; max-width:740px; margin:0 auto; }
+  @media (min-width: 900px) { main { max-width:1080px; padding:16px 20px; } .mobile-only { display:none !important; } }
+  h3 { margin:0 0 10px; font-size:16px; }
+  .card { background:var(--card); border-radius:12px; padding:14px; margin-bottom:12px; border:1px solid var(--line); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .between { justify-content:space-between; }
+  button, select, input[type=text], input[type=number], input[type=password], input[type=date], input[type=email], input[type=tel], textarea {
+    background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:14px;
+  }
+  textarea { width:100%; resize:vertical; min-height:76px; }
+  button { cursor:pointer; }
+  button:disabled { opacity:0.55; cursor:not-allowed; }
+  button.pri { background:var(--pri); border-color:var(--pri); font-weight:600; color:#fff; }
+  button.ok { background:var(--ok); border-color:var(--ok); color:#052e16; font-weight:700; }
+  button.wa { background:#16a34a; border-color:#16a34a; font-weight:600; color:#fff; }
+  button.warn { background:var(--warn); border-color:var(--warn); color:#451a03; font-weight:700; }
+  button.err { background:#991b1b; border-color:#f87171; font-weight:700; color:#ffffff; }
+  button.err:hover { background:#b91c1c; }
+  button.sm { padding:5px 9px; font-size:12px; }
+  button.active-11 { background:var(--pri); border-color:var(--pri); color:#fff; font-weight:700; box-shadow:0 0 0 2px rgba(59,130,246,0.35); }
+  button.active-21 { background:var(--pri2); border-color:var(--pri2); color:#fff; font-weight:700; box-shadow:0 0 0 2px rgba(139,92,246,0.35); }
+  button.def-on { background:#1e3a8a; border-color:var(--pri); color:#bfdbfe; font-weight:600; }
+  .pill { padding:6px 11px; border-radius:20px; border:1px solid #475569; background:#0f172a; color:var(--muted); font-size:12.5px; cursor:pointer; user-select:none; }
+  .pill.on { background:var(--pri); color:#fff; border-color:var(--pri); font-weight:600; }
+  .pill.on2 { background:var(--pri2); color:#fff; border-color:var(--pri2); font-weight:700; }
+  .pill.sm-chip { padding:4px 9px; font-size:11.5px; }
+  .badge { padding:3px 7px; border-radius:6px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .badge.ok { background:#14532d; color:#86efac; }
+  .badge.warn { background:#78350f; color:#fde68a; }
+  .badge.err { background:#7f1d1d; color:#fca5a5; }
+  .badge.info { background:#1e3a8a; color:#93c5fd; }
+  .badge.purp { background:#4c1d95; color:#ddd6fe; }
+  .card-tag { display:inline-block; padding:2px 7px; border-radius:5px; font-size:11px; background:#0b1220; border:1px solid var(--line); color:#cbd5e1; }
+  .card-tag.warn-tag { border-color:var(--warn); color:#fde68a; background:#451a03; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line); display:flex; z-index:20; padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; border:none; background:none; padding:9px 1px; color:var(--muted); border-radius:0; font-size:10px; position:relative; }
+  nav button.active { color:var(--pri); font-weight:700; border-top:2px solid var(--pri); }
+  .nav-dot { position:absolute; top:3px; right:8px; background:#dc2626; color:#fff; border-radius:10px; padding:1px 5px; font-size:9px; font-weight:700; line-height:1.2; }
+  .hidden { display:none !important; }
+  .item-row { border-top:1px solid var(--line); padding:10px 0; }
+  .item-row.unassigned { border-left:3px solid #ef4444; padding-left:8px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .price-in { width:76px; text-align:right; padding:5px 6px; }
+  .name-in { flex:1; min-width:110px; padding:5px 8px; }
+  .cat-sel { padding:4px 6px; font-size:12px; max-width:142px; }
+  .share-line { font-size:12px; color:#cbd5e1; margin-top:6px; background:var(--card2); padding:5px 8px; border-radius:6px; }
+  .lookup-box { margin-top:6px; padding:8px; background:#0c1930; border:1px solid var(--pri); border-radius:8px; font-size:12px; }
+  .q-row { padding:10px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .q-row:hover { background:#162032; }
+  .tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; }
+  table.split-tbl { width:100%; border-collapse:collapse; font-size:12.5px; min-width:460px; }
+  table.split-tbl th, table.split-tbl td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  table.split-tbl th:first-child, table.split-tbl td:first-child { text-align:left; position:sticky; left:0; background:var(--card); z-index:1; max-width:240px; overflow:hidden; text-overflow:ellipsis; }
+  table.split-tbl thead th { background:#0b1220; color:var(--muted); font-weight:600; }
+  table.split-tbl thead th:first-child { background:#0b1220; }
+  table.split-tbl tfoot td { background:#0b1220; font-weight:700; color:#fff; border-top:2px solid #475569; }
+  table.split-tbl tfoot td:first-child { background:#0b1220; }
+  table.split-tbl tbody tr.clickable { cursor:pointer; }
+  table.split-tbl tbody tr.clickable:hover td { background:#162236; }
+  .mult { color:#c4b5fd; font-size:10px; font-weight:700; }
+  .sum-sec { padding:10px 12px; background:var(--card2); border:1px solid var(--line); border-radius:8px; margin-top:8px; font-size:13px; }
+  .sum-sec.final { border-color:var(--ok); background:#071a12; }
+  .sum-title { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); font-weight:700; margin-bottom:6px; }
+  .sum-row { display:flex; justify-content:space-between; align-items:center; padding:3px 0; gap:8px; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .kpi { background:var(--card2); padding:10px; border-radius:8px; text-align:center; border:1px solid var(--line); }
+  .kpi strong { display:block; font-size:16px; margin-top:2px; }
+  .bar-row { margin-bottom:8px; padding:5px 7px; border-radius:8px; transition:background 0.12s; }
+  .bar-row.clickable { cursor:pointer; }
+  .bar-row.clickable:hover { background:rgba(59,130,246,0.12); }
+  .bar-row.active-bar { background:rgba(59,130,246,0.2); border:1px solid rgba(59,130,246,0.45); }
+  .bar-track { height:10px; background:#0f172a; border-radius:6px; overflow:hidden; margin-top:4px; }
+  .bar-fill { height:100%; background:var(--pri); border-radius:6px; }
+  .bar-fill.alt { background:var(--pri2); }
+  .bar-fill.ok { background:var(--ok); }
+  .person-card { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+
+  .drop-zone { border:2px dashed #475569; border-radius:10px; padding:18px 14px; text-align:center; background:var(--card2); margin-top:10px; transition:border-color 0.15s, background 0.15s; cursor:pointer; }
+  .drop-zone.drag-over { border-color:var(--pri); background:rgba(59,130,246,0.12); }
+  .seg-bar { display:inline-flex; background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:2px; gap:2px; }
+  .seg-btn { border:none; background:transparent; color:var(--muted); padding:6px 10px; font-size:12px; border-radius:6px; font-weight:600; }
+  .seg-btn.on { background:var(--pri); color:#fff; }
+
+  .settle-line { display:flex; align-items:center; gap:8px; margin:14px 0; color:#86efac; font-size:12px; font-weight:600; }
+  .settle-line::before, .settle-line::after { content:''; flex:1; height:2px; background:linear-gradient(90deg, transparent, #22c55e, transparent); }
+  .settle-pill { background:#071a12; border:1px solid #22c55e; border-radius:14px; padding:4px 10px; text-align:center; }
+
+  .remind-bar { background:#1e3a8a; border:1px solid var(--pri); border-radius:10px; padding:10px; margin-bottom:10px; position:sticky; top:60px; z-index:15; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+  .approve-bar { background:#064e3b; border:1px solid var(--ok); border-radius:10px; padding:10px; margin-bottom:10px; position:sticky; top:60px; z-index:15; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+  .filter-summary { background:var(--card2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:12.5px; }
+
+  /* 3-LEVEL CARDS TREE & COMPACT BILLS CARD POPOVER */
+  .card-tree-user { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .card-tree-main { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:9px 10px; margin-top:8px; }
+  .card-tree-sub { border-left:2px solid var(--pri); margin-left:12px; padding:6px 0 6px 10px; margin-top:6px; }
+  .card-dd-wrap { position:relative; }
+  .card-dd-panel { position:absolute; top:calc(100% + 6px); left:0; z-index:30; width:min(440px, 92vw); max-height:64dvh; overflow-y:auto; background:var(--card); border:1px solid var(--pri); border-radius:12px; padding:12px; box-shadow:0 12px 32px rgba(0,0,0,0.65); }
+  .new-card-inline { background:#0c1930; border:1px solid var(--warn); border-radius:8px; padding:10px; margin-top:8px; }
+
+  /* RESIZABLE SPLIT-SCREEN OVERLAY */
+  .overlay-bg { position:fixed; inset:0; background:rgba(2,6,23,0.92); z-index:40; display:flex; justify-content:center; align-items:stretch; }
+  .overlay-sheet { background:var(--bg); width:100%; max-width:740px; height:100dvh; max-height:100dvh; display:flex; flex-direction:column; overflow:hidden; position:relative; transition:max-width 0.15s ease; }
+  .overlay-head { padding:calc(9px + env(safe-area-inset-top)) 14px 9px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-shrink:0; }
+  .meta-strip { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:4px; font-size:11px; color:#cbd5e1; }
+  .meta-chip { background:#0b1220; border:1px solid var(--line); border-radius:5px; padding:2px 6px; white-space:nowrap; }
+  .overlay-main { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .overlay-body { flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; padding:12px; -webkit-overflow-scrolling:touch; }
+  .overlay-foot { padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--line); flex-shrink:0; }
+  .fab-receipt { position:fixed; right:16px; bottom:108px; z-index:45; background:var(--pri); color:#fff; border:1px solid #93c5fd; border-radius:24px; padding:10px 14px; font-size:13px; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,0.45); }
+
+  .split-divider { height:18px; background:var(--card); border-top:1px solid var(--line); border-bottom:1px solid var(--line); cursor:row-resize; touch-action:none; display:flex; align-items:center; justify-content:center; flex-shrink:0; user-select:none; }
+  .split-grip { width:44px; height:4px; border-radius:4px; background:#64748b; }
+  .receipt-pane { display:flex; flex-direction:column; background:#020617; min-height:0; min-width:0; overflow:hidden; flex-shrink:0; }
+  .receipt-bar { padding:6px 10px; background:var(--card); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap; }
+  .receipt-vp { flex:1; min-height:0; background:#000; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor:grab; }
+  .receipt-vp:active { cursor:grabbing; }
+  .vp-status { position:absolute; color:#cbd5e1; font-size:13px; text-align:center; padding:12px; background:rgba(15,23,42,0.85); border-radius:8px; border:1px solid var(--line); z-index:2; }
+  .overlay-main.receipt-max #editPane, .overlay-main.receipt-max #splitDivider { display:none !important; }
+  .overlay-main.receipt-max #receiptPane { flex:1 1 100% !important; height:100% !important; width:100% !important; }
+
+  @media (min-width: 900px) {
+    .overlay-sheet.split-active { max-width:96vw; width:1360px; }
+    .overlay-head-info { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .overlay-head-info .meta-strip { margin-top:0; }
+    .overlay-main.split-active { flex-direction:row; }
+    .overlay-main.split-active #receiptPane { order:1; }
+    .overlay-main.split-active #splitDivider { order:2; width:14px; height:auto; cursor:col-resize; border-top:none; border-bottom:none; border-left:1px solid var(--line); border-right:1px solid var(--line); }
+    .overlay-main.split-active .split-grip { width:4px; height:44px; }
+    .overlay-main.split-active #editPane { order:3; }
+  }
+
+  .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.88); z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; }
+  .modal-box { background:var(--card); width:100%; max-width:720px; max-height:92dvh; overflow-y:auto; border-radius:14px; padding:14px; border:1px solid var(--line); }
+  .zoom-viewport { width:100%; height:62dvh; background:#000; border-radius:8px; overflow:hidden; touch-action:none; display:flex; align-items:center; justify-content:center; position:relative; user-select:none; cursor:grab; }
+  .zoom-viewport:active { cursor:grabbing; }
+  .zoom-img { max-width:100%; max-height:100%; object-fit:contain; transform-origin:center center; will-change:transform; pointer-events:none; }
+  .share-preview { width:100%; border-radius:10px; border:1px solid var(--line); background:#0b1220; display:block; margin-bottom:10px; }
+  details.tools-box summary { cursor:pointer; font-weight:700; font-size:14px; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  details.tools-box summary::after { content:'▸'; color:var(--muted); font-size:14px; }
+  details.tools-box[open] summary::after { content:'▾'; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <strong>Receipt Splitter AI</strong>
+    <div id="userBadge" class="muted">Not connected</div>
+  </div>
+  <button class="sm" onclick="openSettings()">⚙️ Setup</button>
+</header>
+
+<main>
+  <div id="settingsCard" class="card hidden">
+    <div class="row between" style="margin-bottom:8px">
+      <h3 style="margin:0">API Connection & Your PIN</h3>
+      <button id="closeSettingsBtn" class="sm hidden" onclick="closeSettings()">✕ Close</button>
+    </div>
+    <input id="apiUrl" type="text" placeholder="Apps Script Web App URL" style="width:100%;margin-bottom:8px">
+    <input id="apiPin" type="password" placeholder="Your Personal PIN (or Super Admin PIN)" style="width:100%;margin-bottom:10px">
+    <button class="pri" style="width:100%" onclick="saveSettings()">Save & Connect</button>
+  </div>
+
+  <div id="recoveryCard" class="card hidden" style="border-color:var(--warn);background:#1c1917">
+    <strong style="color:var(--warn)">🔄 Unfinished Batch Found</strong>
+    <p id="recoveryText" class="muted" style="color:#fde68a;margin:6px 0 10px"></p>
+    <div class="row">
+      <button class="pri sm" style="flex:1" onclick="resumeSavedBatch()">Resume Remaining</button>
+      <button class="err sm" onclick="startFreshBatch()">Start Fresh</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: SCAN & BATCH / MULTI-PAGE QUEUE -->
+  <section id="tab-scan">
+    <div id="scanNoPermMsg" class="card hidden" style="border-color:var(--warn)">
+      <strong style="color:var(--warn)">Read-Only Access</strong>
+      <p class="muted" style="margin:6px 0 0">Your account does not currently have permission to scan or add new bills. Ask an Admin to enable <code>can_add_bills</code>.</p>
+    </div>
+
+    <div id="scanControlsCard" class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="seg-bar">
+          <button id="modeBatchBtn" class="seg-btn on" onclick="setUploadMode('batch')">📄 Separate Bills (Batch)</button>
+          <button id="modeMultiBtn" class="seg-btn" onclick="setUploadMode('multi')">🧩 Multi-Page (1 Bill)</button>
+        </div>
+        <div class="row" style="gap:6px">
+          <label class="pill on mobile-only" style="text-align:center">📷 Camera
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleFiles(this.files); this.value='';">
+          </label>
+          <button class="sm" onclick="toggleTextAiBox()">💬 AI Text</button>
+          <button class="sm" onclick="startManualBill()">✍️ Manual</button>
+        </div>
+      </div>
+
+      <input id="batchFileInput" type="file" accept="image/*,.heic,.heif,application/pdf" multiple class="hidden" onchange="handleFiles(this.files); this.value='';">
+      <div id="dropZone" class="drop-zone" onclick="document.getElementById('batchFileInput').click()">
+        <strong id="dropZoneTitle">Click or drop receipt images / PDFs (Full Quality • HEIC Supported)</strong>
+        <div id="dropZoneSub" class="muted" style="margin-top:4px">Or press <strong>Ctrl+V</strong> to paste screenshots directly. Switch to <strong>Multi-Page (1 Bill)</strong> to combine 2–3 screenshots into one bill.</div>
+      </div>
+
+      <div id="multiPageStagingCard" class="hidden" style="margin-top:10px;padding:10px;background:var(--card2);border:1px solid var(--pri);border-radius:10px">
+        <div class="row between" style="margin-bottom:6px">
+          <strong id="multiStageTitle">🧩 Multi-Page Bill Draft (0 pages)</strong>
+          <div class="row" style="gap:6px">
+            <button class="sm" onclick="document.getElementById('batchFileInput').click()">+ Add Screenshot</button>
+            <button class="sm pri" onclick="finalizeMultiPageBundle()">🚀 Scan as 1 Bill</button>
+            <button class="sm err" onclick="clearMultiPageStaging()">Clear</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-bottom:6px">Add or paste (Ctrl+V) all screenshots for this single receipt, reorder with ↑/↓, then click <strong>Scan as 1 Bill</strong>.</div>
+        <div id="multiStageList"></div>
+      </div>
+
+      <div id="textAiBox" class="hidden" style="margin-top:10px">
+        <textarea id="aiTextInput" placeholder="e.g. Urban Pita 2026-12-13, chicken shawarma 18, falafel 12, tax 2.61, tip 5, total 37.61"></textarea>
+        <button class="pri sm" style="margin-top:6px;width:100%" onclick="submitTextToAI()">Parse with Gemini AI</button>
+      </div>
+      <p id="scanStatus" class="muted" style="margin:10px 0 0">Original quality preserved. HEIC/HEIF photos from Samsung & iPhone convert automatically for instant viewing.</p>
+    </div>
+
+    <div id="batchQueueCard" class="card hidden">
+      <div class="row between" style="margin-bottom:8px">
+        <div>
+          <h3 style="margin:0">Batch Queue</h3>
+          <div id="batchSummaryLine" class="muted"></div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button id="mergeQueueBtn" class="sm warn hidden" onclick="mergeSelectedQueueItems()">🔗 Merge into 1 Bill</button>
+          <button class="pri sm" onclick="openNextPendingInQueue()">▶ Next Pending</button>
+          <button id="dismissDupsBtn" class="sm hidden" onclick="dismissQueueDuplicates()">Dismiss Dups</button>
+          <button class="sm" onclick="startFreshBatch()">Clear</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-bottom:6px">Tip: Check 2+ pending screenshots to merge them into a single multi-page bill.</div>
+      <div id="batchQueueList"></div>
+    </div>
+
+    <div id="recentSavedCard" class="card hidden">
+      <div class="row between" style="margin-bottom:6px">
+        <h3 style="margin:0">Recently Saved</h3>
+        <button class="sm" onclick="showTab('dash')">View All →</button>
+      </div>
+      <div id="recentSavedList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: REVIEW, BULK APPROVE, REMINDERS & TOOLS -->
+  <section id="tab-review" class="hidden">
+    <div class="card">
+      <details class="tools-box">
+        <summary>🛠️ Reconciliation & Maintenance Tools</summary>
+        <p class="muted" style="margin:8px 0">Health checks are available to all members. Batch sheet maintenance tools require Admin or Tools permission.</p>
+        <div class="row" style="gap:6px">
+          <button class="sm warn" onclick="openBalanceHealthModal()">🩺 Find Balance & Card Issues</button>
+          <span id="adminToolsGroup" class="row hidden" style="gap:6px">
+            <button class="sm pri" onclick="openAiCleanupModal()">✨ AI Identify, Merge & Recategorize</button>
+            <button id="btnRecalcPast" class="sm" onclick="runRecalculatePastBills()">🧮 Fix Cent Math & Split Types</button>
+            <button id="btnNormStores" class="sm" onclick="runNormalizeStores()">🏪 Normalize Stores</button>
+            <button id="btnCatPast" class="sm" onclick="runBackfillCategories()">🏷️ Quick Categorize Blank Items</button>
+            <button class="sm" onclick="runBackfillReviews()">🔄 Sync & Heal Reviews</button>
+            <button class="sm ok" onclick="runBulkVerifyAll()">✓ Verify All Pending</button>
+          </span>
+        </div>
+        <div id="retroStatus" class="muted" style="margin-top:8px;color:#93c5fd"></div>
+      </details>
+    </div>
+
+    <div id="myApproveBar" class="approve-bar hidden">
+      <div class="row between">
+        <strong id="myApproveSelCount">0 bill(s) selected</strong>
+        <div class="row" style="gap:6px">
+          <button class="sm ok" onclick="approveSelectedMyBills()">✅ Approve Selected</button>
+          <button class="sm" onclick="clearMyApproveSelection()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row" style="gap:6px">
+          <h3 style="margin:0">Needs Your Review</h3>
+          <span id="needsMyReviewCount" class="badge warn">0</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <label class="muted row" style="gap:4px"><input type="checkbox" id="myRevHideSettledChk" onchange="renderReviewTab()"> Hide settled</label>
+          <button class="sm" onclick="toggleSelectAllMyReview()">Select Visible</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px;gap:6px">
+        <select id="myRevMonthFilter" style="flex:1;min-width:120px" onchange="renderReviewTab()"></select>
+        <select id="myRevPayerFilter" style="flex:1;min-width:120px" onchange="renderReviewTab()"></select>
+      </div>
+      <div id="needsMyReviewList"></div>
+    </div>
+
+    <div id="remindBar" class="remind-bar hidden">
+      <div class="row between" style="margin-bottom:8px">
+        <strong id="remindSelCount">0 bill(s) selected</strong>
+        <button class="sm" onclick="clearReminderSelection()">Clear</button>
+      </div>
+      <div class="row">
+        <button id="verifySelectedBtn" class="sm ok hidden" style="flex:1" onclick="verifySelectedBills()">✓ Verify Selected</button>
+        <button class="sm pri" style="flex:1" onclick="sendSelectedEmails()">📧 Email Digest</button>
+        <button class="sm wa" style="flex:1" onclick="openWhatsAppReminders()">💬 WhatsApp</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row" style="gap:6px">
+          <h3 style="margin:0">Waiting on Others</h3>
+          <span id="waitingOthersCount" class="badge info">0</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <label class="muted row" style="gap:4px"><input type="checkbox" id="reviewHideSettledChk" onchange="renderReviewTab()"> Hide settled</label>
+          <button class="sm" onclick="toggleSelectAllWaiting()">Select Visible</button>
+        </div>
+      </div>
+      <div id="reviewPersonFilterChips" class="row" style="margin-bottom:8px;gap:6px"></div>
+      <div id="waitingOthersList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row" style="gap:6px">
+          <h3 style="margin:0">Verified Bills</h3>
+          <span id="verifiedBillsCount" class="badge ok">0</span>
+        </div>
+        <button id="toggleAllVerifiedBtn" class="sm hidden" onclick="toggleShowAllVerified()">Show All</button>
+      </div>
+      <div id="verifiedBillsList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BILLS, SETTLEMENTS & COMPACT CARD FILTER -->
+  <section id="tab-dash" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">Net Balances</h3>
+        <div class="row" style="gap:6px">
+          <button class="sm warn" onclick="openBalanceHealthModal()">🩺 Health</button>
+          <button id="settleUpBtn" class="sm ok hidden" onclick="openSettleUpModal()">💸 Settle Up</button>
+          <button class="sm" onclick="loadInitData()">🔄</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="balModeSelect" style="flex:1" onchange="onBalanceModeChange()">
+          <option value="all">All Time (Net after settlements)</option>
+          <option value="since_settle">Since Last Settlement Line</option>
+          <option value="custom">Custom Date Range</option>
+        </select>
+      </div>
+      <div id="balCustomRange" class="row hidden" style="margin-bottom:8px">
+        <label class="muted" style="flex:1">From: <input id="balFromDate" type="date" style="width:100%;margin-top:3px" onchange="renderBalancesCard()"></label>
+        <label class="muted" style="flex:1">To: <input id="balToDate" type="date" style="width:100%;margin-top:3px" onchange="renderBalancesCard()"></label>
+      </div>
+      <div id="balPeriodNote" class="muted" style="margin-bottom:6px"></div>
+      <div id="balMismatchAlert" class="hidden" style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#451a03;border:1px solid var(--warn);font-size:12px;color:#fde68a"></div>
+      <div id="balancesList"></div>
+      <div id="settlementsHistoryWrap" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">Search & Bills</h3>
+        <div class="row" style="gap:8px">
+          <label class="muted row" style="gap:5px"><input type="checkbox" id="hideSettledChk" onchange="renderBillsList()"> Hide settled</label>
+          <button class="sm" onclick="clearSearch()">Reset Filters</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="searchQuery" type="text" placeholder="Search store, card, mode, item, or notes..." style="flex:2;min-width:180px" oninput="renderBillsList()">
+        <select id="billMonthFilter" style="flex:1;min-width:130px" onchange="onBillMonthChange()"></select>
+        <div class="card-dd-wrap" style="flex:1;min-width:155px">
+          <button id="billCardDdBtn" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center" onclick="toggleBillCardDropdown(event)"><span>💳 Cards: All</span><span>▾</span></button>
+          <div id="billCardDdPanel" class="card-dd-panel hidden" onclick="event.stopPropagation()"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label class="muted" style="flex:1;min-width:125px">From: <input id="searchFrom" type="date" style="width:100%;margin-top:2px" onchange="onBillDateInput()"></label>
+        <label class="muted" style="flex:1;min-width:125px">To: <input id="searchTo" type="date" style="width:100%;margin-top:2px" onchange="onBillDateInput()"></label>
+        <label class="muted" style="flex:1;min-width:115px">Payer: <select id="billPayerFilter" style="width:100%;margin-top:2px" onchange="renderBillsList()"></select></label>
+        <label class="muted" style="flex:1;min-width:115px">Status:
+          <select id="billStatusFilter" style="width:100%;margin-top:2px" onchange="renderBillsList()">
+            <option value="ALL">All Status</option>
+            <option value="PENDING">Pending Review</option>
+            <option value="VERIFIED">Verified</option>
+          </select>
+        </label>
+      </div>
+      <div id="billActiveCardTags" class="row hidden" style="margin-bottom:8px;gap:6px"></div>
+      <div id="billsFilteredSummary" class="filter-summary"></div>
+      <div id="billsHistory"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ITEMS ANALYTICS -->
+  <section id="tab-items" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row" style="gap:6px">
+          <h3 style="margin:0">Items Purchased</h3>
+          <span id="itemsCountBadge" class="badge info">0 unique</span>
+        </div>
+        <div class="row" style="gap:6px">
+          <button id="addCatItemsBtn" class="sm pri" onclick="promptAddGlobalCategory()">+ New Category</button>
+          <button class="sm" onclick="resetItemsFilters()">Reset</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <input id="itemSearch" type="text" placeholder="Search item, store, or category..." style="flex:2;min-width:170px" oninput="renderItemsAnalytics()">
+        <select id="itemStoreFilter" style="flex:1;min-width:130px" onchange="renderItemsAnalytics()"></select>
+        <select id="itemCategoryFilter" style="flex:1;min-width:130px" onchange="renderItemsAnalytics()"></select>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="itemMonthFilter" style="flex:1;min-width:125px" onchange="onItemMonthChange()"></select>
+        <input id="itemFromDate" type="date" style="flex:1;min-width:125px" title="From date" onchange="onItemDateChange()">
+        <input id="itemToDate" type="date" style="flex:1;min-width:125px" title="To date" onchange="onItemDateChange()">
+        <select id="itemPersonFilter" style="flex:1;min-width:125px" onchange="renderItemsAnalytics()"></select>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="itemCardFilter" style="flex:1;min-width:150px" onchange="renderItemsAnalytics()"></select>
+        <select id="itemPayModeFilter" style="flex:1;min-width:125px" onchange="renderItemsAnalytics()"></select>
+        <select id="itemSplitTypeFilter" style="flex:1;min-width:125px" onchange="renderItemsAnalytics()">
+          <option value="ALL">All Split Types</option>
+          <option value="Direct">Direct (Personal)</option>
+          <option value="1x">1x (Equal)</option>
+          <option value="2x">2x (Weighted)</option>
+          <option value="Custom">Custom</option>
+        </select>
+        <select id="itemSortBy" style="flex:1;min-width:125px" onchange="renderItemsAnalytics()">
+          <option value="total">Sort: Total $</option>
+          <option value="count">Sort: Qty Bought</option>
+          <option value="recent">Sort: Most Recent</option>
+        </select>
+      </div>
+      <div class="row between" style="margin-bottom:8px">
+        <div id="itemsSummaryLine" class="muted"></div>
+        <label class="muted row" style="gap:5px"><input type="checkbox" id="itemHideAdjChk" onchange="renderItemsAnalytics()"> Hide discounts / $0 rows</label>
+      </div>
+      <div id="itemsAnalyticsWrap" class="tbl-wrap"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: CHARTS -->
+  <section id="tab-charts" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">Spending Analytics</h3>
+        <button class="sm" onclick="resetChartFilters()">Reset</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="chartPersonFilter" style="flex:1;min-width:125px" onchange="renderCharts()"></select>
+        <select id="chartMonthFilter" style="flex:1;min-width:130px" onchange="onChartMonthChange()"></select>
+        <select id="chartCardFilter" style="flex:1;min-width:150px" onchange="renderCharts()"></select>
+        <select id="chartPayModeFilter" style="flex:1;min-width:125px" onchange="renderCharts()"></select>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="muted" style="flex:1">From: <input id="chartFromDate" type="date" style="width:100%;margin-top:2px" onchange="onChartDateChange()"></label>
+        <label class="muted" style="flex:1">To: <input id="chartToDate" type="date" style="width:100%;margin-top:2px" onchange="onChartDateChange()"></label>
+      </div>
+      <div id="chartKpis" class="kpi-grid"></div>
+      <div id="chartMismatchWarn" class="hidden" style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#451a03;border:1px solid var(--warn);font-size:12px;color:#fde68a"></div>
+      <div id="sharedVsPersonalChart"></div>
+    </div>
+    <div class="card">
+      <div class="row between" style="margin-bottom:6px">
+        <h3 style="margin:0">Spend by Category (Purchased Qty)</h3>
+        <span class="muted">Tap a bar to view items</span>
+      </div>
+      <div id="categoryChart"></div>
+    </div>
+    <div class="card">
+      <h3>Person Spend & Balance</h3>
+      <div class="row muted" style="margin-bottom:8px;font-size:11px">
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri);border-radius:2px"></span> Paid at Checkout</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--pri2);border-radius:2px"></span> Actual Spend (Share)</span>
+      </div>
+      <div id="personChart"></div>
+    </div>
+    <div class="card">
+      <div class="row between" style="margin-bottom:6px">
+        <h3 style="margin:0">Monthly Spend</h3>
+        <span class="muted">Tap a month to filter</span>
+      </div>
+      <div id="monthlyChart"></div>
+    </div>
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row" style="gap:6px">
+          <h3 style="margin:0">Spend by Store</h3>
+          <span id="storeCountBadge" class="badge info">0</span>
+        </div>
+        <span class="muted">Tap a store to view bills</span>
+      </div>
+      <div id="storeChart"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: PEOPLE & ROLES / PRIVILEGES -->
+  <section id="tab-people" class="hidden">
+    <div id="addPersonCard" class="card hidden">
+      <h3>Add Household Member (Admin Only)</h3>
+      <div class="row">
+        <input id="newPersonName" type="text" placeholder="Name" style="flex:1;min-width:130px">
+        <input id="newPersonPin" type="password" placeholder="Personal PIN" style="width:125px">
+        <select id="newPersonRole" style="width:120px">
+          <option value="Member">Member</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="newPersonEmail" type="email" placeholder="Email (optional)" style="flex:1">
+        <input id="newPersonPhone" type="tel" placeholder="WhatsApp # (optional)" style="flex:1">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="newPersonSw" type="text" placeholder="Splitwise User ID (optional)" style="flex:1">
+        <button class="pri" onclick="addPersonFromTab()">Add Member</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Household Members & Privileges</h3>
+      <p class="muted" style="margin:0 0 8px">Admins have full access and can assign Roles, PINs, and granular Member privileges. Tap <strong>⭐ Default</strong> to choose who is auto-selected on new bills.</p>
+      <div id="peopleList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 7: CARDS (3-LEVEL USER -> MAIN CARD -> SUB-CARD RECONCILIATION HUB) -->
+  <section id="tab-cards" class="hidden">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h3 style="margin:0">Card Statement Reconciliation</h3>
+        <div class="row" style="gap:6px">
+          <span id="addCardBtnWrap" class="row hidden" style="gap:6px">
+            <button class="sm pri" onclick="openCardFormModal('', 'main')">+ Main Card</button>
+            <button class="sm" onclick="openCardFormModal('', 'sub')">+ Sub-card</button>
+          </span>
+          <button class="sm" onclick="resetCardsFilters()">Reset</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="cardsOwnerFilter" style="flex:1;min-width:130px" onchange="renderCards()"></select>
+        <select id="cardsMonthFilter" style="flex:1;min-width:130px" onchange="onCardsMonthChange()"></select>
+        <select id="cardsModeFilter" style="flex:1;min-width:130px" onchange="renderCards()"></select>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="muted" style="flex:1">Statement From: <input id="cardsFromDate" type="date" style="width:100%;margin-top:2px" onchange="onCardsDateChange()"></label>
+        <label class="muted" style="flex:1">Statement To: <input id="cardsToDate" type="date" style="width:100%;margin-top:2px" onchange="onCardsDateChange()"></label>
+      </div>
+      <div id="cardsPeriodKpis" class="kpi-grid"></div>
+      <div id="cardsUnassignedBanner" class="hidden" style="padding:9px 11px;border-radius:8px;background:#451a03;border:1px solid var(--warn);margin-bottom:4px;cursor:pointer" onclick="drillToUnassignedBillsFromCards()"></div>
+    </div>
+
+    <div id="cardsTreeList"></div>
+  </section>
+</main>
+
+<datalist id="storesDatalist"></datalist>
+
+<!-- UNIFIED FULL-SCREEN RESIZABLE SPLIT-SCREEN BILL OVERLAY -->
+<div id="billOverlay" class="overlay-bg hidden">
+  <div id="overlaySheet" class="overlay-sheet">
+    <div class="overlay-head">
+      <div class="overlay-head-info" style="min-width:0;flex:1">
+        <div class="row" style="gap:6px;flex-wrap:nowrap;min-width:0">
+          <strong id="overlayTitle" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bill Review</strong>
+          <span id="overlayStatusBadge" class="badge info">Pending</span>
+        </div>
+        <div id="overlayMetaStrip" class="meta-strip"></div>
+      </div>
+      <div class="row" style="gap:6px;flex-shrink:0">
+        <button id="pushSwOverlayBtn" class="sm hidden" onclick="pushCurrentOverlayToSplitwise()" title="Sync this bill to Splitwise">↗️ SW</button>
+        <button id="aiAuditOverlayBtn" class="sm hidden" onclick="runAiAuditCurrentBill()" title="Recheck saved bill against receipt with AI">🤖 Audit</button>
+        <button id="addPageOverlayBtn" class="sm hidden" onclick="document.getElementById('addPageFileInput').click()" title="Attach another screenshot/page to this bill">+ Page</button>
+        <input id="addPageFileInput" type="file" accept="image/*,.heic,.heif,application/pdf" multiple class="hidden" onchange="handleAddPagesToOverlay(this.files); this.value='';">
+        <button id="viewReceiptBtn" class="sm pri hidden" onclick="toggleSplitReceipt()">🧾 Split View</button>
+        <button class="sm" onclick="closeBillOverlay()">✕</button>
+      </div>
+    </div>
+
+    <div id="overlayMain" class="overlay-main">
+      <!-- EDIT / ADD BILL PANE -->
+      <div id="editPane" class="overlay-body">
+        <div id="overlayLoading" class="card hidden" style="text-align:center;padding:24px">
+          <strong id="overlayLoadingText">Scanning with Gemini AI...</strong>
+        </div>
+
+        <div id="overlayContent">
+          <div id="dupBanner" class="card hidden" style="border-color:var(--warn)">
+            <strong style="color:var(--warn)">⚠️ Already Exists / Possible Duplicate</strong>
+            <p id="dupReason" class="muted"></p>
+            <div class="row">
+              <button id="openExistingDupBtn" class="pri sm" onclick="openExistingFromDup()">Open Saved Bill</button>
+              <button class="sm" onclick="overrideDup()">Keep as New Anyway</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <input id="editStore" list="storesDatalist" type="text" placeholder="Store / Place (pick or type)" style="flex:1;font-weight:700" oninput="currentBill.store=this.value; updateOverlayHeaderMeta()">
+              <button id="idStoreBtn" class="sm" onclick="identifyCurrentStoreAI()" title="Identify & standardize store name via AI">🔍 AI Store</button>
+            </div>
+            <div class="row" style="margin-bottom:8px">
+              <input id="editDate" type="date" style="flex:1" onchange="currentBill.date=this.value; updateOverlayHeaderMeta()">
+            </div>
+
+            <div class="row" style="margin-bottom:6px">
+              <label class="muted">Card / Method <span style="color:#f87171">*</span>:</label>
+              <select id="cardSelect" style="flex:1;min-width:170px" onchange="onBillCardChange()"></select>
+              <button id="quickAddCardBtn" class="sm" onclick="quickAddCardFromBill()">+ Card</button>
+            </div>
+
+            <!-- INLINE MANDATORY SETUP FOR NEWLY DETECTED UNSAVED CARD -->
+            <div id="inlineNewCardBox" class="new-card-inline hidden">
+              <strong style="color:#fde68a;font-size:12.5px">🆕 New Card Detected — Complete Setup Before Saving</strong>
+              <div class="row" style="margin-top:6px">
+                <div class="seg-bar">
+                  <button id="inCardTypeMain" type="button" class="seg-btn on" onclick="setInlineCardType('main')">🏦 Main Card</button>
+                  <button id="inCardTypeSub" type="button" class="seg-btn" onclick="setInlineCardType('sub')">📱 Sub-card</button>
+                </div>
+                <select id="inCardMode" style="flex:1;min-width:130px" onchange="syncInlineCardToBill()"></select>
+              </div>
+              <div id="inCardParentWrap" class="hidden" style="margin-top:6px">
+                <label class="muted">Parent Main Card:</label>
+                <select id="inCardParent" style="width:100%;margin-top:3px" onchange="syncInlineCardToBill()"></select>
+              </div>
+              <div class="row" style="margin-top:6px">
+                <input id="inCardLabel" type="text" placeholder="Card label (e.g. DISCOVER **** 0562)" style="flex:1" oninput="syncInlineCardToBill()">
+                <select id="inCardOwner" style="min-width:120px" onchange="syncInlineCardToBill()"></select>
+              </div>
+            </div>
+
+            <div class="row" style="margin-top:8px;margin-bottom:6px">
+              <label class="muted">Paid By <span style="color:#f87171">*</span>:</label>
+              <select id="paidBySelect" style="flex:1" onchange="currentBill.paidBy=this.value; updateOverlayHeaderMeta(); recalc()"></select>
+            </div>
+
+            <div class="row" style="margin-top:8px">
+              <label class="muted">Tax: <input id="editTax" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tax', this.value)"></label>
+              <label class="muted">Tip: <input id="editTip" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('tip', this.value)"></label>
+              <label class="muted">Fees: <input id="editFees" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('fees', this.value)"></label>
+              <label class="muted">Total: <input id="editTotal" type="number" step="0.01" class="price-in" onchange="updateHeaderNum('grand_total', this.value)"></label>
+              <button class="sm" onclick="syncTotalToSum()" title="Set Total = Subtotal + Tax + Tip + Fees">= Sum</button>
+            </div>
+
+            <div style="margin-top:10px">
+              <input id="editNotes" type="text" placeholder="Bill notes (e.g. Returned grapes, Charan's portion)" style="width:100%" oninput="currentBill.notes=this.value">
+            </div>
+
+            <div style="margin-top:12px">
+              <div class="row between">
+                <span class="muted">People in this bill:</span>
+                <div class="row">
+                  <button id="saveDefBtn" class="sm" onclick="saveCurrentAsDefaultPeople()">⭐ Save Default</button>
+                  <button id="quickAddPersonBtn" class="sm hidden" onclick="quickAddPerson()">+ Person</button>
+                </div>
+              </div>
+              <div id="billPeopleChips" class="row" style="margin-top:6px"></div>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+              <button id="btnSplit11" class="sm" onclick="splitAllEqually()">All 1:1</button>
+              <button id="btnSplit21" class="sm" onclick="splitAll2to1()">All 2:1</button>
+              <span id="splitModeBadge" class="badge info">Split: 1:1</span>
+              <button class="sm" onclick="addManualItemRow()">+ Item</button>
+              <span id="reconBadge" class="badge ok">Balanced</span>
+            </div>
+            <p class="muted" style="margin:6px 0 0">Tap a person to cycle Off → 1x → 2x. Tap 🔍 to look up an unclear item via Google Search.</p>
+            <p id="validationMsg" class="muted" style="color:#f87171;margin:6px 0 0"></p>
+          </div>
+
+          <div id="itemsList" class="card"></div>
+
+          <div class="card">
+            <div class="row between" style="margin-bottom:8px">
+              <h3 style="margin:0">Final Bill Breakdown</h3>
+              <div class="row" style="gap:6px">
+                <button class="sm wa" onclick="openShareModalForCurrentBill()">📤 Share Image</button>
+                <button class="sm" onclick="copyCurrentBillWhatsApp()">📋 Copy Text</button>
+              </div>
+            </div>
+            <div id="liveBreakdownTable" class="tbl-wrap"></div>
+            <div id="liveOverallSummary"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DRAGGABLE SPLIT DIVIDER -->
+      <div id="splitDivider" class="split-divider hidden" title="Drag to resize split">
+        <div class="split-grip"></div>
+      </div>
+
+      <!-- MULTI-PAGE LOSSLESS RECEIPT VIEWER PANE -->
+      <div id="receiptPane" class="receipt-pane hidden">
+        <div class="receipt-bar">
+          <div class="row" style="gap:4px">
+            <button class="sm" onclick="stepSplitZoom(-0.5)">－</button>
+            <button id="splitZoomPctBtn" class="sm" onclick="resetSplitZoom()">100%</button>
+            <button class="sm" onclick="stepSplitZoom(0.5)">＋</button>
+            <button class="sm" onclick="rotateSplitPhoto90()">↻ 90°</button>
+            <span id="splitPageNav" class="row hidden" style="gap:3px;margin-left:4px">
+              <button class="sm" onclick="stepSplitPage(-1)">◀</button>
+              <span id="splitPageLabel" class="badge info">1 / 1</span>
+              <button class="sm" onclick="stepSplitPage(1)">▶</button>
+            </span>
+          </div>
+          <div class="row" style="gap:4px">
+            <button id="splitDownloadBtn" class="sm hidden" onclick="downloadActiveSplitReceipt()">⬇️ Save</button>
+            <a id="splitDriveLink" class="hidden" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none;margin-right:4px">Drive ↗</a>
+            <button id="splitMaxBtn" class="sm pri" onclick="toggleMaximizeReceipt()" title="Maximize / Restore">⤢ Max</button>
+            <button class="sm" onclick="closeSplitReceipt()" title="Unsplit">✕ Unsplit</button>
+          </div>
+        </div>
+        <div id="splitZoomViewport" class="receipt-vp">
+          <div id="splitReceiptLoading" class="vp-status hidden">Loading receipt...</div>
+          <img id="splitZoomImg" class="zoom-img hidden" alt="Receipt">
+        </div>
+      </div>
+    </div>
+
+    <button id="fabReceiptBtn" class="fab-receipt hidden" onclick="toggleSplitReceipt()">🧾 View Bill</button>
+
+    <div class="overlay-foot">
+      <div id="totalsSummary" class="muted" style="margin-bottom:6px"></div>
+      <label id="swToggleWrap" class="row muted" style="margin-bottom:8px">
+        <input type="checkbox" id="pushSplitwiseChk"> Push custom split to Splitwise
+      </label>
+      <div class="row">
+        <button id="approveOverlayBtn" class="sm ok hidden" onclick="approveCurrentOverlayBill()">✅ Approve</button>
+        <button id="unverifyOverlayBtn" class="sm warn hidden" onclick="unverifyCurrentOverlayBill()">↩️ Unverify</button>
+        <button id="skipBillBtn" class="sm hidden" onclick="skipCurrentBill()">⏭️ Skip</button>
+        <button id="saveBillBtn" class="ok" style="flex:1" onclick="saveCurrentBill()">Save & Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC MODAL -->
+<div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="row between" style="margin-bottom:10px">
+      <strong id="modalTitle">Details</strong>
+      <button class="sm" onclick="closeModal()">✕ Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<nav>
+  <button id="nav-scan" class="active" onclick="showTab('scan', this)">📷 Scan</button>
+  <button id="nav-review" onclick="showTab('review', this)">✅ Review<span id="reviewBadge" class="nav-dot hidden">0</span></button>
+  <button id="nav-dash" onclick="showTab('dash', this)">📊 Bills</button>
+  <button id="nav-items" onclick="showTab('items', this)">🛒 Items</button>
+  <button id="nav-charts" onclick="showTab('charts', this)">📈 Charts</button>
+  <button id="nav-people" onclick="showTab('people', this)">👥 People</button>
+  <button id="nav-cards" onclick="showTab('cards', this)">💳 Cards</button>
+</nav>
+
+<script>if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const APP_URL = 'https://charan9t4.github.io/split/';
+const DEFAULT_CATEGORIES = ['Groceries', 'Child', 'Dining', 'Household', 'Personal Care', 'Clothes', 'Pharmacy', 'Electronics', 'Auto & Gas', 'Home & Decor', 'Pet', 'Other'];
+const DEFAULT_PAY_MODES = ['Physical Card', 'Apple Pay', 'Google Pay', 'Online', 'PayPal', 'PayPal Rewards', 'Cash', 'Other'];
+const PERM_LABELS = [
+  ['can_add_bills', 'Scan / Add & Edit Pending Bills'],
+  ['can_delete_bills', 'Delete Saved Bills'],
+  ['can_edit_verified', 'Edit Already-Verified Bills'],
+  ['can_manage_cards', 'Add / Edit / Delete Own Cards'],
+  ['can_settle_up', 'Record & Delete Settlement Lines'],
+  ['can_run_tools', 'Run Retroactive & AI Batch Tools']
+];
+
+let state = {
+  currentUser: '', role: 'Member', isAdmin: false, isSuperAdmin: false,
+  permissions: {}, payModes: DEFAULT_PAY_MODES, categories: DEFAULT_CATEGORIES,
+  people: [], cards: [], stores: [], settlements: [], bills: [], items: [], catalog: [], balances: []
+};
+let uploadMode = 'batch';
+let multiPageStage = [];
+let batchQueue = [];
+let selectedQueueIds = new Set();
+let selectedMyApproveIds = new Set();
+let selectedRemindIds = new Set();
+let selectedCardFilters = new Set();
+let selectedModeFilters = new Set();
+let reviewPersonFilter = 'ALL';
+let showAllVerified = false;
+let pendingDeepLinkBillId = '';
+let activeQueueId = null, currentBill = null, involved = new Set(), dupOverridden = false, isEditMode = false;
+let inlineCardType = 'main';
+let activeReceiptSource = null, activeLoadedReceipt = null;
+let splitPageState = { fileIdx: 0, totalFiles: 1, pdfPage: 1, pdfTotal: 1, pdfDoc: null };
+let modalPageState = { fileIdx: 0, totalFiles: 1, pdfPage: 1, pdfTotal: 1, pdfDoc: null, billId: '', driveUrl: '' };
+let receiptCache = {};
+let lookupCache = {};
+let zoomState = { scale: 1, x: 0, y: 0, rotate: 0 };
+let splitZoom = { scale: 1, x: 0, y: 0, rotate: 0 };
+let splitState = { active: false, maximized: false, ratio: Math.min(80, Math.max(20, Number(localStorage.getItem('splitRatio')) || 45)) };
+let lastShareArtifact = null, modalReceiptArtifact = null;
+let modalZoomCleanup = null;
+let aiCleanupState = { suggestions: [], offset: 0, hasMore: false, totalCandidates: 0 };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const isDesktop = () => window.innerWidth >= 900;
+const billDeepLink = (billId) => billId ? `${APP_URL}?billId=${encodeURIComponent(billId)}` : APP_URL;
+const getCategories = () => (state.categories && state.categories.length) ? state.categories : DEFAULT_CATEGORIES;
+const getPayModes = () => (state.payModes && state.payModes.length) ? state.payModes : DEFAULT_PAY_MODES;
+const fmtMoney = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sortBillsByDateDesc = (arr) => [...arr].sort((a, b) => String(b.Date || '').localeCompare(String(a.Date || '')) || String(b.Bill_ID || '').localeCompare(String(a.Bill_ID || '')));
+const hasPerm = (k) => Boolean(state.isAdmin || (state.permissions && state.permissions[k]));
+const modeIcon = (m) => {
+  const s = String(m || '');
+  if (s === 'Apple Pay') return '📱';
+  if (s === 'Google Pay') return '📲';
+  if (s === 'Online') return '🌐';
+  if (s === 'PayPal') return '🅿️';
+  if (s === 'PayPal Rewards') return '🎁';
+  if (s === 'Cash') return '💵';
+  if (s === 'Physical Card') return '💳';
+  return '🏷️';
+};
+
+// --- INDEXEDDB ---
+const IDB_NAME = 'ReceiptSplitterDB', IDB_STORE = 'batchFiles';
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbSet(k, v) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbGet(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readonly'); const r = tx.objectStore(IDB_STORE).get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbDel(k) { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function idbClearAll() { const db = await openIDB(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+
+function persistQueueMeta() {
+  const activeOnly = batchQueue.filter(q => q.status !== 'saved');
+  if (activeOnly.length === 0) { batchQueue = []; selectedQueueIds.clear(); localStorage.removeItem('batchQueueMeta'); }
+  else localStorage.setItem('batchQueueMeta', JSON.stringify(batchQueue));
+  renderBatchQueue();
+}
+function hasPendingBatchItems() { return batchQueue.some(q => q.status === 'pending' || q.status === 'ready') || multiPageStage.length > 0; }
+
+window.addEventListener('beforeunload', (e) => { if (hasPendingBatchItems()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('resize', () => { if (splitState.active) applySplitLayout(); });
+document.addEventListener('click', () => {
+  const dd = document.getElementById('billCardDdPanel');
+  if (dd && !dd.classList.contains('hidden')) dd.classList.add('hidden');
+});
+
+window.onload = async () => {
+  initSplitDivider();
+  initSplitZoomHandlers();
+  initDropAndPaste();
+  try { pendingDeepLinkBillId = new URLSearchParams(window.location.search).get('billId') || ''; } catch (_) {}
+  const url = localStorage.getItem('apiUrl'), pin = localStorage.getItem('apiPin');
+  if (!url || !pin) return openSettings(true);
+  await loadInitData(true);
+  checkSavedBatchRecovery();
+};
+
+function initDropAndPaste() {
+  const dz = document.getElementById('dropZone');
+  if (dz) {
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag-over'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag-over'); }));
+    dz.addEventListener('drop', e => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+  }
+  window.addEventListener('paste', e => {
+    const scanVisible = !document.getElementById('tab-scan').classList.contains('hidden');
+    const overlayOpen = !document.getElementById('billOverlay').classList.contains('hidden');
+    const modalOpen = !document.getElementById('modalBg').classList.contains('hidden');
+    if (!scanVisible || overlayOpen || modalOpen || !hasPerm('can_add_bills')) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    const files = [];
+    for (const it of items) {
+      if (it.kind === 'file') {
+        const f = it.getAsFile();
+        if (f && (f.type.startsWith('image/') || f.type === 'application/pdf')) files.push(f);
+      }
+    }
+    if (files.length) { e.preventDefault(); handleFiles(files); }
+  });
+}
+
+function checkSavedBatchRecovery() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('batchQueueMeta') || '[]');
+    const active = Array.isArray(saved) ? saved.filter(q => q.status === 'pending' || q.status === 'ready' || q.status === 'skipped') : [];
+    if (active.length > 0) {
+      batchQueue = active; renderBatchQueue();
+      document.getElementById('recoveryText').textContent = `${active.length} unfinished bill(s) remain in your queue. Resume or Start Fresh?`;
+      document.getElementById('recoveryCard').classList.remove('hidden');
+    } else localStorage.removeItem('batchQueueMeta');
+  } catch (_) {}
+}
+function resumeSavedBatch() { document.getElementById('recoveryCard').classList.add('hidden'); openNextPendingInQueue(); }
+async function startFreshBatch() {
+  if (hasPendingBatchItems() && !confirm('Clear current batch queue and start fresh?')) return;
+  batchQueue = []; multiPageStage = []; selectedQueueIds.clear(); activeQueueId = null; localStorage.removeItem('batchQueueMeta');
+  try { await idbClearAll(); } catch (_) {}
+  document.getElementById('recoveryCard').classList.add('hidden');
+  renderMultiPageStage(); renderBatchQueue();
+}
+
+function resetSessionState() {
+  selectedRemindIds.clear();
+  selectedMyApproveIds.clear();
+  selectedCardFilters.clear();
+  selectedModeFilters.clear();
+  reviewPersonFilter = 'ALL';
+  showAllVerified = false;
+  receiptCache = {};
+  lookupCache = {};
+  closeBillOverlay();
+  closeModal();
+}
+
+function openSettings(forceOpen) {
+  document.getElementById('apiUrl').value = localStorage.getItem('apiUrl') || '';
+  document.getElementById('apiPin').value = localStorage.getItem('apiPin') || '';
+  document.getElementById('closeSettingsBtn').classList.toggle('hidden', Boolean(forceOpen || !state.currentUser));
+  document.getElementById('settingsCard').classList.remove('hidden');
+}
+function closeSettings() { document.getElementById('settingsCard').classList.add('hidden'); }
+function saveSettings() {
+  localStorage.setItem('apiUrl', document.getElementById('apiUrl').value.trim());
+  localStorage.setItem('apiPin', document.getElementById('apiPin').value.trim());
+  document.getElementById('settingsCard').classList.add('hidden');
+  resetSessionState();
+  loadInitData(true);
+}
+
+// --- CLOUD-SYNCED DEFAULT PEOPLE ---
+function getDefaultPeopleList() {
+  const defs = state.people.filter(p => p.Default_Split !== false).map(p => p.Display_Name);
+  return defs.length ? defs : state.people.map(p => p.Display_Name);
+}
+async function saveCurrentAsDefaultPeople() {
+  const arr = Array.from(involved);
+  if (!arr.length) return alert('Select at least 1 person first.');
+  const btn = document.getElementById('saveDefBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    await Promise.all(state.people.map(p => {
+      const want = involved.has(p.Display_Name); p.Default_Split = want;
+      return api({ action: 'setPersonDefault', personId: p.Person_ID, isDefault: want });
+    }));
+    renderPeople(); btn.textContent = '✓ Saved!';
+    setTimeout(() => { btn.textContent = '⭐ Save Default'; btn.disabled = false; }, 1400);
+  } catch (e) { btn.disabled = false; btn.textContent = '⭐ Save Default'; alert('Save default failed: ' + e.message); }
+}
+async function togglePersonDefault(idx) {
+  if (!hasPerm('can_add_bills')) return alert('You do not have permission to change default split people.');
+  const p = state.people[idx], curDefs = getDefaultPeopleList(), nextVal = !(p.Default_Split !== false);
+  if (!nextVal && curDefs.length <= 1) return alert('Keep at least 1 default person.');
+  p.Default_Split = nextVal; renderPeople();
+  try { await api({ action: 'setPersonDefault', personId: p.Person_ID, isDefault: nextVal }); }
+  catch (e) { p.Default_Split = !nextVal; renderPeople(); alert('Failed to update default: ' + e.message); }
+}
+
+async function api(payload, timeoutMs = 60000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(localStorage.getItem('apiUrl'), {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...payload, pin: localStorage.getItem('apiPin') }), signal: ctrl.signal
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error);
+    return json.data;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Request timed out. Check Apps Script Executions.');
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+async function loadInitData(isUserSwitch) {
+  try {
+    state = await api({ action: 'getInitData' });
+    if (!state.categories || !state.categories.length) state.categories = DEFAULT_CATEGORIES;
+    if (!state.payModes || !state.payModes.length) state.payModes = DEFAULT_PAY_MODES;
+    if (!state.stores) state.stores = [];
+    if (!state.settlements) state.settlements = [];
+
+    const roleTag = state.isSuperAdmin ? 'Super Admin' : (state.isAdmin ? 'Admin' : 'Member');
+    document.getElementById('userBadge').innerHTML = `Signed in as: <strong>${esc(state.currentUser)}</strong> <span class="badge ${state.isAdmin?'ok':'info'}" style="margin-left:4px">${roleTag}</span>`;
+
+    // Apply role/permission UI gates
+    document.getElementById('scanNoPermMsg').classList.toggle('hidden', hasPerm('can_add_bills'));
+    document.getElementById('scanControlsCard').classList.toggle('hidden', !hasPerm('can_add_bills'));
+    document.getElementById('adminToolsGroup').classList.toggle('hidden', !hasPerm('can_run_tools'));
+    document.getElementById('verifySelectedBtn').classList.toggle('hidden', !hasPerm('can_run_tools'));
+    document.getElementById('settleUpBtn').classList.toggle('hidden', !hasPerm('can_settle_up'));
+    document.getElementById('addCatItemsBtn').classList.toggle('hidden', !hasPerm('can_add_bills'));
+    document.getElementById('addCardBtnWrap').classList.toggle('hidden', !hasPerm('can_manage_cards'));
+
+    renderStoresDatalist();
+    renderRecentSaved();
+    renderReviewFiltersInit();
+    renderReviewTab();
+    renderDashboardInit();
+    renderDashboard();
+    renderItemsAnalyticsInit();
+    renderItemsAnalytics();
+    renderChartsInit();
+    renderCharts();
+    renderPeople();
+    renderCardsInit(Boolean(isUserSwitch));
+    renderCards();
+
+    if (pendingDeepLinkBillId) {
+      const targetId = pendingDeepLinkBillId; pendingDeepLinkBillId = '';
+      try { history.replaceState(null, '', window.location.pathname); } catch (_) {}
+      const matched = state.bills.find(b => String(b.Bill_ID) === String(targetId));
+      const rev = matched ? (matched.Review_Status || {}) : {};
+      const statusLbl = rev[state.currentUser] === 'pending' ? 'Needs Review' : (Object.keys(rev).length && getPendingPeople(matched).length === 0 ? 'Verified' : 'Saved');
+      activeQueueId = null; openSavedBillOverlay(targetId, statusLbl);
+    }
+  } catch (e) {
+    // Clear old screen state if login failed
+    state.currentUser = ''; state.bills = []; state.items = []; state.cards = []; state.people = [];
+    document.getElementById('userBadge').textContent = 'Not connected';
+    document.getElementById('billsHistory').innerHTML = '';
+    document.getElementById('balancesList').innerHTML = '';
+    alert('Connection error: ' + e.message);
+    openSettings(true);
+  }
+}
+
+function renderStoresDatalist() {
+  const names = new Set();
+  (state.stores || []).forEach(s => { if (s.Canonical_Name) names.add(s.Canonical_Name.trim()); });
+  (state.bills || []).forEach(b => { if (b.Store) names.add(String(b.Store).trim()); });
+  document.getElementById('storesDatalist').innerHTML = Array.from(names).sort().map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+
+function renderRecentSaved() {
+  const card = document.getElementById('recentSavedCard');
+  const recent = sortBillsByDateDesc(state.bills).slice(0, 3);
+  if (!recent.length) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  document.getElementById('recentSavedList').innerHTML = recent.map(b =>
+    `<div class="row between" style="padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Saved')">
+      <div><strong>${esc(b.Store)}</strong> <span class="muted">${esc(b.Date)} • ${esc(b.Paid_By)}${b.Receipt_Count>1?` • ${b.Receipt_Count} pages`:''}</span></div>
+      <strong>${fmtMoney(b.Grand_Total)}</strong>
+    </div>`
+  ).join('');
+}
+
+function showTab(id, btn) {
+  ['scan','review','dash','items','charts','people','cards'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== id));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  (btn || document.getElementById('nav-'+id)).classList.add('active');
+  if (id === 'review') renderReviewTab();
+  if (id === 'dash') renderDashboard();
+  if (id === 'charts') renderCharts();
+  if (id === 'items') renderItemsAnalytics();
+  if (id === 'cards') renderCards();
+}
+
+function openModal(title, html) {
+  if (modalZoomCleanup) { modalZoomCleanup(); modalZoomCleanup = null; }
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.remove('hidden');
+}
+function closeModal() {
+  if (modalZoomCleanup) { modalZoomCleanup(); modalZoomCleanup = null; }
+  document.getElementById('modalBg').classList.add('hidden');
+}
+
+async function promptAddGlobalCategory(onCreated) {
+  if (!hasPerm('can_add_bills')) return alert('Permission required to add categories.');
+  const name = prompt('Enter new global category name (e.g. Maternity, Fitness, Utilities):');
+  if (!name || !name.trim()) return null;
+  try {
+    const res = await api({ action: 'addCategory', name: name.trim() });
+    state.categories = res.categories || state.categories;
+    renderItemsAnalyticsInit();
+    if (currentBill) renderItems();
+    if (onCreated) onCreated(res.category);
+    return res.category;
+  } catch (e) { alert('Could not add category: ' + e.message); return null; }
+}
+
+// --- LOSSLESS FILE PREP + SAMSUNG / IPHONE HEIC CONVERSION ---
+function base64ToUint8Array(base64) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function computeSha256(str) {
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8) + '_' + str.length;
+}
+
+async function convertHeicBlobToJpegBlob(blob) {
+  if (!window.HeicTo) throw new Error('HEIC decoder library did not load. Check internet connection.');
+  const fn = typeof window.HeicTo === 'function' ? window.HeicTo : (window.HeicTo.heicTo || window.HeicTo.default);
+  if (typeof fn !== 'function') throw new Error('HEIC decoder unavailable.');
+  const out = await fn({ blob, type: 'image/jpeg', quality: 0.94 });
+  return Array.isArray(out) ? out[0] : out;
+}
+
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1]);
+    r.onerror = () => rej(new Error('Could not read file.'));
+    r.readAsDataURL(blob);
+  });
+}
+
+async function prepareFileLossless(file) {
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  const isHeic = /heic|heif/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '');
+
+  if (isPdf) {
+    if (file.size > 12 * 1024 * 1024) throw new Error('PDF exceeds 12MB limit.');
+    const base64 = await blobToBase64(file);
+    return { base64, mimeType: 'application/pdf', hash: await computeSha256(base64), fileName: file.name || 'receipt.pdf' };
+  }
+
+  let workingBlob = file;
+  let mimeType = file.type || 'image/jpeg';
+  let fileName = file.name || 'receipt.jpg';
+
+  if (isHeic) {
+    workingBlob = await convertHeicBlobToJpegBlob(file);
+    mimeType = 'image/jpeg';
+    fileName = fileName.replace(/\.(heic|heif)$/i, '.jpg');
+  }
+
+  // Keep native untouched bytes if <= 6MB (lossless!). Gently cap only huge raw photos > 6MB.
+  if (workingBlob.size <= 6 * 1024 * 1024) {
+    const base64 = await blobToBase64(workingBlob);
+    return { base64, mimeType, hash: await computeSha256(base64), fileName };
+  }
+
+  // Gentle high-quality cap only for oversized >6MB camera photos
+  const objUrl = URL.createObjectURL(workingBlob);
+  try {
+    const img = await new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Image decode failed.')); im.src = objUrl;
+    });
+    const maxDim = 2600, scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const base64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+    return { base64, mimeType: 'image/jpeg', hash: await computeSha256(base64), fileName };
+  } finally { URL.revokeObjectURL(objUrl); }
+}
+
+// --- HIGH-DPI PDF PAGE RENDERER (2.6x SCALE, NO PAGE CAP) & HEIC ON-THE-FLY DECODER ---
+async function renderSinglePdfPage(pdfDoc, pageNum) {
+  const page = await pdfDoc.getPage(pageNum);
+  const vp = page.getViewport({ scale: 2.6 });
+  const c = document.createElement('canvas');
+  c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c.toDataURL('image/png');
+}
+
+async function resolveFileArtifact(source, fileIdx) {
+  if (!source) throw new Error('No receipt attached.');
+  if (source.type === 'local') {
+    const p = source.pages[fileIdx];
+    if (!p) throw new Error('Page not found.');
+    return await hydrateArtifactPreview(p);
+  }
+  if (source.type === 'saved') {
+    const cacheKey = `${source.billId}_${fileIdx}`;
+    let cached = receiptCache[cacheKey];
+    if (!cached) {
+      const res = await api({ action: 'getReceiptImage', billId: source.billId, pageIndex: fileIdx });
+      cached = {
+        base64: res.base64,
+        mimeType: res.mimeType || 'image/jpeg',
+        fileName: res.fileName || `Receipt_${source.billId}_p${fileIdx+1}.jpg`,
+        driveUrl: res.driveUrl || '',
+        pagesCount: res.pagesCount || 1,
+        previewUrl: '',
+        pdfDoc: null
+      };
+      receiptCache[cacheKey] = cached;
+    }
+    return await hydrateArtifactPreview(cached);
+  }
+  throw new Error('Unknown receipt source.');
+}
+
+async function hydrateArtifactPreview(art) {
+  if (art.mimeType === 'application/pdf') {
+    if (!art.pdfDoc) {
+      if (!window.pdfjsLib) throw new Error('PDF viewer library not loaded.');
+      art.pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(art.base64) }).promise;
+      art.pdfPagesCache = {};
+    }
+    return art;
+  }
+  if (!art.previewUrl) {
+    if (/heic|heif/i.test(art.mimeType || '')) {
+      const rawBlob = new Blob([base64ToUint8Array(art.base64)], { type: 'image/heic' });
+      const jpgBlob = await convertHeicBlobToJpegBlob(rawBlob);
+      const jpgB64 = await blobToBase64(jpgBlob);
+      art.previewUrl = `data:image/jpeg;base64,${jpgB64}`;
+    } else {
+      art.previewUrl = `data:${art.mimeType || 'image/jpeg'};base64,${art.base64}`;
+    }
+  }
+  return art;
+}
+
+function downloadReceiptArtifact(art) {
+  if (!art || !art.base64) return;
+  const bytes = base64ToUint8Array(art.base64);
+  const blob = new Blob([bytes], { type: art.mimeType || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = art.fileName || (art.mimeType === 'application/pdf' ? 'receipt.pdf' : 'receipt.jpg');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// --- MULTI-PAGE RESIZABLE SPLIT-SCREEN RECEIPT PANE ---
+function updateSplitPageControls() {
+  const nav = document.getElementById('splitPageNav'), lbl = document.getElementById('splitPageLabel');
+  const multiFiles = splitPageState.totalFiles > 1, multiPdf = splitPageState.pdfTotal > 1;
+  if (!multiFiles && !multiPdf) { nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  if (multiFiles && multiPdf) lbl.textContent = `File ${splitPageState.fileIdx+1}/${splitPageState.totalFiles} • Pg ${splitPageState.pdfPage}/${splitPageState.pdfTotal}`;
+  else if (multiFiles) lbl.textContent = `Page ${splitPageState.fileIdx+1} / ${splitPageState.totalFiles}`;
+  else lbl.textContent = `Page ${splitPageState.pdfPage} / ${splitPageState.pdfTotal}`;
+}
+
+async function stepSplitPage(delta) {
+  if (splitPageState.pdfTotal > 1) {
+    const nextPdf = splitPageState.pdfPage + delta;
+    if (nextPdf >= 1 && nextPdf <= splitPageState.pdfTotal) {
+      splitPageState.pdfPage = nextPdf;
+      return loadSplitReceiptImage(false);
+    }
+  }
+  const nextFile = splitPageState.fileIdx + delta;
+  if (nextFile >= 0 && nextFile < splitPageState.totalFiles) {
+    splitPageState.fileIdx = nextFile;
+    splitPageState.pdfPage = 1; splitPageState.pdfTotal = 1; splitPageState.pdfDoc = null;
+    return loadSplitReceiptImage(true);
+  }
+}
+
+async function loadSplitReceiptImage(reloadFile = true) {
+  const img = document.getElementById('splitZoomImg'), statusEl = document.getElementById('splitReceiptLoading');
+  const dlBtn = document.getElementById('splitDownloadBtn'), dLink = document.getElementById('splitDriveLink');
+  if (!img || !statusEl) return;
+
+  img.classList.add('hidden'); dlBtn.classList.add('hidden'); dLink.classList.add('hidden');
+  resetSplitZoom();
+
+  if (!activeReceiptSource) {
+    statusEl.textContent = 'No receipt attached to this bill.'; statusEl.classList.remove('hidden');
+    document.getElementById('splitPageNav').classList.add('hidden'); return;
+  }
+  statusEl.textContent = activeReceiptSource.type === 'saved' ? 'Loading full-quality receipt...' : 'Rendering full-quality preview...';
+  statusEl.classList.remove('hidden');
+
+  const reqToken = Date.now();
+  img.dataset.reqToken = String(reqToken);
+  try {
+    const art = await resolveFileArtifact(activeReceiptSource, splitPageState.fileIdx);
+    if (img.dataset.reqToken !== String(reqToken)) return;
+    activeLoadedReceipt = art;
+    splitPageState.totalFiles = activeReceiptSource.type === 'local' ? activeReceiptSource.pages.length : (art.pagesCount || activeReceiptSource.count || 1);
+
+    let displayUrl = '';
+    if (art.mimeType === 'application/pdf' && art.pdfDoc) {
+      splitPageState.pdfTotal = art.pdfDoc.numPages;
+      splitPageState.pdfPage = Math.max(1, Math.min(art.pdfDoc.numPages, splitPageState.pdfPage));
+      if (!art.pdfPagesCache[splitPageState.pdfPage]) {
+        statusEl.textContent = `Rendering crisp PDF page ${splitPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
+        art.pdfPagesCache[splitPageState.pdfPage] = await renderSinglePdfPage(art.pdfDoc, splitPageState.pdfPage);
+      }
+      if (img.dataset.reqToken !== String(reqToken)) return;
+      displayUrl = art.pdfPagesCache[splitPageState.pdfPage];
+    } else {
+      splitPageState.pdfTotal = 1; splitPageState.pdfPage = 1;
+      displayUrl = art.previewUrl;
+    }
+
+    updateSplitPageControls();
+    img.onload = () => resetSplitZoom();
+    img.onerror = () => {
+      img.classList.add('hidden');
+      statusEl.textContent = 'Could not decode image format. Click ⬇️ Save to view.';
+      statusEl.classList.remove('hidden');
+    };
+    img.src = displayUrl;
+    img.classList.remove('hidden'); statusEl.classList.add('hidden'); dlBtn.classList.remove('hidden');
+    const dUrl = art.driveUrl || activeReceiptSource.driveUrl || '';
+    if (state.isAdmin && dUrl) { dLink.href = dUrl; dLink.classList.remove('hidden'); }
+  } catch (e) {
+    if (img.dataset.reqToken !== String(reqToken)) return;
+    statusEl.textContent = 'Preview error: ' + e.message; statusEl.classList.remove('hidden');
+  }
+}
+function downloadActiveSplitReceipt() { downloadReceiptArtifact(activeLoadedReceipt); }
+
+function applySplitLayout() {
+  const sheet = document.getElementById('overlaySheet'), main = document.getElementById('overlayMain');
+  const divider = document.getElementById('splitDivider'), pane = document.getElementById('receiptPane');
+  const headerBtn = document.getElementById('viewReceiptBtn'), fabBtn = document.getElementById('fabReceiptBtn'), maxBtn = document.getElementById('splitMaxBtn');
+  const hasPhoto = Boolean(activeReceiptSource);
+  if (!hasPhoto) { splitState.active = false; splitState.maximized = false; }
+  sheet.classList.toggle('split-active', splitState.active);
+  main.classList.toggle('split-active', splitState.active);
+  main.classList.toggle('receipt-max', splitState.active && splitState.maximized);
+  divider.classList.toggle('hidden', !splitState.active || splitState.maximized);
+  pane.classList.toggle('hidden', !splitState.active);
+  headerBtn.classList.toggle('hidden', !hasPhoto);
+  headerBtn.textContent = splitState.active ? '🧾 Unsplit' : '🧾 Split View';
+  fabBtn.classList.toggle('hidden', !hasPhoto || splitState.active);
+  maxBtn.textContent = splitState.maximized ? '⤡ Restore' : '⤢ Max';
+  if (splitState.active && !splitState.maximized) {
+    if (isDesktop()) { pane.style.width = splitState.ratio + '%'; pane.style.height = 'auto'; }
+    else { pane.style.height = splitState.ratio + '%'; pane.style.width = 'auto'; }
+  } else { pane.style.width = ''; pane.style.height = ''; }
+}
+function toggleSplitReceipt() { if (!activeReceiptSource) return alert('No receipt file attached.'); splitState.active = !splitState.active; splitState.maximized = false; applySplitLayout(); if (splitState.active) loadSplitReceiptImage(true); }
+function closeSplitReceipt() { splitState.active = false; splitState.maximized = false; applySplitLayout(); }
+function toggleMaximizeReceipt() { splitState.maximized = !splitState.maximized; applySplitLayout(); }
+
+function initSplitDivider() {
+  const div = document.getElementById('splitDivider'), main = document.getElementById('overlayMain');
+  if (!div || !main) return;
+  let dragging = false;
+  const updatePos = (x, y) => {
+    const rect = main.getBoundingClientRect();
+    const pct = isDesktop() ? ((x - rect.left) / Math.max(rect.width, 1)) * 100 : ((rect.bottom - y) / Math.max(rect.height, 1)) * 100;
+    splitState.ratio = Math.min(80, Math.max(20, Math.round(pct)));
+    localStorage.setItem('splitRatio', String(splitState.ratio));
+    applySplitLayout();
+  };
+  div.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); }, { passive: false });
+  window.addEventListener('touchmove', e => { if (!dragging || !e.touches.length) return; e.preventDefault(); updatePos(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  window.addEventListener('touchend', () => { dragging = false; });
+  div.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+  window.addEventListener('mousemove', e => { if (!dragging) return; updatePos(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+
+function applySplitZoomTransform() {
+  const img = document.getElementById('splitZoomImg'), btn = document.getElementById('splitZoomPctBtn');
+  if (!img) return;
+  if (splitZoom.scale <= 1) { splitZoom.scale = 1; splitZoom.x = 0; splitZoom.y = 0; }
+  img.style.transform = `translate(${splitZoom.x}px, ${splitZoom.y}px) scale(${splitZoom.scale}) rotate(${splitZoom.rotate}deg)`;
+  if (btn) btn.textContent = `${Math.round(splitZoom.scale * 100)}%`;
+}
+function stepSplitZoom(d) { splitZoom.scale = Math.min(6, Math.max(1, splitZoom.scale + d)); applySplitZoomTransform(); }
+function rotateSplitPhoto90() { splitZoom.rotate = (splitZoom.rotate + 90) % 360; applySplitZoomTransform(); }
+function resetSplitZoom() { splitZoom = { scale: 1, x: 0, y: 0, rotate: 0 }; applySplitZoomTransform(); }
+
+function initSplitZoomHandlers() {
+  const vp = document.getElementById('splitZoomViewport'); if (!vp) return;
+  let startDist = 0, startScale = 1, dragging = false, startX = 0, startY = 0, lastTap = 0;
+  const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { dragging = false; startDist = dist(e.touches[0], e.touches[1]); startScale = splitZoom.scale; }
+    else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { splitZoom.scale = splitZoom.scale > 1.2 ? 1 : 2.5; splitZoom.x = 0; splitZoom.y = 0; applySplitZoomTransform(); }
+      lastTap = now;
+      if (splitZoom.scale > 1) { dragging = true; startX = e.touches[0].clientX - splitZoom.x; startY = e.touches[0].clientY - splitZoom.y; }
+    }
+  }, { passive: false });
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && startDist > 0) { e.preventDefault(); splitZoom.scale = Math.min(6, Math.max(1, startScale * (dist(e.touches[0], e.touches[1]) / startDist))); applySplitZoomTransform(); }
+    else if (e.touches.length === 1 && dragging && splitZoom.scale > 1) { e.preventDefault(); splitZoom.x = e.touches[0].clientX - startX; splitZoom.y = e.touches[0].clientY - startY; applySplitZoomTransform(); }
+  }, { passive: false });
+  vp.addEventListener('touchend', () => { dragging = false; startDist = 0; });
+  vp.addEventListener('wheel', e => { e.preventDefault(); stepSplitZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
+  vp.addEventListener('mousedown', e => { if (splitZoom.scale <= 1) return; dragging = true; startX = e.clientX - splitZoom.x; startY = e.clientY - splitZoom.y; });
+  window.addEventListener('mousemove', e => { if (!dragging) return; splitZoom.x = e.clientX - startX; splitZoom.y = e.clientY - startY; applySplitZoomTransform(); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+}
+
+// --- STANDALONE MULTI-PAGE LOSSLESS RECEIPT MODAL ---
+async function openReceiptModalForBill(billId) {
+  const b = state.bills.find(x => String(x.Bill_ID) === String(billId));
+  if (!b || !b.Has_Receipt) return alert('No receipt file attached to this bill.');
+  modalReceiptArtifact = null;
+  modalPageState = { fileIdx: 0, totalFiles: b.Receipt_Count || 1, pdfPage: 1, pdfTotal: 1, pdfDoc: null, billId: b.Bill_ID, driveUrl: b.Drive_URL || '' };
+  zoomState = { scale: 1, x: 0, y: 0, rotate: 0 };
+
+  openModal(`${b.Store || 'Receipt'} (${b.Date || ''})`, `
+    <div id="zoomViewport" class="zoom-viewport">
+      <div id="modalReceiptStatus" class="vp-status">Loading full-quality receipt...</div>
+      <img id="zoomImg" class="zoom-img hidden" alt="Receipt">
+    </div>
+    <div class="row between" style="margin-top:10px">
+      <div class="row" style="gap:6px">
+        <button class="sm" onclick="stepZoom(-0.5)">－</button>
+        <button id="zoomPctBtn" class="sm" onclick="resetZoom()">100%</button>
+        <button class="sm" onclick="stepZoom(0.5)">＋</button>
+        <button class="sm" onclick="rotatePhoto90()">↻ 90°</button>
+        <span id="modalPageNav" class="row hidden" style="gap:4px">
+          <button class="sm" onclick="stepModalPage(-1)">◀</button>
+          <span id="modalPageLabel" class="badge info">1 / 1</span>
+          <button class="sm" onclick="stepModalPage(1)">▶</button>
+        </span>
+      </div>
+      <div class="row" style="gap:8px">
+        <button id="modalDownloadReceiptBtn" class="sm hidden" onclick="downloadReceiptArtifact(modalReceiptArtifact)">⬇️ Save</button>
+        <a id="modalDriveLink" class="hidden" target="_blank" style="color:var(--pri);font-size:12px;text-decoration:none">Drive ↗</a>
+      </div>
+    </div>`);
+  initPhotoZoomHandlers();
+  await loadModalReceiptPage();
+}
+
+async function stepModalPage(delta) {
+  if (modalPageState.pdfTotal > 1) {
+    const nextPdf = modalPageState.pdfPage + delta;
+    if (nextPdf >= 1 && nextPdf <= modalPageState.pdfTotal) { modalPageState.pdfPage = nextPdf; return loadModalReceiptPage(); }
+  }
+  const nextFile = modalPageState.fileIdx + delta;
+  if (nextFile >= 0 && nextFile < modalPageState.totalFiles) {
+    modalPageState.fileIdx = nextFile; modalPageState.pdfPage = 1; modalPageState.pdfTotal = 1;
+    return loadModalReceiptPage();
+  }
+}
+
+async function loadModalReceiptPage() {
+  const img = document.getElementById('zoomImg'), st = document.getElementById('modalReceiptStatus');
+  const dl = document.getElementById('modalDownloadReceiptBtn'), dLink = document.getElementById('modalDriveLink');
+  const nav = document.getElementById('modalPageNav'), lbl = document.getElementById('modalPageLabel');
+  if (!img || !st) return;
+  img.classList.add('hidden'); st.textContent = 'Loading full-quality receipt...'; st.classList.remove('hidden');
+  resetZoom();
+  try {
+    const art = await resolveFileArtifact({ type: 'saved', billId: modalPageState.billId, count: modalPageState.totalFiles, driveUrl: modalPageState.driveUrl }, modalPageState.fileIdx);
+    modalReceiptArtifact = art;
+    modalPageState.totalFiles = art.pagesCount || modalPageState.totalFiles || 1;
+    let url = '';
+    if (art.mimeType === 'application/pdf' && art.pdfDoc) {
+      modalPageState.pdfTotal = art.pdfDoc.numPages;
+      modalPageState.pdfPage = Math.max(1, Math.min(art.pdfDoc.numPages, modalPageState.pdfPage));
+      if (!art.pdfPagesCache[modalPageState.pdfPage]) {
+        st.textContent = `Rendering crisp PDF page ${modalPageState.pdfPage} of ${art.pdfDoc.numPages}...`;
+        art.pdfPagesCache[modalPageState.pdfPage] = await renderSinglePdfPage(art.pdfDoc, modalPageState.pdfPage);
+      }
+      url = art.pdfPagesCache[modalPageState.pdfPage];
+    } else {
+      modalPageState.pdfTotal = 1; modalPageState.pdfPage = 1;
+      url = art.previewUrl;
+    }
+    const multiFiles = modalPageState.totalFiles > 1, multiPdf = modalPageState.pdfTotal > 1;
+    nav.classList.toggle('hidden', !multiFiles && !multiPdf);
+    if (multiFiles && multiPdf) lbl.textContent = `File ${modalPageState.fileIdx+1}/${modalPageState.totalFiles} • Pg ${modalPageState.pdfPage}/${modalPageState.pdfTotal}`;
+    else if (multiFiles) lbl.textContent = `Page ${modalPageState.fileIdx+1} / ${modalPageState.totalFiles}`;
+    else lbl.textContent = `Page ${modalPageState.pdfPage} / ${modalPageState.pdfTotal}`;
+
+    img.onload = () => resetZoom();
+    img.onerror = () => { img.classList.add('hidden'); st.textContent = 'Format not previewable. Click ⬇️ Save.'; st.classList.remove('hidden'); };
+    img.src = url; img.classList.remove('hidden'); st.classList.add('hidden');
+    if (dl) dl.classList.remove('hidden');
+    if (state.isAdmin && (art.driveUrl || modalPageState.driveUrl)) { dLink.href = art.driveUrl || modalPageState.driveUrl; dLink.classList.remove('hidden'); }
+  } catch (e) { st.textContent = 'Could not load receipt: ' + e.message; }
+}
+
+function applyZoomTransform() {
+  const img = document.getElementById('zoomImg'), btn = document.getElementById('zoomPctBtn'); if (!img) return;
+  if (zoomState.scale <= 1) { zoomState.scale = 1; zoomState.x = 0; zoomState.y = 0; }
+  img.style.transform = `translate(${zoomState.x}px, ${zoomState.y}px) scale(${zoomState.scale}) rotate(${zoomState.rotate}deg)`;
+  if (btn) btn.textContent = `${Math.round(zoomState.scale * 100)}%`;
+}
+function stepZoom(d) { zoomState.scale = Math.min(6, Math.max(1, zoomState.scale + d)); applyZoomTransform(); }
+function rotatePhoto90() { zoomState.rotate = (zoomState.rotate + 90) % 360; applyZoomTransform(); }
+function resetZoom() { zoomState = { scale: 1, x: 0, y: 0, rotate: 0 }; applyZoomTransform(); }
+
+function initPhotoZoomHandlers() {
+  const vp = document.getElementById('zoomViewport'); if (!vp) return;
+  let startDist = 0, startScale = 1, dragging = false, startX = 0, startY = 0, lastTap = 0;
+  const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { dragging = false; startDist = dist(e.touches[0], e.touches[1]); startScale = zoomState.scale; }
+    else if (e.touches.length === 1) { const now = Date.now(); if (now - lastTap < 300) { zoomState.scale = zoomState.scale > 1.2 ? 1 : 2.5; zoomState.x = 0; zoomState.y = 0; applyZoomTransform(); } lastTap = now; if (zoomState.scale > 1) { dragging = true; startX = e.touches[0].clientX - zoomState.x; startY = e.touches[0].clientY - zoomState.y; } }
+  }, { passive: false });
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 2 && startDist > 0) { e.preventDefault(); zoomState.scale = Math.min(6, Math.max(1, startScale * (dist(e.touches[0], e.touches[1]) / startDist))); applyZoomTransform(); }
+    else if (e.touches.length === 1 && dragging && zoomState.scale > 1) { e.preventDefault(); zoomState.x = e.touches[0].clientX - startX; zoomState.y = e.touches[0].clientY - startY; applyZoomTransform(); }
+  }, { passive: false });
+  vp.addEventListener('touchend', () => { dragging = false; startDist = 0; });
+  vp.addEventListener('wheel', e => { e.preventDefault(); stepZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
+  vp.addEventListener('mousedown', e => { if (zoomState.scale <= 1) return; dragging = true; startX = e.clientX - zoomState.x; startY = e.clientY - zoomState.y; });
+  const onMove = e => { if (!dragging) return; zoomState.x = e.clientX - startX; zoomState.y = e.clientY - startY; applyZoomTransform(); };
+  const onUp = () => { dragging = false; };
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  modalZoomCleanup = () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+}
+
+// --- EXACT INTEGER-CENT LARGEST-REMAINDER MATH ENGINE ---
+function distributeCentsByWeights(totalCents, weights) {
+  const n = weights.length, out = new Array(n).fill(0);
+  if (n === 0 || totalCents === 0) return out;
+  const sign = totalCents < 0 ? -1 : 1, absTotal = Math.abs(totalCents);
+  const absWeights = weights.map(w => Math.abs(Number(w) || 0));
+  const wSum = absWeights.reduce((a, b) => a + b, 0);
+  const effWeights = wSum > 0 ? absWeights : new Array(n).fill(1);
+  const effSum = effWeights.reduce((a, b) => a + b, 0);
+  const ideals = effWeights.map(w => absTotal * (w / effSum));
+  const floors = ideals.map(v => Math.floor(v));
+  let rem = absTotal - floors.reduce((a, b) => a + b, 0);
+  const order = ideals.map((v, i) => ({ i, frac: v - floors[i] })).sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < rem && k < order.length; k++) floors[order[k].i]++;
+  return floors.map(c => c * sign);
+}
+
+function computeSplitType(arr) {
+  const list = (arr || []).filter(Boolean);
+  if (!list.length) return '';
+  const counts = {};
+  list.forEach(p => { counts[p] = (counts[p] || 0) + 1; });
+  const people = Object.keys(counts);
+  if (people.length === 1) return 'Direct';
+  const maxW = Math.max(...Object.values(counts));
+  if (maxW === 1) return '1x';
+  if (maxW === 2) return '2x';
+  return 'Custom';
+}
+
+function syncTotalToSum() {
+  if (!currentBill) return;
+  const sub = (currentBill.items || []).reduce((s, it) => s + Math.round(Number(it.price || 0) * 100), 0);
+  const total = +((sub + Math.round(Number(currentBill.tax || 0) * 100) + Math.round(Number(currentBill.tip || 0) * 100) + Math.round(Number(currentBill.fees || 0) * 100)) / 100).toFixed(2);
+  currentBill.grand_total = total;
+  currentBill._manualTotalTouched = false;
+  document.getElementById('editTotal').value = total.toFixed(2);
+  recalc();
+}
+
+function recalc() {
+  const items = currentBill.items || [];
+  const taxCents = Math.round(Number(currentBill.tax || 0) * 100);
+  const extraCents = Math.round((Number(currentBill.tip || 0) + Number(currentBill.fees || 0)) * 100);
+
+  const taxableIdx = [], taxableWeights = [];
+  items.forEach((it, idx) => { if (it.is_taxable && Number(it.price || 0) !== 0) { taxableIdx.push(idx); taxableWeights.push(Number(it.price)); } });
+  const taxNoTaxableItems = taxCents > 0 && taxableIdx.length === 0 && items.length > 0;
+  const taxAlloc = distributeCentsByWeights(taxCents, taxableWeights);
+  const itemTaxCents = new Array(items.length).fill(0);
+  taxableIdx.forEach((idx, k) => { itemTaxCents[idx] = taxAlloc[k]; });
+  const extraAlloc = distributeCentsByWeights(extraCents, items.map(it => Number(it.price || 0)));
+
+  let subtotalCents = 0;
+  items.forEach(it => { subtotalCents += Math.round(Number(it.price || 0) * 100); });
+  currentBill.subtotal = +(subtotalCents / 100).toFixed(2);
+
+  if (currentBill._isManualNew && !currentBill._manualTotalTouched) {
+    currentBill.grand_total = +((subtotalCents + taxCents + extraCents) / 100).toFixed(2);
+    const tIn = document.getElementById('editTotal');
+    if (tIn) tIn.value = currentBill.grand_total.toFixed(2);
+  }
+
+  const carry = {}, personTotalsCents = {};
+  let sumSharesCents = 0, unassignedCount = 0;
+
+  items.forEach((it, idx) => {
+    const baseCents = Math.round(Number(it.price || 0) * 100);
+    const tCents = itemTaxCents[idx], eCents = extraAlloc[idx];
+    const lineCents = baseCents + tCents + eCents;
+    it.itemTax = +(tCents / 100).toFixed(2);
+    it.extraShare = +(eCents / 100).toFixed(2);
+    it.totalLine = +(lineCents / 100).toFixed(2);
+    it.splitType = computeSplitType(it.splitBetween);
+    it.shares = {};
+
+    if (!it.splitBetween || !it.splitBetween.length) { unassignedCount++; return; }
+    const counts = {}, uniq = [];
+    it.splitBetween.forEach(p => { if (!counts[p]) { counts[p] = 0; uniq.push(p); } counts[p]++; });
+    const totalW = it.splitBetween.length, sign = lineCents < 0 ? -1 : 1, absLine = Math.abs(lineCents);
+    const ideals = uniq.map(p => absLine * (counts[p] / totalW));
+    const bases = ideals.map(v => Math.floor(v));
+    let rem = absLine - bases.reduce((a, b) => a + b, 0);
+    if (rem > 0) {
+      const order = uniq.map((p, i) => ({ i, score: (ideals[i] - bases[i]) + (sign * (carry[p] || 0)) })).sort((a, b) => b.score - a.score);
+      for (let k = 0; k < rem && k < order.length; k++) bases[order[k].i]++;
+    }
+    uniq.forEach((p, i) => {
+      const signedShare = bases[i] * sign, signedIdeal = ideals[i] * sign;
+      carry[p] = (carry[p] || 0) + (signedIdeal - signedShare);
+      it.shares[p] = +(signedShare / 100).toFixed(2);
+      personTotalsCents[p] = (personTotalsCents[p] || 0) + signedShare;
+      sumSharesCents += signedShare;
+    });
+  });
+
+  const personTotals = {};
+  Object.keys(personTotalsCents).forEach(p => { personTotals[p] = +(personTotalsCents[p] / 100).toFixed(2); });
+  currentBill.personTotals = personTotals;
+  currentBill._sumShares = +(sumSharesCents / 100).toFixed(2);
+  currentBill._unassigned = unassignedCount;
+  const diff = +((sumSharesCents - Math.round(Number(currentBill.grand_total || 0) * 100)) / 100).toFixed(2);
+  currentBill._diff = diff;
+
+  updateSplitModeIndicator();
+  updateOverlayHeaderMeta();
+  renderItems();
+  renderLiveBreakdownTable();
+
+  const badge = document.getElementById('reconBadge'), vMsg = document.getElementById('validationMsg');
+  if (unassignedCount > 0) {
+    badge.className = 'badge err'; badge.textContent = `${unassignedCount} Unassigned`;
+    vMsg.textContent = 'Every item must be assigned to at least 1 person.';
+  } else if (taxNoTaxableItems) {
+    badge.className = 'badge err'; badge.textContent = 'Tax Unassigned';
+    vMsg.textContent = `Bill has ${fmtMoney(currentBill.tax)} tax, but 0 items have "Tax" checked.`;
+  } else if (Math.abs(diff) > 0.01) {
+    badge.className = 'badge err'; badge.textContent = `Mismatch: $${diff.toFixed(2)}`;
+    vMsg.textContent = `Split sum (${fmtMoney(currentBill._sumShares)}) ≠ Bill Total (${fmtMoney(currentBill.grand_total)}).`;
+  } else {
+    badge.className = 'badge ok'; badge.textContent = 'Balanced ($0.00 diff)';
+    vMsg.textContent = '';
+  }
+  document.getElementById('totalsSummary').innerHTML = Object.entries(personTotals).map(([k,v]) => `<strong>${esc(k)}:</strong> ${fmtMoney(v)}`).join(' • ') + ` &nbsp;|&nbsp; Total: <strong>${fmtMoney(currentBill.grand_total)}</strong>`;
+}
+
+function formatBillCardBadgeText(b) {
+  if (!b.Card_Label && !b.maskedLabel) return '';
+  const lbl = b.Card_Label || b.maskedLabel;
+  const pLbl = b.Parent_Card_Label || b.parentCardLabel || '';
+  const mode = b.Pay_Mode || b.payMode || '';
+  const isSub = b.Card_Is_Sub || b.cardIsSub;
+  if (isSub && pLbl) return `🏦 ${pLbl} • ${modeIcon(mode)} ${mode || 'Sub'} (${lbl})`;
+  return `${modeIcon(mode)} ${lbl}${mode ? ' • ' + mode : ''}`;
+}
+
+function updateOverlayHeaderMeta() {
+  if (!currentBill) return;
+  const store = (document.getElementById('editStore') && document.getElementById('editStore').value.trim()) || currentBill.store || 'New Bill';
+  const dt = (document.getElementById('editDate') && document.getElementById('editDate').value) || currentBill.date || '';
+  const paidBy = (document.getElementById('paidBySelect') && document.getElementById('paidBySelect').value) || currentBill.paidBy || 'Unassigned';
+  const cardTxt = formatBillCardBadgeText(currentBill) || '⚠️ Card Required';
+  document.getElementById('overlayTitle').textContent = store;
+  document.getElementById('overlayMetaStrip').innerHTML =
+    `<span class="meta-chip">📅 ${esc(dt || 'No date')}</span>` +
+    `<span class="meta-chip">👤 Paid by: <strong>${esc(paidBy)}</strong></span>` +
+    `<span class="meta-chip">${esc(cardTxt)}</span>` +
+    `<span class="meta-chip" style="color:#86efac"><strong>${fmtMoney(currentBill.grand_total)}</strong></span>` +
+    (currentBill.billId ? `<span class="muted" style="font-size:10px">${esc(currentBill.billId)}</span>` : '');
+}
+
+// --- CARD SELECTOR & INLINE MANDATORY SETUP IN BILL OVERLAY ---
+function getMainCardsList() { return state.cards.filter(c => !c.Parent_Card_Hash); }
+function getCardsByHash() { return Object.fromEntries(state.cards.map(c => [String(c.Card_Hash), c])); }
+
+function populateBillCardDropdown() {
+  const sel = document.getElementById('cardSelect');
+  if (!sel || !currentBill) return;
+  const curHash = String(currentBill.cardHash || ''), curLabel = String(currentBill.maskedLabel || '');
+  const savedCard = curHash ? state.cards.find(c => String(c.Card_Hash) === curHash) : null;
+
+  let html = `<option value="">-- Select Card / Payment Method (Required) --</option>`;
+  if (curHash && !savedCard) {
+    html += `<option value="${esc(curHash)}">🆕 ${esc(curLabel || 'New Detected Card')} (Complete Setup Below)</option>`;
+  }
+
+  // Group saved cards by User -> Main Card -> Sub-card
+  const owners = [...state.people.map(p => p.Display_Name), 'Any / Shared'];
+  const extraOwners = state.cards.map(c => c.Owner_Name).filter(o => o && !owners.includes(o));
+  const allOwners = Array.from(new Set([...owners, ...extraOwners]));
+
+  allOwners.forEach(owner => {
+    const uMains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
+    if (!uMains.length) return;
+    html += `<optgroup label="${esc(owner)}">`;
+    uMains.forEach(m => {
+      html += `<option value="${esc(m.Card_Hash)}">🏦 ${esc(m.Masked_Label)}${m.Pay_Mode ? ' [' + esc(m.Pay_Mode) + ']' : ''}</option>`;
+      const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+      subs.forEach(s => {
+        html += `<option value="${esc(s.Card_Hash)}">&nbsp;&nbsp;↳ ${modeIcon(s.Pay_Mode)} ${esc(s.Masked_Label)} (${esc(s.Pay_Mode || 'Sub-card')})</option>`;
+      });
+    });
+    html += `</optgroup>`;
+  });
+
+  sel.innerHTML = html;
+  sel.value = curHash;
+  renderInlineNewCardBox();
+}
+
+function renderInlineNewCardBox() {
+  const box = document.getElementById('inlineNewCardBox');
+  if (!box || !currentBill) return;
+  const curHash = String(currentBill.cardHash || '');
+  const savedCard = curHash ? state.cards.find(c => String(c.Card_Hash) === curHash) : null;
+  if (!curHash || savedCard) {
+    box.classList.add('hidden');
+    currentBill.newCardSetup = null;
+    return;
+  }
+  box.classList.remove('hidden');
+  const modes = getPayModes();
+  const defMode = currentBill.payMode || 'Physical Card';
+  inlineCardType = (defMode === 'Apple Pay' || defMode === 'Google Pay' || defMode === 'PayPal Rewards') ? 'sub' : 'main';
+  document.getElementById('inCardTypeMain').classList.toggle('on', inlineCardType === 'main');
+  document.getElementById('inCardTypeSub').classList.toggle('on', inlineCardType === 'sub');
+  document.getElementById('inCardParentWrap').classList.toggle('hidden', inlineCardType !== 'sub');
+
+  document.getElementById('inCardMode').innerHTML = modes.map(m => `<option value="${esc(m)}" ${m===defMode?'selected':''}>${esc(m)}</option>`).join('');
+  document.getElementById('inCardParent').innerHTML = '<option value="">-- Pick Parent Main Card --</option>' +
+    getMainCardsList().map(m => `<option value="${esc(m.Card_Hash)}">${esc(m.Owner_Name)} — ${esc(m.Masked_Label)}</option>`).join('');
+  document.getElementById('inCardLabel').value = currentBill.maskedLabel || '';
+  const curOwner = currentBill.paidBy || (state.currentUser !== 'Admin' ? state.currentUser : '');
+  document.getElementById('inCardOwner').innerHTML = '<option value="">Owner...</option><option value="Any / Shared">Any / Shared</option>' +
+    state.people.map(p => `<option value="${esc(p.Display_Name)}" ${p.Display_Name===curOwner?'selected':''}>${esc(p.Display_Name)}</option>`).join('');
+  document.getElementById('inCardOwner').disabled = (inlineCardType === 'sub');
+  syncInlineCardToBill();
+}
+
+function setInlineCardType(t) {
+  inlineCardType = t;
+  document.getElementById('inCardTypeMain').classList.toggle('on', t === 'main');
+  document.getElementById('inCardTypeSub').classList.toggle('on', t === 'sub');
+  document.getElementById('inCardParentWrap').classList.toggle('hidden', t !== 'sub');
+  document.getElementById('inCardOwner').disabled = (t === 'sub');
+  syncInlineCardToBill();
+}
+
+function syncInlineCardToBill() {
+  if (!currentBill) return;
+  const label = document.getElementById('inCardLabel').value.trim();
+  const mode = document.getElementById('inCardMode').value;
+  const parentHash = inlineCardType === 'sub' ? document.getElementById('inCardParent').value : '';
+  let owner = document.getElementById('inCardOwner').value;
+  if (inlineCardType === 'sub' && parentHash) {
+    const pCard = state.cards.find(c => String(c.Card_Hash) === String(parentHash));
+    if (pCard) {
+      owner = pCard.Owner_Name;
+      document.getElementById('inCardOwner').value = owner;
+      if (owner && owner !== 'Any / Shared') {
+        currentBill.paidBy = owner;
+        document.getElementById('paidBySelect').value = owner;
+      }
+      currentBill.parentCardLabel = pCard.Masked_Label;
+      currentBill.cardIsSub = true;
+    }
+  } else {
+    currentBill.parentCardLabel = '';
+    currentBill.cardIsSub = false;
+  }
+  currentBill.maskedLabel = label;
+  currentBill.payMode = mode;
+  currentBill.newCardSetup = { maskedLabel: label, payMode: mode, parentCardHash: parentHash, owner };
+  updateOverlayHeaderMeta();
+}
+
+function onBillCardChange() {
+  const sel = document.getElementById('cardSelect'), hash = sel.value;
+  currentBill.cardHash = hash;
+  const byHash = getCardsByHash(), matched = byHash[String(hash)];
+  if (matched) {
+    const parent = matched.Parent_Card_Hash ? (byHash[matched.Parent_Card_Hash] || matched) : matched;
+    currentBill.maskedLabel = matched.Masked_Label;
+    currentBill.parentCardHash = parent.Card_Hash;
+    currentBill.parentCardLabel = parent.Masked_Label;
+    currentBill.payMode = matched.Pay_Mode || '';
+    currentBill.cardIsSub = Boolean(matched.Parent_Card_Hash);
+    currentBill.newCardSetup = null;
+    if (parent.Owner_Name && parent.Owner_Name !== 'Any / Shared') {
+      document.getElementById('paidBySelect').value = parent.Owner_Name;
+      currentBill.paidBy = parent.Owner_Name;
+    }
+  } else if (!hash) {
+    currentBill.maskedLabel = ''; currentBill.parentCardHash = ''; currentBill.parentCardLabel = '';
+    currentBill.payMode = ''; currentBill.cardIsSub = false; currentBill.newCardSetup = null;
+  }
+  renderInlineNewCardBox();
+  updateOverlayHeaderMeta();
+  recalc();
+}
+
+function quickAddCardFromBill() {
+  openCardFormModal('', 'main', '', (saved) => {
+    currentBill.cardHash = saved.cardHash;
+    currentBill.maskedLabel = saved.maskedLabel;
+    currentBill.payMode = saved.payMode;
+    currentBill.parentCardHash = saved.effectiveParentHash;
+    currentBill.cardIsSub = Boolean(saved.parentCardHash);
+    if (saved.owner && saved.owner !== 'Any / Shared') {
+      currentBill.paidBy = saved.owner;
+      document.getElementById('paidBySelect').value = saved.owner;
+    }
+    populateBillCardDropdown();
+    updateOverlayHeaderMeta();
+  });
+}
+
+async function identifyCurrentStoreAI() {
+  const raw = document.getElementById('editStore').value.trim();
+  if (!raw) return alert('Type a store name first.');
+  const btn = document.getElementById('idStoreBtn');
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    const res = await api({ action: 'identifyStore', rawStore: raw });
+    document.getElementById('editStore').value = res.canonicalName;
+    currentBill.store = res.canonicalName;
+    updateOverlayHeaderMeta();
+    if (!state.stores.some(s => s.Canonical_Name === res.canonicalName)) {
+      state.stores.push({ Canonical_Name: res.canonicalName, Default_Category: res.defaultCategory });
+      renderStoresDatalist();
+    }
+    alert(`Identified store: "${res.canonicalName}"`);
+  } catch (e) { alert('Store lookup failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = '🔍 AI Store';
+}
+
+// --- BALANCE & CARD HEALTH CHECK MODAL (READ-ONLY FOR ALL MEMBERS) ---
+async function openBalanceHealthModal() {
+  openModal('🩺 Balance & Card Health Check', '<p class="muted">Auditing Bills, Items, and Card Assignments across your sheet...</p>');
+  try {
+    const h = await api({ action: 'auditBalanceHealth' });
+    const gapOk = Math.abs(h.gap) <= 0.01;
+    let html = `<div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;background:${gapOk?'#071a12':'#451a03'};border:1px solid ${gapOk?'var(--ok)':'var(--warn)'}">
+      <strong>${gapOk ? '✅ Ledger Balanced ($0.00 gap)' : `⚠️ Net Balance Gap Detected: ${fmtMoney(Math.abs(h.gap))}`}</strong>
+      <div class="muted" style="margin-top:4px">Total Paid (Bills): <strong>${fmtMoney(h.totalPaid)}</strong> &nbsp;•&nbsp; Total Shares (Items): <strong>${fmtMoney(h.totalShares)}</strong></div>
+    </div>`;
+
+    if (h.missingCardBills && h.missingCardBills.length > 0) {
+      html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">💳 Bills Missing Card / Payment Mode (${h.missingCardBills.length})</strong>` +
+        h.missingCardBills.map(m => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px">
+          <div><strong>${esc(m.store)}</strong> (${esc(m.date)}) • ${fmtMoney(m.grandTotal)} • ${esc(m.paidBy)}<div class="muted">${esc(m.reason)}</div></div>
+          <button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(m.billId)}','Assign Card')">Assign Card</button>
+        </div>`).join('') + `</div>`;
+    }
+
+    if (h.incompleteCards && h.incompleteCards.length > 0) {
+      html += `<div style="margin-bottom:10px"><strong style="color:#93c5fd">⚠️ Cards Missing Payment Mode or Placeholder # (${h.incompleteCards.length})</strong>` +
+        h.incompleteCards.map(c => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px">
+          <div><strong>${esc(c.maskedLabel)}</strong> (${esc(c.owner)})<div class="muted">${esc(c.reason)}</div></div>
+          ${hasPerm('can_manage_cards') ? `<button class="sm" onclick="closeModal(); openCardFormModal('${esc(c.cardHash)}')">✏️ Fix Card</button>` : ''}
+        </div>`).join('') + `</div>`;
+    }
+
+    if (h.orphanedCount > 0) {
+      html += `<div style="padding:10px;border-radius:8px;background:var(--card2);border:1px solid #f87171;margin-bottom:10px">
+        <div class="row between"><strong>🧹 Orphaned Item Rows (${h.orphanedCount} rows • ${fmtMoney(h.orphanedTotal)})</strong>
+        ${hasPerm('can_run_tools') ? `<button class="sm err" onclick="runCleanOrphanedItems()">Clean Orphans</button>` : ''}</div>
+      </div>`;
+    }
+
+    if (h.mismatchedBills.length > 0) {
+      html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">Bills Where Items ≠ Grand Total (${h.mismatchedBills.length})</strong>` +
+        h.mismatchedBills.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+          <div class="row between"><strong>${esc(m.store)} (${esc(m.date)})</strong><button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(m.billId)}','Fix Mismatch')">📋 Open & Fix</button></div>
+          <div class="muted" style="color:#fca5a5">${esc(m.reasons.join(' • '))}</div>
+        </div>`).join('') + `</div>`;
+    }
+
+    if (h.duplicateBills.length > 0) {
+      html += `<div style="margin-bottom:10px"><strong style="color:#93c5fd">Possible Duplicate Bills (${h.duplicateBills.length} group${h.duplicateBills.length>1?'s':''})</strong>` +
+        h.duplicateBills.map(grp => `<div style="padding:8px;background:var(--card2);border:1px solid var(--line);border-radius:8px;margin-top:6px">
+          ${grp.map(g => `<div class="row between" style="padding:4px 0">
+            <span><strong>${esc(g.store)}</strong> (${esc(g.date)}) • ${fmtMoney(g.grandTotal)} • Paid by ${esc(g.paidBy)}</span>
+            <div class="row" style="gap:4px">
+              <button class="sm" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(g.billId)}','Check Dup')">View</button>
+              ${hasPerm('can_delete_bills') ? `<button class="sm err" onclick="deleteSavedBillFromHealth('${esc(g.billId)}')">🗑️ Del</button>` : ''}
+            </div>
+          </div>`).join('')}
+        </div>`).join('') + `</div>`;
+    }
+
+    if (h.payerPendingBills.length > 0) {
+      html += `<div style="margin-bottom:10px"><strong style="color:#fde68a">Payer Stuck as Pending (${h.payerPendingBills.length})</strong>
+        <p class="muted" style="margin:4px 0">Run "🔄 Sync & Heal Reviews" in Admin Tools to auto-approve these.</p>` +
+        h.payerPendingBills.map(p => `<div class="muted">• ${esc(p.store)} (${esc(p.date)}) — Paid by ${esc(p.paidBy)}</div>`).join('') + `</div>`;
+    }
+
+    if (gapOk && !h.orphanedCount && !h.mismatchedBills.length && !h.duplicateBills.length && !h.payerPendingBills.length && !h.missingCardBills.length && !h.incompleteCards.length) {
+      html += `<p class="muted">✅ Everything is healthy — zero mismatches, orphans, missing cards, or duplicates.</p>`;
+    }
+    openModal('🩺 Balance & Card Health Check', html);
+  } catch (e) { openModal('Balance Health Error', `<p style="color:#f87171">${esc(e.message)}</p>`); }
+}
+
+async function runCleanOrphanedItems() {
+  if (!confirm('Remove all orphaned rows from the Items sheet?')) return;
+  try { const res = await api({ action: 'cleanOrphanedItems' }); alert(`Cleaned ${res.removed} orphaned row(s).`); await loadInitData(); openBalanceHealthModal(); }
+  catch (e) { alert('Clean failed: ' + e.message); }
+}
+
+async function deleteSavedBillFromHealth(billId) {
+  const b = state.bills.find(x => String(x.Bill_ID) === String(billId));
+  if (!confirm(`Delete "${b ? b.Store : billId}" (${billId})?`)) return;
+  try { await api({ action: 'deleteBill', billId }); await loadInitData(); openBalanceHealthModal(); }
+  catch (e) { alert('Delete failed: ' + e.message); }
+}
+
+// --- AI ITEM CLEANUP & MERGE PREVIEW MODAL ---
+async function openAiCleanupModal(offset = 0) {
+  if (!hasPerm('can_run_tools')) return alert('Admin or Tools permission required.');
+  openModal('✨ AI Identify, Merge & Recategorize', `<p class="muted">Analyzing batch (offset ${offset}) using Store + Item Code + Label + Cost + Google Search...</p>`);
+  try {
+    const res = await api({ action: 'previewAiItemCleanup', batchSize: 20, offset }, 90000);
+    aiCleanupState = { suggestions: res.suggestions || [], offset: res.nextOffset || 0, hasMore: Boolean(res.hasMore), totalCandidates: res.totalCandidates || 0 };
+    renderAiCleanupModalBody(res);
+  } catch (e) { openModal('AI Cleanup Error', `<p style="color:#f87171">${esc(e.message)}</p>`); }
+}
+
+function renderAiCleanupModalBody(res) {
+  const list = aiCleanupState.suggestions, cats = getCategories();
+  let html = `<div class="muted" style="margin-bottom:8px">Checked ${res.checkedCount} prioritized unique item(s) out of ${res.totalCandidates}. Review, edit, and check the changes you want to apply to past rows & catalog.</div>`;
+  if (!list.length) {
+    html += `<p class="muted">✅ No name or category issues found in this batch.</p>`;
+  } else {
+    html += `<div style="max-height:52dvh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--card2)">` +
+      list.map((s, idx) => {
+        const catOpts = cats.map(c => `<option value="${esc(c)}" ${c===s.suggestedCategory?'selected':''}>${esc(c)}</option>`).join('');
+        return `<div style="padding:8px 6px;border-bottom:1px solid var(--line)">
+          <div class="row" style="align-items:flex-start;gap:8px">
+            <input type="checkbox" id="aicChk_${idx}" checked style="margin-top:4px;transform:scale(1.15)">
+            <div style="flex:1;min-width:0">
+              <div class="muted">${esc(s.store || 'Unknown')} • ${fmtMoney(s.price)} • ${s.count}x &nbsp;|&nbsp; Old: <strong>${esc(s.oldName)}</strong> (${esc(s.oldCategory)})</div>
+              <div class="row" style="margin-top:5px">
+                <input type="text" id="aicName_${idx}" value="${esc(s.suggestedName)}" style="flex:2;min-width:150px;padding:5px 7px;font-size:13px">
+                <select id="aicCat_${idx}" style="flex:1;min-width:115px;padding:5px 6px;font-size:12.5px">${catOpts}</select>
+              </div>
+              <div class="muted" style="color:#93c5fd;margin-top:3px">${esc(s.reason || '')}</div>
+            </div>
+          </div>
+        </div>`;
+      }).join('') + `</div>`;
+  }
+  html += `<div class="row between" style="margin-top:10px">
+    ${list.length ? `<button class="ok" onclick="applySelectedAiCleanup()">✅ Apply Checked Changes</button>` : '<span></span>'}
+    ${aiCleanupState.hasMore ? `<button class="pri sm" onclick="openAiCleanupModal(${aiCleanupState.offset})">Scan Next 20 Items →</button>` : '<span class="muted">End of items list</span>'}
+  </div>`;
+  openModal('✨ AI Identify, Merge & Recategorize', html);
+}
+
+async function applySelectedAiCleanup() {
+  const changes = [];
+  aiCleanupState.suggestions.forEach((s, idx) => {
+    const chk = document.getElementById('aicChk_' + idx);
+    if (chk && chk.checked) {
+      changes.push({
+        store: s.store, itemCode: s.itemCode, oldName: s.oldName,
+        newName: document.getElementById('aicName_' + idx).value.trim() || s.oldName,
+        newCategory: document.getElementById('aicCat_' + idx).value || s.suggestedCategory
+      });
+    }
+  });
+  if (!changes.length) return alert('Select at least 1 change to apply.');
+  try {
+    const res = await api({ action: 'applyAiItemCleanup', changes }, 90000);
+    alert(`Applied! Updated ${res.updatedRows} past item row(s) and saved to Item Catalog.`);
+    await loadInitData();
+    if (aiCleanupState.hasMore) openAiCleanupModal(aiCleanupState.offset);
+    else closeModal();
+  } catch (e) { alert('Apply failed: ' + e.message); }
+}
+
+// --- CANVAS SUMMARY PNG GENERATOR + WHATSAPP SHARE ---
+function computeBillSummaryStats(bill) {
+  const peopleSet = new Set();
+  (bill.items || []).forEach(it => { (it.splitBetween || []).forEach(p => peopleSet.add(p)); Object.keys(it.shares || {}).forEach(p => peopleSet.add(p)); });
+  const cols = Array.from(peopleSet);
+  let commonTotal = 0, grandTotal = 0;
+  const commonByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+  const personalByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+  const overallByPerson = Object.fromEntries(cols.map(c => [c, 0]));
+  (bill.items || []).forEach(it => {
+    const uniq = Array.from(new Set(it.splitBetween || [])), lineTot = Number(it.totalLine || 0);
+    grandTotal += lineTot;
+    Object.entries(it.shares || {}).forEach(([p, v]) => { if (overallByPerson[p] !== undefined) overallByPerson[p] += Number(v); });
+    if (uniq.length > 1) {
+      commonTotal += lineTot;
+      Object.entries(it.shares || {}).forEach(([p, v]) => { if (commonByPerson[p] !== undefined) commonByPerson[p] += Number(v); });
+    } else if (uniq.length === 1 && personalByPerson[uniq[0]] !== undefined) {
+      personalByPerson[uniq[0]] += lineTot;
+    }
+  });
+  return { cols, commonTotal, grandTotal, commonByPerson, personalByPerson, overallByPerson };
+}
+
+function renderBillSummaryCanvas(bill) {
+  const { cols, commonTotal, grandTotal, commonByPerson, personalByPerson, overallByPerson } = computeBillSummaryStats(bill);
+  const items = bill.items || [];
+  const dpr = 2, pad = 28, itemColW = 260, personColW = 104, totalColW = 94;
+  const contentW = Math.max(660, itemColW + cols.length * personColW + totalColW);
+  const W = contentW + pad * 2, headerH = bill.notes ? 120 : 96, rowH = 34;
+  const tableH = 38 + items.length * rowH + 40, summaryH = 60 + cols.length * 32 + 54;
+  const H = pad + headerH + 16 + tableH + 20 + summaryH + 46;
+  const canvas = document.createElement('canvas'); canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+  const fitText = (txt, maxW) => { let s = String(txt || ''); if (ctx.measureText(s).width <= maxW) return s; while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; };
+  const roundRect = (x, y, w, h, r, fill, stroke) => {
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+  };
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+  let y = pad;
+  roundRect(pad, y, contentW, headerH, 12, '#1e293b', '#334155');
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(fitText(bill.store || 'Expense', contentW - 180), pad + 18, y + 36);
+  ctx.fillStyle = '#22c55e'; ctx.textAlign = 'right'; ctx.fillText(fmtMoney(bill.grand_total || grandTotal), pad + contentW - 18, y + 36);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '14px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`${bill.date || ''}  •  Paid by: ${bill.paidBy || '—'}  •  Items: ${items.length}`, pad + 18, y + 66);
+  if (bill.notes) { ctx.fillStyle = '#cbd5e1'; ctx.font = '13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.fillText(fitText('Note: ' + bill.notes, contentW - 36), pad + 18, y + 94); }
+  y += headerH + 16;
+  roundRect(pad, y, contentW, tableH, 12, '#1e293b', '#334155');
+  ctx.fillStyle = '#0b1220'; ctx.fillRect(pad + 1, y + 1, contentW - 2, 36);
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Item', pad + 14, y + 23);
+  const colStartX = pad + itemColW; ctx.textAlign = 'right';
+  cols.forEach((c, idx) => ctx.fillText(fitText(c, personColW - 10), colStartX + (idx + 1) * personColW - 8, y + 23));
+  ctx.fillText('Total', pad + contentW - 14, y + 23);
+  let ry = y + 38;
+  items.forEach((it, idx) => {
+    if (idx % 2 === 1) { ctx.fillStyle = 'rgba(15,23,42,0.45)'; ctx.fillRect(pad + 1, ry, contentW - 2, rowH); }
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(pad, ry); ctx.lineTo(pad + contentW, ry); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.font = '13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(fitText(it.name, itemColW - 24), pad + 14, ry + 22);
+    ctx.textAlign = 'right';
+    cols.forEach((p, cIdx) => {
+      const amt = Number((it.shares || {})[p] || 0), cnt = (it.splitBetween || []).filter(x => x === p).length;
+      const xRight = colStartX + (cIdx + 1) * personColW - 8;
+      if (!amt && !cnt) { ctx.fillStyle = '#64748b'; ctx.fillText('—', xRight, ry + 22); }
+      else { ctx.fillStyle = '#e2e8f0'; ctx.fillText(`$${amt.toFixed(2)}${cnt > 1 ? ' (' + cnt + 'x)' : ''}`, xRight, ry + 22); }
+    });
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(`$${Number(it.totalLine || 0).toFixed(2)}`, pad + contentW - 14, ry + 22);
+    ry += rowH;
+  });
+  ctx.fillStyle = '#0b1220'; ctx.fillRect(pad + 1, ry, contentW - 2, 39);
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pad, ry); ctx.lineTo(pad + contentW, ry); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Grand Total', pad + 14, ry + 25);
+  ctx.textAlign = 'right';
+  cols.forEach((p, cIdx) => ctx.fillText(`$${overallByPerson[p].toFixed(2)}`, colStartX + (cIdx + 1) * personColW - 8, ry + 25));
+  ctx.fillStyle = '#86efac'; ctx.fillText(`$${grandTotal.toFixed(2)}`, pad + contentW - 14, ry + 25);
+  y += tableH + 20;
+  roundRect(pad, y, contentW, summaryH, 12, '#071a12', '#22c55e');
+  ctx.fillStyle = '#86efac'; ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`FINAL TOTALS  (Shared Common Pool: ${fmtMoney(commonTotal)})`, pad + 18, y + 28);
+  let sy = y + 54;
+  cols.forEach(p => {
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(p, pad + 18, sy);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '13px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.fillText(`Personal $${personalByPerson[p].toFixed(2)}  +  Common $${commonByPerson[p].toFixed(2)}`, pad + 140, sy);
+    ctx.fillStyle = '#4ade80'; ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`$${overallByPerson[p].toFixed(2)}`, pad + contentW - 18, sy);
+    sy += 32;
+  });
+  ctx.fillStyle = '#64748b'; ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`Receipt Splitter AI${bill.billId ? '  •  ' + bill.billId : ''}`, pad + 4, H - 18);
+  ctx.textAlign = 'right'; ctx.fillText(billDeepLink(bill.billId), W - pad - 4, H - 18);
+  return canvas;
+}
+
+async function openShareModalForCurrentBill() {
+  recalc();
+  await showBillShareModal({
+    ...currentBill,
+    store: document.getElementById('editStore').value.trim() || currentBill.store || 'Expense',
+    date: document.getElementById('editDate').value || currentBill.date || todayISO(),
+    paidBy: document.getElementById('paidBySelect').value || currentBill.paidBy || '',
+    notes: document.getElementById('editNotes').value.trim()
+  });
+}
+async function openShareModalForBillId(billId) {
+  try { await showBillShareModal(await api({ action: 'getBillDetails', billId })); }
+  catch (e) { alert('Could not load bill for sharing: ' + e.message); }
+}
+async function showBillShareModal(bill) {
+  const canvas = renderBillSummaryCanvas(bill), dataUrl = canvas.toDataURL('image/png');
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  const safeStore = String(bill.store || 'Bill').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 24);
+  const fileName = `${bill.date || todayISO()}_${safeStore}_Split.png`;
+  const file = new File([blob], fileName, { type: 'image/png' });
+  const { overallByPerson } = computeBillSummaryStats(bill);
+  const totalsStr = Object.entries(overallByPerson).map(([k, v]) => `${k}: $${v.toFixed(2)}`).join(' | ');
+  const link = billDeepLink(bill.billId);
+  const caption = `${bill.store} (${bill.date}) — Total: $${Number(bill.grand_total).toFixed(2)} (Paid by ${bill.paidBy || '—'})\n${totalsStr}\nReview bill: ${link}`;
+  lastShareArtifact = { file, fileName, dataUrl, caption, link, title: `${bill.store} Split Summary` };
+  openModal('Share Bill Summary', `
+    <img src="${dataUrl}" class="share-preview" alt="Bill Summary">
+    <div class="muted" style="margin-bottom:8px;word-break:break-all">Link: <strong style="color:#93c5fd">${esc(link)}</strong></div>
+    <div class="row" style="margin-bottom:8px"><button class="wa" style="flex:1" onclick="triggerNativeImageShare()">📤 Share PNG + Link (WhatsApp)</button></div>
+    <div class="row">
+      <a href="https://wa.me/?text=${encodeURIComponent(caption)}" target="_blank" style="flex:1;text-decoration:none"><button class="sm" style="width:100%">💬 WhatsApp Text Only</button></a>
+      <button class="sm pri" onclick="downloadSummaryPng()">⬇️ Download PNG</button>
+      <button class="sm" onclick="copyText(lastShareArtifact.link)">🔗 Copy Link</button>
+    </div>`);
+}
+async function triggerNativeImageShare() {
+  if (!lastShareArtifact) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [lastShareArtifact.file] })) { await navigator.share({ files: [lastShareArtifact.file], title: lastShareArtifact.title, text: lastShareArtifact.caption }); return; }
+    if (navigator.share) { await navigator.share({ title: lastShareArtifact.title, text: lastShareArtifact.caption, url: lastShareArtifact.link }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  downloadSummaryPng(); alert('PNG downloaded! Drop it into WhatsApp along with the copied link.');
+}
+function downloadSummaryPng() { if (!lastShareArtifact) return; const a = document.createElement('a'); a.href = lastShareArtifact.dataUrl; a.download = lastShareArtifact.fileName; a.click(); }
+
+// --- RETROACTIVE TOOLS & AI AUDIT ---
+async function runRecalculatePastBills() {
+  if (!confirm('Recalculate all saved bills with the exact integer-cent math engine and backfill Split Types?')) return;
+  const st = document.getElementById('retroStatus'), btn = document.getElementById('btnRecalcPast');
+  btn.disabled = true; st.textContent = 'Recalculating past bills...';
+  try {
+    const res = await api({ action: 'recalculatePastBills' }, 90000);
+    st.textContent = `Done! Fixed cent math on ${res.billsFixed} bill(s) and updated ${res.itemRowsUpdated} item row(s).`;
+    await loadInitData();
+  } catch (e) { st.textContent = 'Error: ' + e.message; alert(e.message); }
+  btn.disabled = false;
+}
+
+async function runNormalizeStores() {
+  if (!confirm('Use AI to standardize duplicate store names across saved bills?')) return;
+  const st = document.getElementById('retroStatus'), btn = document.getElementById('btnNormStores');
+  btn.disabled = true; st.textContent = 'Normalizing store names with AI...';
+  try {
+    const res = await api({ action: 'syncAndNormalizeStores' }, 90000);
+    st.textContent = `Done! Normalized ${res.normalizedBills} bill(s) and registered ${res.storesRegistered} store(s).`;
+    await loadInitData();
+  } catch (e) { st.textContent = 'Error: ' + e.message; alert(e.message); }
+  btn.disabled = false;
+}
+
+async function runBackfillCategories() {
+  if (!confirm('Auto-categorize all currently blank past items using Gemini AI?')) return;
+  const st = document.getElementById('retroStatus'), btn = document.getElementById('btnCatPast');
+  btn.disabled = true;
+  let totalUpdated = 0, round = 0;
+  try {
+    while (round < 25) {
+      round++;
+      st.textContent = `Auto-categorizing batch ${round} (25 items/batch)...`;
+      const res = await api({ action: 'backfillItemCategories' }, 90000);
+      totalUpdated += res.updatedRows;
+      if (!res.remainingUnique || res.remainingUnique <= 0) {
+        st.textContent = `Done! Categorized ${totalUpdated} item row(s) across ${round} batch(es).`;
+        break;
+      }
+      st.textContent = `Categorized ${totalUpdated} rows so far (${res.remainingUnique} unique items remaining)...`;
+    }
+    await loadInitData();
+  } catch (e) { st.textContent = 'Stopped: ' + e.message; alert(e.message); }
+  btn.disabled = false;
+}
+
+async function runAiAuditBill(billId) {
+  openModal('AI Receipt Audit', '<p class="muted">Re-reading receipt page(s) from Drive with Gemini AI...</p>');
+  try {
+    const res = await api({ action: 'recheckBillWithAI', billId }, 90000);
+    const issuesHtml = res.issues.length
+      ? `<div style="padding:10px;background:#451a03;border:1px solid var(--warn);border-radius:8px;margin-bottom:10px"><strong style="color:#fde68a">⚠️ Discrepancies Found (${res.issues.length})</strong><ul style="margin:6px 0 0;padding-left:18px;font-size:13px">${res.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`
+      : `<div style="padding:10px;background:#071a12;border:1px solid var(--ok);border-radius:8px;margin-bottom:10px"><strong style="color:#86efac">✅ Totals & Item Count Match Receipt</strong></div>`;
+    const itemsHtml = (res.aiItems || []).map(it =>
+      `<div class="row between" style="padding:4px 0;border-bottom:1px solid var(--line);font-size:12px"><span>${esc(it.name)} <span class="muted">(${esc(it.category || 'Other')})</span></span><strong>${fmtMoney(it.price)} ${it.is_taxable ? '<span class="badge info">Tax</span>' : ''}</strong></div>`
+    ).join('');
+    openModal(`AI Audit: ${res.store} (${res.date})`, `
+      ${issuesHtml}
+      <div class="muted" style="margin-bottom:8px">Saved: <strong>${fmtMoney(res.savedGrandTotal)}</strong> (Tax ${fmtMoney(res.savedTax)}, ${res.savedCount} items) &nbsp;|&nbsp; AI Read: <strong>${fmtMoney(res.aiGrandTotal)}</strong> (Tax ${fmtMoney(res.aiTax)}, ${res.aiCount} items)</div>
+      <div style="max-height:42dvh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card2)">${itemsHtml || '<p class="muted">No items returned.</p>'}</div>
+      <div class="row" style="margin-top:10px"><button class="sm pri" onclick="closeModal(); activeQueueId=null; openSavedBillOverlay('${esc(billId)}','Audit Review')">📋 Open Bill to Edit</button></div>`);
+  } catch (e) { openModal('AI Audit Failed', `<p style="color:#f87171">${esc(e.message)}</p>`); }
+}
+function runAiAuditCurrentBill() { if (currentBill && currentBill.billId) runAiAuditBill(currentBill.billId); }
+// --- REVIEW TAB (BULK SELF-APPROVE + PERSON CHIPS + STICKY BARS) ---
+function getPendingPeople(bill) {
+  return Object.entries(bill.Review_Status || {}).filter(([_, st]) => st === 'pending').map(([name]) => name);
+}
+
+function renderReviewFiltersInit() {
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const mSel = document.getElementById('myRevMonthFilter'), prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
+
+  const pSel = document.getElementById('myRevPayerFilter'), prevP = pSel.value;
+  pSel.innerHTML = '<option value="ALL">All Payers</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  if (prevP) pSel.value = prevP;
+}
+
+function getVisibleMyReviewBills() {
+  const me = state.currentUser || '';
+  const mFilter = document.getElementById('myRevMonthFilter') ? document.getElementById('myRevMonthFilter').value : 'ALL';
+  const pFilter = document.getElementById('myRevPayerFilter') ? document.getElementById('myRevPayerFilter').value : 'ALL';
+  const hideSettled = document.getElementById('myRevHideSettledChk') && document.getElementById('myRevHideSettledChk').checked;
+  const latestCutoff = getLatestSettlementDate();
+  return sortBillsByDateDesc(state.bills.filter(b => {
+    const rev = b.Review_Status || {};
+    if (rev[me] !== 'pending') return false;
+    if (hideSettled && latestCutoff && String(b.Date || '') <= latestCutoff) return false;
+    if (mFilter !== 'ALL' && !String(b.Date || '').startsWith(mFilter)) return false;
+    if (pFilter !== 'ALL' && b.Paid_By !== pFilter) return false;
+    return true;
+  }));
+}
+
+function getVisibleWaitingBills() {
+  const me = state.currentUser || '';
+  const hideSettled = document.getElementById('reviewHideSettledChk') && document.getElementById('reviewHideSettledChk').checked;
+  const latestCutoff = getLatestSettlementDate();
+  return sortBillsByDateDesc(state.bills.filter(b => {
+    const rev = b.Review_Status || {};
+    if (!Object.keys(rev).length || rev[me] === 'pending') return false;
+    const pend = getPendingPeople(b);
+    if (!pend.length) return false;
+    if (hideSettled && latestCutoff && String(b.Date || '') <= latestCutoff) return false;
+    if (reviewPersonFilter !== 'ALL' && !pend.includes(reviewPersonFilter)) return false;
+    return true;
+  }));
+}
+
+function renderReviewTab() {
+  const me = state.currentUser || '';
+  const hideSettledW = document.getElementById('reviewHideSettledChk') && document.getElementById('reviewHideSettledChk').checked;
+  const latestCutoff = getLatestSettlementDate();
+  let totalMyPending = 0;
+  const allWaiting = [], verified = [];
+
+  sortBillsByDateDesc(state.bills).forEach(b => {
+    const rev = b.Review_Status || {};
+    if (!Object.keys(rev).length) return;
+    const pendingList = getPendingPeople(b);
+    if (rev[me] === 'pending') totalMyPending++;
+    else if (pendingList.length > 0) {
+      if (!hideSettledW || !latestCutoff || String(b.Date || '') > latestCutoff) allWaiting.push(b);
+    } else verified.push(b);
+  });
+
+  const badge = document.getElementById('reviewBadge');
+  badge.textContent = totalMyPending;
+  badge.classList.toggle('hidden', totalMyPending === 0);
+
+  const needsMineVisible = getVisibleMyReviewBills();
+  document.getElementById('needsMyReviewCount').textContent = needsMineVisible.length;
+
+  document.getElementById('needsMyReviewList').innerHTML = needsMineVisible.map(b => {
+    const myShare = fmtMoney((b.Person_Totals || {})[me] || 0);
+    const checked = selectedMyApproveIds.has(String(b.Bill_ID));
+    const receiptBtn = b.Has_Receipt ? `<button class="sm" onclick="openReceiptModalForBill('${esc(b.Bill_ID)}')">🧾 Receipt${b.Receipt_Count>1?' ('+b.Receipt_Count+')':''}</button>` : '';
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="row" style="align-items:flex-start">
+        <input type="checkbox" ${checked?'checked':''} onchange="toggleMyApproveSelect('${esc(b.Bill_ID)}', this.checked)" style="margin-top:4px;transform:scale(1.15)">
+        <div style="flex:1;min-width:0">
+          <div class="row between"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><span class="badge warn">Your share: ${myShare}</span></div>
+          <div class="muted" style="margin:3px 0">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div>
+          <div class="row" style="margin-top:6px">
+            <button class="sm ok" onclick="approveBillQuick('${esc(b.Bill_ID)}')">✅ Approve Split</button>
+            <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Needs Review')">📋 Review / Edit</button>
+            <button class="sm wa" onclick="openShareModalForBillId('${esc(b.Bill_ID)}')">📤 Share</button>
+            ${receiptBtn}
+          </div>
+        </div>
+      </div></div>`;
+  }).join('') || '<p class="muted">No bills waiting for your review.</p>';
+
+  const pendCounts = {};
+  allWaiting.forEach(b => getPendingPeople(b).forEach(p => { pendCounts[p] = (pendCounts[p] || 0) + 1; }));
+  if (reviewPersonFilter !== 'ALL' && !pendCounts[reviewPersonFilter]) reviewPersonFilter = 'ALL';
+  document.getElementById('reviewPersonFilterChips').innerHTML =
+    `<span class="pill sm-chip ${reviewPersonFilter==='ALL'?'on':''}" onclick="reviewPersonFilter='ALL'; renderReviewTab()">All (${allWaiting.length})</span>` +
+    Object.entries(pendCounts).sort((a,b) => b[1]-a[1]).map(([p, cnt]) =>
+      `<span class="pill sm-chip ${reviewPersonFilter===p?'on':''}" onclick="reviewPersonFilter='${esc(p)}'; renderReviewTab()">${esc(p)} (${cnt})</span>`
+    ).join('');
+
+  const waitingVisible = getVisibleWaitingBills();
+  document.getElementById('waitingOthersCount').textContent = waitingVisible.length;
+
+  document.getElementById('waitingOthersList').innerHTML = waitingVisible.map(b => {
+    const pendingList = getPendingPeople(b), checked = selectedRemindIds.has(String(b.Bill_ID));
+    const remNote = b.Last_Reminded_At ? ` • Reminded ${new Date(b.Last_Reminded_At).toLocaleDateString()}` : '';
+    const receiptBtn = b.Has_Receipt ? `<button class="sm" onclick="openReceiptModalForBill('${esc(b.Bill_ID)}')">🧾 Receipt${b.Receipt_Count>1?' ('+b.Receipt_Count+')':''}</button>` : '';
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="row" style="align-items:flex-start">
+        <input type="checkbox" ${checked?'checked':''} onchange="toggleRemindSelect('${esc(b.Bill_ID)}', this.checked)" style="margin-top:4px;transform:scale(1.15)">
+        <div style="flex:1;min-width:0">
+          <div class="row between"><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><span class="badge info">Pending: ${esc(pendingList.join(', '))}</span></div>
+          <div class="muted">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}${remNote}</div>
+          <div class="row" style="margin-top:5px">
+            <button class="sm" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Waiting')">📋 View / Edit</button>
+            <button class="sm wa" onclick="openShareModalForBillId('${esc(b.Bill_ID)}')">📤 Share PNG</button>
+            ${receiptBtn}
+          </div>
+        </div>
+      </div></div>`;
+  }).join('') || '<p class="muted">No bills waiting on others for this filter.</p>';
+
+  document.getElementById('verifiedBillsCount').textContent = verified.length;
+  const toggleBtn = document.getElementById('toggleAllVerifiedBtn');
+  if (verified.length > 20) {
+    toggleBtn.classList.remove('hidden');
+    toggleBtn.textContent = showAllVerified ? 'Show Less' : `Show All (${verified.length})`;
+  } else toggleBtn.classList.add('hidden');
+
+  const verifiedSlice = showAllVerified ? verified : verified.slice(0, 20);
+  document.getElementById('verifiedBillsList').innerHTML = verifiedSlice.map(b =>
+    `<div style="padding:9px 0;border-top:1px solid var(--line)">
+      <div class="row between" style="cursor:pointer" onclick="activeQueueId=null; openSavedBillOverlay('${esc(b.Bill_ID)}','Verified')">
+        <div><strong>${esc(b.Store)} (${fmtMoney(b.Grand_Total)})</strong><div class="muted">${esc(b.Date)} • Paid by ${esc(b.Paid_By)}</div></div>
+        <span class="badge ok">Verified</span>
+      </div>
+      <div class="row" style="margin-top:5px">
+        <button class="sm wa" onclick="openShareModalForBillId('${esc(b.Bill_ID)}')">📤 Share PNG</button>
+        ${b.Has_Receipt ? `<button class="sm" onclick="openReceiptModalForBill('${esc(b.Bill_ID)}')">🧾 Receipt${b.Receipt_Count>1?' ('+b.Receipt_Count+')':''}</button>` : ''}
+        <button class="sm" onclick="viewHistoryModal('${esc(b.Bill_ID)}')">🕒 History</button>
+        <button class="sm warn" onclick="unverifyBillQuick('${esc(b.Bill_ID)}')">↩️ Unverify</button>
+      </div>
+    </div>`
+  ).join('') || '<p class="muted">No verified bills yet.</p>';
+
+  updateMyApproveBar();
+  updateRemindBar();
+}
+
+function toggleMyApproveSelect(billId, checked) { if (checked) selectedMyApproveIds.add(String(billId)); else selectedMyApproveIds.delete(String(billId)); updateMyApproveBar(); }
+function toggleSelectAllMyReview() {
+  const visible = getVisibleMyReviewBills();
+  const allSel = visible.length > 0 && visible.every(b => selectedMyApproveIds.has(String(b.Bill_ID)));
+  visible.forEach(b => { if (allSel) selectedMyApproveIds.delete(String(b.Bill_ID)); else selectedMyApproveIds.add(String(b.Bill_ID)); });
+  renderReviewTab();
+}
+function clearMyApproveSelection() { selectedMyApproveIds.clear(); renderReviewTab(); }
+function updateMyApproveBar() {
+  document.getElementById('myApproveBar').classList.toggle('hidden', selectedMyApproveIds.size === 0);
+  document.getElementById('myApproveSelCount').textContent = `${selectedMyApproveIds.size} bill(s) ready to approve`;
+}
+async function approveSelectedMyBills() {
+  const ids = Array.from(selectedMyApproveIds); if (!ids.length) return;
+  if (!confirm(`Approve your split on ${ids.length} selected bill(s)?`)) return;
+  try {
+    const res = await api({ action: 'approveMultipleBills', billIds: ids });
+    alert(`Approved ${res.approvedCount} bill(s).`);
+    selectedMyApproveIds.clear(); await loadInitData();
+  } catch (e) { alert('Bulk approve failed: ' + e.message); }
+}
+
+function toggleShowAllVerified() { showAllVerified = !showAllVerified; renderReviewTab(); }
+function toggleRemindSelect(billId, isChecked) { if (isChecked) selectedRemindIds.add(String(billId)); else selectedRemindIds.delete(String(billId)); updateRemindBar(); }
+function toggleSelectAllWaiting() {
+  const waiting = getVisibleWaitingBills();
+  const allSelected = waiting.length > 0 && waiting.every(b => selectedRemindIds.has(String(b.Bill_ID)));
+  waiting.forEach(b => { if (allSelected) selectedRemindIds.delete(String(b.Bill_ID)); else selectedRemindIds.add(String(b.Bill_ID)); });
+  renderReviewTab();
+}
+function clearReminderSelection() { selectedRemindIds.clear(); renderReviewTab(); }
+function updateRemindBar() { document.getElementById('remindBar').classList.toggle('hidden', selectedRemindIds.size === 0); document.getElementById('remindSelCount').textContent = `${selectedRemindIds.size} bill(s) selected`; }
+
+async function verifySelectedBills() {
+  const ids = Array.from(selectedRemindIds); if (!ids.length) return;
+  if (!confirm(`Mark ${ids.length} selected bill(s) as Verified for all members?`)) return;
+  try { const res = await api({ action: 'bulkVerifyBills', billIds: ids }); alert(`Marked ${res.verifiedCount} bill(s) as Verified.`); selectedRemindIds.clear(); await loadInitData(); }
+  catch (e) { alert('Verify failed: ' + e.message); }
+}
+async function approveBillQuick(billId) { try { await api({ action: 'approveBillReview', billId }); await loadInitData(); } catch (e) { alert('Approve failed: ' + e.message); } }
+async function approveCurrentOverlayBill() { if (!currentBill || !currentBill.billId) return; try { await api({ action: 'approveBillReview', billId: currentBill.billId }); await loadInitData(); closeBillOverlay(); } catch (e) { alert('Approve failed: ' + e.message); } }
+async function unverifyBillQuick(billId) { const reason = prompt('Reopen this verified bill for review? Optional reason:', ''); if (reason === null) return; try { await api({ action: 'unverifyBillReview', billId, reason }); await loadInitData(); } catch (e) { alert('Unverify failed: ' + e.message); } }
+async function unverifyCurrentOverlayBill() { if (!currentBill || !currentBill.billId) return; const reason = prompt('Reopen this verified bill for review? Optional reason:', ''); if (reason === null) return; try { await api({ action: 'unverifyBillReview', billId: currentBill.billId, reason }); await loadInitData(); closeBillOverlay(); } catch (e) { alert('Unverify failed: ' + e.message); } }
+async function runBackfillReviews() {
+  try { const res = await api({ action: 'backfillReviewStatuses' }); alert(`Initialized ${res.updated} past bill(s) and auto-healed${res.fixedPayers || 0} payer/solo-pending bill(s).`); loadInitData(); }
+  catch (e) { alert('Sync failed: ' + e.message); }
+}
+async function runBulkVerifyAll() { if (!confirm('Mark ALL currently pending bills as Verified?')) return; try { const res = await api({ action: 'bulkVerifyBills', billIds: [] }); alert(`Marked ${res.verifiedCount} bill(s) as Verified.`); loadInitData(); } catch (e) { alert('Verify failed: ' + e.message); } }
+
+async function sendSelectedEmails() {
+  const ids = Array.from(selectedRemindIds); if (!ids.length) return;
+  if (!confirm(`Send grouped email reminder(s) for ${ids.length} selected bill(s)?`)) return;
+  try {
+    const res = await api({ action: 'sendReviewEmailReminders', billIds: ids });
+    let msg = res.sentTo.length ? `Sent to: ${res.sentTo.join(', ')}` : 'No emails sent.';
+    if (res.skippedNoEmail.length) msg += `\nSkipped (no email saved): ${res.skippedNoEmail.join(', ')}`;
+    alert(msg); selectedRemindIds.clear(); loadInitData();
+  } catch (e) { alert('Email failed: ' + e.message); }
+}
+
+function openWhatsAppReminders() {
+  const ids = Array.from(selectedRemindIds); if (!ids.length) return;
+  const phoneMap = Object.fromEntries(state.people.map(p => [p.Display_Name, String(p.Phone || '').replace(/\D/g, '')]));
+  const selectedBills = state.bills.filter(b => ids.includes(String(b.Bill_ID)));
+  const groupLines = selectedBills.map(b => `• ${b.Store} (${b.Date}) —${fmtMoney(b.Grand_Total)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
+  const groupWaUrl = `https://wa.me/?text=${encodeURIComponent(`Pending bills to review on Receipt Splitter:\n${groupLines}`)}`;
+  const digest = {};
+  selectedBills.forEach(b => { getPendingPeople(b).forEach(person => { if (!digest[person]) digest[person] = []; digest[person].push(b); }); });
+  const perPersonHtml = Object.entries(digest).map(([person, bills]) => {
+    const lines = bills.map(b => `• ${b.Store} (${b.Date}): ${fmtMoney(b.Grand_Total)} — Your share:${fmtMoney((b.Person_Totals || {})[person] || 0)}\n  ${billDeepLink(b.Bill_ID)}`).join('\n');
+    const phone = phoneMap[person];
+    const waUrl = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${person}, please review ${bills.length} pending bill(s):\n${lines}`)}` : `https://wa.me/?text=${encodeURIComponent(`Hi ${person}, please review ${bills.length} pending bill(s):\n${lines}`)}`;
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row between"><strong>${esc(person)} (${bills.length} bill${bills.length>1?'s':''})</strong><a href="${esc(waUrl)}" target="_blank" style="text-decoration:none"><button class="sm wa">💬 WhatsApp</button></a></div><div class="muted" style="margin-top:4px">${phone ? 'Direct chat: +' + esc(phone) : 'Opens WhatsApp contact/group picker'}</div></div>`;
+  }).join('');
+  openModal('Send WhatsApp Reminders', `<div style="padding:10px;background:#071a12;border:1px solid var(--ok);border-radius:8px;margin-bottom:10px"><div class="row between"><div><strong>Share to WhatsApp Group / Any Contact</strong><div class="muted">No phone number required</div></div><a href="${esc(groupWaUrl)}" target="_blank" style="text-decoration:none"><button class="sm wa">💬 Pick Group</button></a></div></div>${perPersonHtml || '<p class="muted">No pending recipients found.</p>'}`);
+}
+
+// --- MULTI-PAGE UPLOAD, STAGING & BATCH QUEUE ---
+function setUploadMode(mode) {
+  uploadMode = mode;
+  document.getElementById('modeBatchBtn').classList.toggle('on', mode === 'batch');
+  document.getElementById('modeMultiBtn').classList.toggle('on', mode === 'multi');
+  document.getElementById('dropZoneTitle').textContent = mode === 'multi'
+    ? '🧩 Drop, pick, or Ctrl+V 2–3+ screenshots for ONE single bill'
+    : 'Click or drop receipt images / PDFs (Full Quality • HEIC Supported)';
+  renderMultiPageStage();
+}
+
+function renderMultiPageStage() {
+  const card = document.getElementById('multiPageStagingCard');
+  if (uploadMode !== 'multi' && multiPageStage.length === 0) { card.classList.add('hidden'); return; }
+  card.classList.toggle('hidden', multiPageStage.length === 0);
+  document.getElementById('multiStageTitle').textContent = `🧩 Multi-Page Bill Draft (${multiPageStage.length} page${multiPageStage.length===1?'':'s'})`;
+  document.getElementById('multiStageList').innerHTML = multiPageStage.map((p, idx) =>
+    `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line);font-size:12.5px">
+      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>Page ${idx+1}:</strong>${esc(p.fileName)}</span>
+      <div class="row" style="gap:4px;flex-shrink:0">
+        <button class="sm" ${idx===0?'disabled':''} onclick="moveMultiStagePage(${idx},-1)">↑</button>
+        <button class="sm" ${idx===multiPageStage.length-1?'disabled':''} onclick="moveMultiStagePage(${idx},1)">↓</button>
+        <button class="sm err" onclick="removeMultiStagePage(${idx})">✕</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function moveMultiStagePage(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= multiPageStage.length) return;
+  const tmp = multiPageStage[idx]; multiPageStage[idx] = multiPageStage[target]; multiPageStage[target] = tmp;
+  renderMultiPageStage();
+}
+function removeMultiStagePage(idx) { multiPageStage.splice(idx, 1); renderMultiPageStage(); }
+function clearMultiPageStaging() { multiPageStage = []; renderMultiPageStage(); }
+
+async function finalizeMultiPageBundle() {
+  if (!multiPageStage.length) return alert('Add at least 1 screenshot first.');
+  const qid = 'Q' + Date.now() + '_M';
+  const pages = multiPageStage.map(p => ({ base64: p.base64, mimeType: p.mimeType, fileHash: p.hash, fileName: p.fileName }));
+  await idbSet(qid, pages);
+  batchQueue.push({
+    id: qid,
+    fileName: `${pages.length} screenshots (${pages[0].fileName})`,
+    hash: pages[0].fileHash,
+    mimeType: pages[0].mimeType,
+    pageCount: pages.length,
+    status: 'pending',
+    label: `Multi-Page Bill (${pages.length} pages)`
+  });
+  multiPageStage = [];
+  renderMultiPageStage();
+  persistQueueMeta();
+  openQueueItem(qid);
+}
+
+async function handleFiles(fileList) {
+  if (!hasPerm('can_add_bills')) return alert('You do not have permission to upload bills.');
+  const files = Array.from(fileList); if (!files.length) return;
+  const statusEl = document.getElementById('scanStatus'); document.getElementById('recoveryCard').classList.add('hidden');
+  const existingHashes = new Map(state.bills.filter(b => b.File_Hash).map(b => [String(b.File_Hash), b]));
+  let added = 0, failed = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    statusEl.textContent = `Preparing ${i+1} of${files.length} (full quality): ${f.name}...`;
+    try {
+      const processed = await prepareFileLossless(f);
+      if (uploadMode === 'multi') {
+        multiPageStage.push(processed);
+        added++;
+      } else {
+        const qid = 'Q' + Date.now() + '_' + i, dupBill = existingHashes.get(processed.hash);
+        if (dupBill) {
+          batchQueue.push({ id: qid, fileName: processed.fileName, hash: processed.hash, mimeType: processed.mimeType, pageCount: 1, status: 'already_exists', existingBillId: dupBill.Bill_ID, label: `${dupBill.Store} (${fmtMoney(dupBill.Grand_Total)})` });
+        } else {
+          await idbSet(qid, [{ base64: processed.base64, mimeType: processed.mimeType, fileHash: processed.hash, fileName: processed.fileName }]);
+          batchQueue.push({ id: qid, fileName: processed.fileName, hash: processed.hash, mimeType: processed.mimeType, pageCount: 1, status: 'pending', label: processed.fileName });
+        }
+        added++;
+      }
+    } catch (e) { failed.push(`${f.name} (${e.message})`); }
+  }
+
+  if (uploadMode === 'multi') {
+    statusEl.textContent = `Added ${added} page(s) to Multi-Page draft.` + (failed.length ? ` Skipped: ${failed.join(', ')}` : ' Add more pages or click "Scan as 1 Bill".');
+    renderMultiPageStage();
+  } else {
+    statusEl.textContent = `Queued ${added} file(s).` + (failed.length ? ` Skipped: ${failed.join(', ')}` : ' Tap any bill to scan, or check 2+ to merge into 1 bill.');
+    persistQueueMeta();
+    if (added === 1 && batchQueue.length === 1 && batchQueue[0].status === 'pending') openNextPendingInQueue();
+  }
+}
+
+async function getQueuePagesFromIdb(q) {
+  const raw = await idbGet(q.id);
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  return [{ base64: raw, mimeType: q.mimeType || 'image/jpeg', fileHash: q.hash || '', fileName: q.fileName || 'receipt.jpg' }];
+}
+
+function toggleQueueSelect(qid, checked, ev) {
+  if (ev) ev.stopPropagation();
+  if (checked) selectedQueueIds.add(qid); else selectedQueueIds.delete(qid);
+  document.getElementById('mergeQueueBtn').classList.toggle('hidden', selectedQueueIds.size < 2);
+}
+
+async function mergeSelectedQueueItems() {
+  const ids = Array.from(selectedQueueIds);
+  if (ids.length < 2) return;
+  const targets = batchQueue.filter(q => ids.includes(q.id) && (q.status === 'pending' || q.status === 'ready' || q.status === 'skipped'));
+  if (targets.length < 2) return alert('Select at least 2 pending/un-saved items to merge.');
+  const combinedPages = [];
+  for (const t of targets) {
+    const pgs = await getQueuePagesFromIdb(t);
+    combinedPages.push(...pgs);
+  }
+  const newId = 'Q' + Date.now() + '_M';
+  await idbSet(newId, combinedPages);
+  for (const t of targets) { try { await idbDel(t.id); } catch (_) {} }
+  const firstIdx = batchQueue.findIndex(q => ids.includes(q.id));
+  batchQueue = batchQueue.filter(q => !ids.includes(q.id));
+  batchQueue.splice(Math.max(0, firstIdx), 0, {
+    id: newId,
+    fileName: `${combinedPages.length} merged screenshots`,
+    hash: combinedPages[0] ? combinedPages[0].fileHash : '',
+    mimeType: combinedPages[0] ? combinedPages[0].mimeType : 'image/jpeg',
+    pageCount: combinedPages.length,
+    status: 'pending',
+    label: `Multi-Page Bill (${combinedPages.length} pages)`
+  });
+  selectedQueueIds.clear();
+  persistQueueMeta();
+  openQueueItem(newId);
+}
+
+async function removeQueueItem(qid, ev) {
+  if (ev) ev.stopPropagation();
+  selectedQueueIds.delete(qid);
+  batchQueue = batchQueue.filter(q => q.id !== qid);
+  try { await idbDel(qid); } catch (_) {}
+  persistQueueMeta();
+}
+function dismissQueueDuplicates() { batchQueue = batchQueue.filter(q => q.status !== 'already_exists'); persistQueueMeta(); }
+
+function renderBatchQueue() {
+  const card = document.getElementById('batchQueueCard');
+  if (!batchQueue.length) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  const counts = { pending:0, ready:0, skipped:0, already_exists:0 };
+  batchQueue.forEach(q => counts[q.status] = (counts[q.status] || 0) + 1);
+  document.getElementById('batchSummaryLine').textContent = `${counts.pending + counts.ready} Pending • ${counts.already_exists} Already Exists • ${counts.skipped} Skipped`;
+  document.getElementById('dismissDupsBtn').classList.toggle('hidden', counts.already_exists === 0);
+  document.getElementById('mergeQueueBtn').classList.toggle('hidden', selectedQueueIds.size < 2);
+  const badgeMap = { pending: '<span class="badge info">Pending</span>', ready: '<span class="badge warn">Ready</span>', skipped: '<span class="badge warn">Skipped</span>', already_exists: '<span class="badge err">Already Exists</span>' };
+  document.getElementById('batchQueueList').innerHTML = batchQueue.map((q, idx) => {
+    const canSel = q.status !== 'already_exists';
+    const pgBadge = (q.pageCount && q.pageCount > 1) ? `<span class="badge purp">${q.pageCount} pages</span>` : '';
+    return `<div class="q-row">
+      ${canSel ? `<input type="checkbox" ${selectedQueueIds.has(q.id)?'checked':''} onchange="toggleQueueSelect('${esc(q.id)}', this.checked, event)" style="transform:scale(1.15)">` : '<span style="width:16px"></span>'}
+      <div style="min-width:0;flex:1;cursor:pointer" onclick="openQueueItem('${esc(q.id)}')"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${idx+1}.${esc(q.label || q.fileName)}</div><div class="muted">${esc(q.fileName)}</div></div>
+      <div class="row" style="gap:5px;flex-shrink:0">${pgBadge}${badgeMap[q.status] || ''}<button class="sm" onclick="removeQueueItem('${esc(q.id)}', event)" title="Remove from queue">✕</button></div>
+    </div>`;
+  }).join('');
+}
+
+function openNextPendingInQueue() { const next = batchQueue.find(q => q.status === 'pending' || q.status === 'ready'); if (next) openQueueItem(next.id); else closeBillOverlay(); }
+
+async function openQueueItem(qid) {
+  const q = batchQueue.find(x => x.id === qid); if (!q) return;
+  activeQueueId = qid; lookupCache = {};
+  if (q.status === 'already_exists' && q.existingBillId) return openSavedBillOverlay(q.existingBillId, 'Already Exists');
+
+  openOverlayShell(`Bill ${batchQueue.indexOf(q)+1} of${batchQueue.length}`, q.status === 'skipped' ? 'Skipped' : 'Pending', 'info', true);
+  const pages = await getQueuePagesFromIdb(q);
+  activeReceiptSource = pages.length ? { type: 'local', pages: pages.map(p => ({ ...p, previewUrl: '' })) } : null;
+  splitPageState = { fileIdx: 0, totalFiles: Math.max(1, pages.length), pdfPage: 1, pdfTotal: 1, pdfDoc: null };
+  initSplitForCurrentBill();
+
+  if (q.extracted) { isEditMode = false; loadExtractedIntoReview(q.extracted, pages); return; }
+  if (!pages.length) { closeBillOverlay(); return alert('File data missing. Please re-upload.'); }
+
+  document.getElementById('overlayLoading').classList.remove('hidden'); document.getElementById('overlayContent').classList.add('hidden');
+  let secs = 0; const pLbl = pages.length > 1 ? ` (${pages.length} pages)` : '';
+  document.getElementById('overlayLoadingText').textContent = `Scanning${pLbl} with Gemini AI... (0s)`;
+  const tick = setInterval(() => { secs++; document.getElementById('overlayLoadingText').textContent = `Scanning${pLbl} with Gemini AI... (${secs}s)`; }, 1000);
+  try {
+    const res = await api({ action: 'scanReceipt', pages }, 90000);
+    clearInterval(tick); document.getElementById('overlayLoading').classList.add('hidden'); document.getElementById('overlayContent').classList.remove('hidden');
+    if (res.duplicate && res.duplicate.tier === 1) { q.status = 'already_exists'; q.existingBillId = res.duplicate.existing.Bill_ID; persistQueueMeta(); return openSavedBillOverlay(q.existingBillId, 'Already Exists'); }
+    q.extracted = res; q.label = `${res.extracted.store || q.fileName} (${fmtMoney(res.extracted.grand_total)})`;
+    q.status = res.duplicate ? 'already_exists' : 'ready';
+    if (res.duplicate && res.duplicate.existing) q.existingBillId = res.duplicate.existing.Bill_ID;
+    persistQueueMeta(); isEditMode = false; loadExtractedIntoReview(res, pages);
+  } catch (e) { clearInterval(tick); closeBillOverlay(); alert('Scan failed: ' + e.message); }
+}
+
+async function handleAddPagesToOverlay(fileList) {
+  const files = Array.from(fileList); if (!files.length || !currentBill) return;
+  const newPages = [];
+  for (const f of files) {
+    try {
+      const p = await prepareFileLossless(f);
+      newPages.push({ base64: p.base64, mimeType: p.mimeType, fileHash: p.hash, fileName: p.fileName, previewUrl: '' });
+    } catch (e) { alert(`Skipped ${f.name}: ${e.message}`); }
+  }
+  if (!newPages.length) return;
+
+  if (isEditMode && currentBill.billId) {
+    try {
+      const res = await api({ action: 'addBillPages', billId: currentBill.billId, pages: newPages }, 90000);
+      currentBill.hasReceipt = true; currentBill.receiptCount = res.receiptCount;
+      activeReceiptSource = { type: 'saved', billId: currentBill.billId, count: res.receiptCount, driveUrl: currentBill.driveUrl || '' };
+      splitPageState.totalFiles = res.receiptCount; splitPageState.fileIdx = res.receiptCount - 1; splitPageState.pdfPage = 1;
+      applySplitLayout(); if (splitState.active) loadSplitReceiptImage(true);
+      await loadInitData();
+      alert(`Added ${newPages.length} page(s) to this bill (now ${res.receiptCount} total).`);
+    } catch (e) { alert('Could not attach page(s): ' + e.message); }
+  } else {
+    currentBill.pages = [...(currentBill.pages || []), ...newPages];
+    activeReceiptSource = { type: 'local', pages: currentBill.pages };
+    splitPageState.totalFiles = currentBill.pages.length; splitPageState.fileIdx = currentBill.pages.length - 1; splitPageState.pdfPage = 1;
+    applySplitLayout(); if (splitState.active) loadSplitReceiptImage(true);
+  }
+}
+
+function initSplitForCurrentBill() {
+  splitState.maximized = false;
+  splitState.active = Boolean(activeReceiptSource && isDesktop());
+  applySplitLayout();
+  if (splitState.active) loadSplitReceiptImage(true);
+}
+
+function skipCurrentBill() {
+  if (!activeQueueId) return closeBillOverlay();
+  const q = batchQueue.find(x => x.id === activeQueueId); if (q) { q.status = 'skipped'; persistQueueMeta(); }
+  const next = batchQueue.find(x => x.id !== activeQueueId && (x.status === 'pending' || x.status === 'ready'));
+  if (next) openQueueItem(next.id); else closeBillOverlay();
+}
+
+function toggleTextAiBox() { document.getElementById('textAiBox').classList.toggle('hidden'); }
+
+async function submitTextToAI() {
+  const txt = document.getElementById('aiTextInput').value.trim(); if (!txt) return alert('Enter or paste expense text first.');
+  activeQueueId = null; isEditMode = false; activeReceiptSource = null; lookupCache = {};
+  openOverlayShell('AI Text Expense', 'Parsing', 'info', false); initSplitForCurrentBill();
+  document.getElementById('overlayLoading').classList.remove('hidden'); document.getElementById('overlayContent').classList.add('hidden');
+  document.getElementById('overlayLoadingText').textContent = 'Parsing text with Gemini AI...';
+  try {
+    const res = await api({ action: 'parseTextReceipt', text: txt });
+    document.getElementById('aiTextInput').value = ''; document.getElementById('textAiBox').classList.add('hidden');
+    document.getElementById('overlayLoading').classList.add('hidden'); document.getElementById('overlayContent').classList.remove('hidden');
+    loadExtractedIntoReview(res, []);
+  } catch (e) { closeBillOverlay(); alert('AI text parse failed: ' + e.message); }
+}
+
+function startManualBill() {
+  if (!hasPerm('can_add_bills')) return alert('You do not have permission to add bills.');
+  activeQueueId = null; isEditMode = false; activeReceiptSource = null; lookupCache = {}; dupOverridden = false;
+  const defPeople = getDefaultPeopleList(); involved = new Set(defPeople);
+  currentBill = {
+    _isManualNew: true, _manualTotalTouched: false, store: '', date: todayISO(), time: '', cardHash: '', maskedLabel: '', payMode: '',
+    subtotal: 0, tax: 0, tip: 0, fees: 0, grand_total: 0, notes: '', pages: [],
+    autoPaidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
+    paidBy: state.currentUser && state.currentUser !== 'Admin' ? state.currentUser : '',
+    duplicate: null,
+    items: [{ name: '', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, category: 'Groceries', splitBetween: [...defPeople] }]
+  };
+  openOverlayShell('Manual Expense', 'New', 'info', false); initSplitForCurrentBill(); renderReview();
+}
+
+async function openSavedBillOverlay(billId, statusLabel) {
+  try {
+    lookupCache = {};
+    const data = await api({ action: 'getBillDetails', billId });
+    isEditMode = true; currentBill = data;
+    const namesInBill = new Set(); data.items.forEach(it => it.splitBetween.forEach(n => namesInBill.add(n)));
+    involved = namesInBill.size ? namesInBill : new Set(getDefaultPeopleList());
+    activeReceiptSource = data.hasReceipt ? { type: 'saved', billId: data.billId, count: data.receiptCount || 1, driveUrl: data.driveUrl || '' } : null;
+    splitPageState = { fileIdx: 0, totalFiles: Math.max(1, data.receiptCount || 1), pdfPage: 1, pdfTotal: 1, pdfDoc: null };
+    const badgeCls = statusLabel === 'Already Exists' ? 'err' : (statusLabel === 'Needs Review' ? 'warn' : 'ok');
+    openOverlayShell(data.store || 'Saved Bill', statusLabel || 'Saved', badgeCls, Boolean(activeQueueId));
+    initSplitForCurrentBill();
+    renderReview();
+  } catch (e) { alert('Could not load bill: ' + e.message); }
+}
+
+function openExistingFromDup() { if (currentBill && currentBill.duplicate && currentBill.duplicate.existing) openSavedBillOverlay(currentBill.duplicate.existing.Bill_ID, 'Already Exists'); }
+
+function openOverlayShell(title, badgeText, badgeCls, showSkip) {
+  document.getElementById('overlayTitle').textContent = title;
+  document.getElementById('overlayMetaStrip').innerHTML = '';
+  const b = document.getElementById('overlayStatusBadge'); b.textContent = badgeText; b.className = 'badge ' + (badgeCls || 'info');
+  document.getElementById('skipBillBtn').classList.toggle('hidden', !showSkip);
+  document.getElementById('overlayLoading').classList.add('hidden');
+  document.getElementById('overlayContent').classList.remove('hidden');
+  document.getElementById('billOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeBillOverlay() {
+  document.getElementById('billOverlay').classList.add('hidden');
+  document.body.style.overflow = ''; isEditMode = false; activeQueueId = null; activeReceiptSource = null;
+  splitState.active = false; splitState.maximized = false; applySplitLayout();
+}
+
+function loadExtractedIntoReview(res, pages) {
+  currentBill = { ...res.extracted, ...res.meta, pages: pages || [], duplicate: res.duplicate };
+  const defPeople = getDefaultPeopleList(); involved = new Set(defPeople);
+  currentBill.items = (currentBill.items || []).map(it => ({
+    ...it, raw_name: it.raw_name || it.name || '', item_code: it.item_code || '',
+    discount: Number(it.discount || 0), category: it.category || 'Other', splitBetween: [...defPeople]
+  }));
+  renderReview();
+}
+
+// --- BILL EDITOR ---
+function renderReview() {
+  document.getElementById('editStore').value = currentBill.store || '';
+  document.getElementById('editDate').value = currentBill.date || todayISO();
+  document.getElementById('editTax').value = Number(currentBill.tax || 0).toFixed(2);
+  document.getElementById('editTip').value = Number(currentBill.tip || 0).toFixed(2);
+  document.getElementById('editFees').value = Number(currentBill.fees || 0).toFixed(2);
+  document.getElementById('editTotal').value = Number(currentBill.grand_total || 0).toFixed(2);
+  document.getElementById('editNotes').value = currentBill.notes || '';
+  document.getElementById('quickAddPersonBtn').classList.toggle('hidden', !state.isAdmin);
+  document.getElementById('quickAddCardBtn').classList.toggle('hidden', !hasPerm('can_manage_cards'));
+  document.getElementById('addPageOverlayBtn').classList.toggle('hidden', !hasPerm('can_add_bills'));
+  applySplitLayout();
+
+  const rev = currentBill.reviewStatus || {}, revKeys = Object.keys(rev);
+  const isVerified = revKeys.length > 0 && revKeys.every(k => rev[k] === 'approved');
+  const showApproveBtn = isEditMode && rev[state.currentUser] === 'pending';
+  const showUnverifyBtn = isEditMode && isVerified;
+  const canSaveThis = isEditMode ? (isVerified ? hasPerm('can_edit_verified') : hasPerm('can_add_bills')) : hasPerm('can_add_bills');
+
+  document.getElementById('approveOverlayBtn').classList.toggle('hidden', !showApproveBtn);
+  document.getElementById('unverifyOverlayBtn').classList.toggle('hidden', !showUnverifyBtn);
+  document.getElementById('aiAuditOverlayBtn').classList.toggle('hidden', !(isEditMode && currentBill.hasReceipt));
+  document.getElementById('pushSwOverlayBtn').classList.toggle('hidden', !(isEditMode && hasPerm('can_add_bills') && currentBill.splitwiseStatus !== 'Synced'));
+  document.getElementById('swToggleWrap').classList.toggle('hidden', isEditMode);
+  const saveBtn = document.getElementById('saveBillBtn');
+  saveBtn.classList.toggle('hidden', !canSaveThis);
+  saveBtn.textContent = isEditMode ? 'Update Saved Bill' : (activeQueueId ? 'Save & Next Bill' : 'Save Bill');
+
+  const dupEl = document.getElementById('dupBanner');
+  if (!isEditMode && currentBill.duplicate) {
+    dupEl.classList.remove('hidden');
+    document.getElementById('dupReason').textContent = `${currentBill.duplicate.reason} (Saved: ${currentBill.duplicate.existing.Store}${fmtMoney(currentBill.duplicate.existing.Grand_Total)})`;
+    document.getElementById('overlayStatusBadge').textContent = 'Already Exists'; document.getElementById('overlayStatusBadge').className = 'badge err';
+  } else dupEl.classList.add('hidden');
+
+  const selectedPayer = isEditMode ? currentBill.paidBy : (currentBill.autoPaidBy || currentBill.paidBy || '');
+  currentBill.paidBy = selectedPayer;
+  document.getElementById('paidBySelect').innerHTML = '<option value="">-- Select Payer --</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}" ${p.Display_Name === selectedPayer ? 'selected' : ''}>${esc(p.Display_Name)}</option>`).join('');
+  populateBillCardDropdown();
+  renderPeopleChips();
+  recalc();
+}
+
+function updateHeaderNum(field, val) {
+  if (field === 'grand_total' && currentBill._isManualNew) currentBill._manualTotalTouched = true;
+  currentBill[field] = parseFloat(val) || 0;
+  recalc();
+}
+function renderPeopleChips() {
+  document.getElementById('billPeopleChips').innerHTML = state.people.map((p, idx) => {
+    const on = involved.has(p.Display_Name);
+    return `<span class="pill ${on?'on':''}" onclick="toggleInvolvedIdx(${idx})">${on?'✓ ':''}${esc(p.Display_Name)}</span>`;
+  }).join('');
+}
+function toggleInvolvedIdx(idx) {
+  const name = state.people[idx].Display_Name;
+  if (involved.has(name)) { involved.delete(name); currentBill.items.forEach(it => { it.splitBetween = it.splitBetween.filter(p => p !== name); }); }
+  else involved.add(name);
+  renderPeopleChips(); recalc();
+}
+function splitAllEqually() { const arr = Array.from(involved); if (!arr.length) return alert('Select at least 1 person first.'); currentBill.items.forEach(it => it.splitBetween = [...arr]); recalc(); }
+function splitAll2to1() { const arr = Array.from(involved); if (arr.length < 2) return alert('Select at least 2 people first.'); const w = [arr[0], arr[0], ...arr.slice(1)]; currentBill.items.forEach(it => it.splitBetween = [...w]); recalc(); }
+
+function updateSplitModeIndicator() {
+  const b11 = document.getElementById('btnSplit11'), b21 = document.getElementById('btnSplit21'), badge = document.getElementById('splitModeBadge');
+  const invArr = Array.from(involved), items = currentBill.items || [];
+  const isAll11 = items.length > 0 && invArr.length > 0 && items.every(it => it.splitBetween.length === invArr.length && invArr.every(p => it.splitBetween.filter(x => x === p).length === 1));
+  const isAll21 = items.length > 0 && invArr.length >= 2 && items.every(it => it.splitBetween.length === invArr.length + 1 && invArr.every((p, idx) => it.splitBetween.filter(x => x === p).length === (idx === 0 ? 2 : 1)));
+  b11.className = 'sm' + (isAll11 ? ' active-11' : ''); b11.textContent = isAll11 ? '✓ All 1:1' : 'All 1:1';
+  b21.className = 'sm' + (isAll21 ? ' active-21' : ''); b21.textContent = isAll21 ? '✓ All 2:1' : 'All 2:1';
+  if (isAll11) { badge.className = 'badge info'; badge.textContent = 'Split: 1:1'; }
+  else if (isAll21) { badge.className = 'badge purp'; badge.textContent = 'Split: 2:1'; }
+  else { badge.className = 'badge warn'; badge.textContent = 'Split: Custom'; }
+}
+
+function addManualItemRow() { currentBill.items.push({ name: 'New Item', raw_name: '', item_code: '', price: 0, discount: 0, is_taxable: false, category: 'Groceries', splitBetween: Array.from(involved) }); recalc(); }
+function removeItemRow(idx) { currentBill.items.splice(idx, 1); delete lookupCache[idx]; recalc(); }
+function updateItemName(idx, val) { currentBill.items[idx].name = val; renderLiveBreakdownTable(); }
+async function onItemCategoryChange(idx, sel) {
+  if (sel.value === '__ADD_NEW__') {
+    const prev = currentBill.items[idx].category || 'Other';
+    const created = await promptAddGlobalCategory();
+    currentBill.items[idx].category = created || prev;
+    renderItems();
+  } else currentBill.items[idx].category = sel.value;
+}
+function updateItemPrice(idx, val) { currentBill.items[idx].price = parseFloat(val) || 0; recalc(); }
+function updateItemDiscount(idx, val) { const it = currentBill.items[idx], oldD = Number(it.discount || 0), newD = Math.max(0, parseFloat(val) || 0); it.price = +(Number(it.price || 0) - (newD - oldD)).toFixed(2); it.discount = newD; recalc(); }
+function toggleTax(idx, val) { currentBill.items[idx].is_taxable = val; recalc(); }
+function toggleItemPerson(idx, pIdx) { const name = Array.from(involved)[pIdx], arr = currentBill.items[idx].splitBetween, cnt = arr.filter(x => x === name).length; if (cnt === 0 || cnt === 1) arr.push(name); else currentBill.items[idx].splitBetween = arr.filter(x => x !== name); recalc(); }
+
+async function lookupItemAt(idx) {
+  const it = currentBill.items[idx]; lookupCache[idx] = { loading: true }; renderItems();
+  try {
+    const res = await api({ action: 'lookupItemName', store: document.getElementById('editStore').value || currentBill.store || '', itemCode: it.item_code || '', rawName: it.raw_name || it.name || '', price: Number(it.price || 0), isTaxable: Boolean(it.is_taxable) });
+    lookupCache[idx] = { suggested: res.actualName, category: res.category || it.category || 'Other', source: res.source };
+  } catch (e) { delete lookupCache[idx]; alert('Lookup failed: ' + e.message); }
+  renderItems();
+}
+function updateLookupSuggested(idx, val) { if (lookupCache[idx]) lookupCache[idx].suggested = val; }
+function applyLookupJustThis(idx) {
+  const lk = lookupCache[idx];
+  if (lk && lk.suggested) { currentBill.items[idx].name = lk.suggested.trim(); if (lk.category) currentBill.items[idx].category = lk.category; }
+  delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
+}
+async function applyLookupAllAndCatalog(idx) {
+  const it = currentBill.items[idx], lk = lookupCache[idx], sug = (lk && lk.suggested || '').trim(); if (!sug) return;
+  const cat = (lk && lk.category) || it.category || 'Other';
+  const store = document.getElementById('editStore').value || currentBill.store || '', code = it.item_code || '', raw = it.raw_name || it.name || '';
+  it.name = sug; it.category = cat;
+  batchQueue.forEach(q => { if ((q.status === 'ready' || q.status === 'skipped') && q.extracted && q.extracted.extracted && q.extracted.extracted.items) q.extracted.extracted.items.forEach(qit => { if ((code && qit.item_code === code) || (raw && (qit.raw_name || qit.name) === raw)) { qit.name = sug; qit.category = cat; } }); });
+  persistQueueMeta(); delete lookupCache[idx]; renderItems(); renderLiveBreakdownTable();
+  try { await api({ action: 'saveCatalogItem', store, itemCode: code, rawName: raw, actualName: sug, category: cat }); } catch (e) { console.error(e); }
+}
+function dismissLookup(idx) { delete lookupCache[idx]; renderItems(); }
+
+function renderItems() {
+  const invArr = Array.from(involved), cats = getCategories();
+  document.getElementById('itemsList').innerHTML = currentBill.items.map((it, i) => {
+    const shareParts = Object.entries(it.shares || {}).map(([k, v]) => `<strong>${esc(k)}:</strong>$${Number(v).toFixed(2)}`);
+    const taxNote = (it.itemTax > 0 || it.extraShare > 0) ? ` (incl. $${(Number(it.itemTax || 0) + Number(it.extraShare || 0)).toFixed(2)} tax/extra)` : '';
+    const discBadge = Number(it.discount || 0) > 0 ? ` <span class="badge ok">Sav -$${Number(it.discount).toFixed(2)}</span>` : '';
+    const stType = it.splitType || computeSplitType(it.splitBetween);
+    const stBadge = stType ? `<span class="badge ${stType==='Direct'?'warn':(stType==='2x'?'purp':'info')}">${esc(stType)}</span>` : '';
+    const catOpts = cats.map(c => `<option value="${esc(c)}" ${(it.category||'Other')===c?'selected':''}>${esc(c)}</option>`).join('') + (hasPerm('can_add_bills') ? `<option value="__ADD_NEW__">+ New Category...</option>` : '');
+    const lk = lookupCache[i];
+    let lookupHtml = '';
+    if (lk && lk.loading) lookupHtml = `<div class="lookup-box">Searching Google for product details...</div>`;
+    else if (lk && lk.suggested !== undefined) {
+      const srcLabel = lk.source === 'catalog' ? 'Catalog' : (lk.source === 'google_search' ? 'Google Search' : 'AI');
+      lookupHtml = `<div class="lookup-box"><div class="muted" style="margin-bottom:4px">Suggested (${srcLabel}${lk.category ? ' • ' + esc(lk.category) : ''}) — edit if needed:</div><input type="text" value="${esc(lk.suggested)}" style="width:100%;font-weight:600" oninput="updateLookupSuggested(${i}, this.value)"><div class="row" style="margin-top:6px"><button class="sm" onclick="applyLookupJustThis(${i})">Just This Bill</button><button class="sm pri" onclick="applyLookupAllAndCatalog(${i})">Apply to All Pending & Save</button><button class="sm" onclick="dismissLookup(${i})">✕</button></div></div>`;
+    }
+    return `<div class="item-row ${it.splitBetween.length === 0 ? 'unassigned' : ''}">
+      <div class="row between"><input type="text" class="name-in" value="${esc(it.name)}" placeholder="Item name" onchange="updateItemName(${i}, this.value)"><button class="sm" onclick="lookupItemAt(${i})" title="Search Google for full item name">🔍</button><button class="sm" onclick="removeItemRow(${i})" title="Remove item">✕</button></div>
+      ${lookupHtml}
+      <div class="row" style="margin-top:6px">
+        <label class="muted">Net $: <input type="number" step="0.01" class="price-in" value="${Number(it.price).toFixed(2)}" onchange="updateItemPrice(${i}, this.value)"></label>
+        <label class="muted">Sav $: <input type="number" step="0.01" class="price-in" style="width:62px;color:#86efac" value="${Number(it.discount || 0).toFixed(2)}" onchange="updateItemDiscount(${i}, this.value)"></label>
+        <label class="muted"><input type="checkbox" ${it.is_taxable?'checked':''} onchange="toggleTax(${i},this.checked)"> Tax</label>
+        <select class="cat-sel" onchange="onItemCategoryChange(${i}, this)">${catOpts}</select>${stBadge}
+      </div>
+      <div class="row" style="margin-top:6px">${invArr.map((p, pIdx) => { const cnt = it.splitBetween.filter(x => x === p).length; const cls = cnt >= 2 ? 'on2' : (cnt === 1 ? 'on' : ''); const lbl = cnt >= 2 ? `${p} (${cnt}x)` : (cnt === 1 ? `${p} (1x)` : p); return `<span class="pill ${cls}" onclick="toggleItemPerson(${i},${pIdx})">${esc(lbl)}</span>`; }).join('')}</div>
+      <div class="share-line">Row: <strong>$${Number(it.totalLine || 0).toFixed(2)}</strong><span class="muted">${taxNote}</span>${discBadge}${shareParts.length ? ' → ' + shareParts.join(' · ') : ' → <span style="color:#f87171">Unassigned</span>'}</div>
+    </div>`;
+  }).join('') || '<p class="muted">No items yet. Tap + Item above.</p>';
+}
+
+function buildBreakdownTableHtml(bill) {
+  const { cols, grandTotal, overallByPerson } = computeBillSummaryStats(bill);
+  const rowsHtml = (bill.items || []).map(it => {
+    const cells = cols.map(p => {
+      const amt = Number((it.shares || {})[p] || 0), cnt = (it.splitBetween || []).filter(x => x === p).length;
+      return (!amt && !cnt) ? `<td class="muted">—</td>` : `<td>$${amt.toFixed(2)} <span class="mult">${cnt ? cnt+'x' : ''}</span></td>`;
+    }).join('');
+    return `<tr><td title="${esc(it.name)}">${esc(it.name)}</td>${cells}<td><strong>$${Number(it.totalLine || 0).toFixed(2)}</strong></td></tr>`;
+  }).join('');
+  return `<table class="split-tbl"><thead><tr><th>Item</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td>Grand Total</td>${cols.map(c => `<td>$${overallByPerson[c].toFixed(2)}</td>`).join('')}<td>$${grandTotal.toFixed(2)}</td></tr></tfoot></table>`;
+}
+
+function buildOverallSummaryHtml(bill) {
+  const { cols, commonTotal, grandTotal, commonByPerson, personalByPerson, overallByPerson } = computeBillSummaryStats(bill);
+  if (!cols.length) return '';
+  return `<div class="sum-sec"><div class="sum-title">1. Common (Shared)</div><div class="sum-row" style="border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px"><strong>Common Overall</strong><strong style="color:#93c5fd">${fmtMoney(commonTotal)}</strong></div>${cols.map(c => `<div class="sum-row"><span class="muted">${esc(c)} (Split Common)</span><span>${fmtMoney(commonByPerson[c])}</span></div>`).join('')}</div><div class="sum-sec"><div class="sum-title">2. Personal Overall</div>${cols.map(c => `<div class="sum-row"><span>${esc(c)} Personal</span><strong>${fmtMoney(personalByPerson[c])}</strong></div>`).join('')}</div><div class="sum-sec final"><div class="sum-title" style="color:#86efac">3. Overall Final Total (Personal + Common)</div>${cols.map(c => `<div class="sum-row"><span><strong>${esc(c)}</strong> <span class="muted">(${fmtMoney(personalByPerson[c])} + ${fmtMoney(commonByPerson[c])})</span></span><strong style="color:var(--ok);font-size:14px">${fmtMoney(overallByPerson[c])}</strong></div>`).join('')}<div class="sum-row" style="border-top:1px solid #14532d;margin-top:6px;padding-top:6px"><strong>Bill Grand Total</strong><strong>${fmtMoney(grandTotal)}</strong></div></div>`;
+}
+function renderLiveBreakdownTable() { document.getElementById('liveBreakdownTable').innerHTML = buildBreakdownTableHtml(currentBill); document.getElementById('liveOverallSummary').innerHTML = buildOverallSummaryHtml(currentBill); }
+
+function overrideDup() { dupOverridden = true; document.getElementById('dupBanner').classList.add('hidden'); }
+function copyCurrentBillWhatsApp() {
+  const totals = {}; const lines = (currentBill.items || []).map(it => { Object.entries(it.shares || {}).forEach(([k, v]) => totals[k] = (totals[k] || 0) + Number(v)); return `• ${it.name} ($${Number(it.totalLine).toFixed(2)}): ${Object.entries(it.shares || {}).map(([k, v]) => `${k} $${Number(v).toFixed(2)}`).join(', ')}`; });
+  copyText(`${currentBill.store} (${currentBill.date}) — Total:$${Number(currentBill.grand_total).toFixed(2)} (Paid by ${document.getElementById('paidBySelect').value || currentBill.paidBy})\n` + (currentBill.notes ? `Note: ${currentBill.notes}\n` : '') + lines.join('\n') + '\n\nTotals: ' + Object.entries(totals).map(([k, v]) => `${k}:$${v.toFixed(2)}`).join(' | ') + `\nOpen bill: ${billDeepLink(currentBill.billId)}`);
+}
+async function copyText(str) { try { await navigator.clipboard.writeText(str); alert('Copied!'); } catch (_) { prompt('Copy:', str); } }
+
+async function saveCurrentBill() {
+  recalc();
+  currentBill.store = document.getElementById('editStore').value.trim() || 'Expense';
+  currentBill.date = document.getElementById('editDate').value || todayISO();
+  currentBill.notes = document.getElementById('editNotes').value.trim();
+  const paidBy = document.getElementById('paidBySelect').value;
+  if (!paidBy) return alert('Select who paid.');
+
+  // Mandatory Card / Payment Mode validation
+  const cardHash = document.getElementById('cardSelect').value;
+  if (!cardHash) return alert('A Card or Payment Method is required before saving. Select one or tap "+ Card".');
+  const savedCard = state.cards.find(c => String(c.Card_Hash) === String(cardHash));
+  if (!savedCard) {
+    syncInlineCardToBill();
+    const ns = currentBill.newCardSetup || {};
+    if (!ns.maskedLabel || !ns.payMode) return alert('Complete the New Card label and Payment Mode before saving.');
+    if (inlineCardType === 'sub' && !ns.parentCardHash) return alert('Select a Parent Main Card for this sub-card (or switch to Main Card).');
+    if (!ns.owner) ns.owner = paidBy;
+  }
+
+  if (!currentBill.items.length) return alert('Add at least 1 item.');
+  if (currentBill._unassigned > 0) return alert(`${currentBill._unassigned} item(s) have no people selected.`);
+  if (Math.abs(currentBill._diff) > 0.01 && !confirm(`Split sum (${fmtMoney(currentBill._sumShares)}) ≠ Bill Total (${fmtMoney(currentBill.grand_total)}). Save anyway?`)) return;
+
+  const btn = document.getElementById('saveBillBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    currentBill.paidBy = paidBy;
+    currentBill.cardHash = cardHash;
+    if (isEditMode) {
+      await api({ action: 'updateBill', bill: currentBill });
+      await loadInitData();
+      if (activeQueueId) openNextPendingInQueue(); else closeBillOverlay();
+    } else {
+      currentBill.auditNote = dupOverridden ? 'Duplicate overridden' : '';
+      const pagesPayload = (currentBill.pages || []).map(p => ({ base64: p.base64, mimeType: p.mimeType || 'image/jpeg' }));
+      await api({ action: 'saveBill', bill: currentBill, pages: pagesPayload, pushSplitwise: document.getElementById('pushSplitwiseChk').checked }, 90000);
+      if (activeQueueId) {
+        const doneId = activeQueueId;
+        batchQueue = batchQueue.filter(x => x.id !== doneId);
+        selectedQueueIds.delete(doneId);
+        try { await idbDel(doneId); } catch (_) {}
+        persistQueueMeta();
+        await loadInitData(); openNextPendingInQueue();
+      } else { await loadInitData(); closeBillOverlay(); }
+    }
+  } catch (e) { alert('Save failed: ' + e.message); }
+  btn.disabled = false;
+}
+
+async function pushCurrentOverlayToSplitwise() {
+  if (!currentBill || !currentBill.billId) return;
+  if (!confirm('Push this saved bill to Splitwise now?')) return;
+  try { await api({ action: 'pushSavedBillToSplitwise', billId: currentBill.billId }); alert('Synced to Splitwise!'); await loadInitData(); closeBillOverlay(); }
+  catch (e) { alert('Splitwise push failed: ' + e.message); }
+}
+
+// --- BILLS TAB, COMPACT CARD POPOVER & SETTLEMENTS ---
+function getLatestSettlementDate() { return (state.settlements && state.settlements.length) ? (state.settlements[0].Cutoff_Date || '') : ''; }
+
+function renderDashboardInit() {
+  const months = Array.from(new Set(state.bills.map(b => String(b.Date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const mSel = document.getElementById('billMonthFilter'), prevM = mSel.value;
+  mSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prevM && (prevM === 'ALL' || months.includes(prevM))) mSel.value = prevM;
+
+  const pSel = document.getElementById('billPayerFilter'), prevP = pSel.value;
+  pSel.innerHTML = '<option value="ALL">All Payers</option>' + state.people.map(p => `<option value="${esc(p.Display_Name)}">${esc(p.Display_Name)}</option>`).join('');
+  if (prevP) pSel.value = prevP;
+
+  renderBillCardDropdownPanel();
+  updateBillCardDropdownBtnAndTags();
+}
+
+function toggleBillCardDropdown(ev) {
+  ev.stopPropagation();
+  const p = document.getElementById('billCardDdPanel');
+  p.classList.toggle('hidden');
+  if (!p.classList.contains('hidden')) renderBillCardDropdownPanel();
+}
+
+function renderBillCardDropdownPanel() {
+  const panel = document.getElementById('billCardDdPanel'); if (!panel) return;
+  const counts = {}; let unassignedCnt = 0;
+  state.bills.forEach(b => {
+    if (b.Card_Assigned && b.Card_Hash) counts[b.Card_Hash] = (counts[b.Card_Hash] || 0) + 1;
+    else unassignedCnt++;
+  });
+
+  const owners = Array.from(new Set([...state.people.map(p => p.Display_Name), 'Any / Shared', ...state.cards.map(c => c.Owner_Name).filter(Boolean)]));
+  let html = `<div class="row between" style="margin-bottom:8px"><strong>Filter by Card & Mode</strong><button class="sm" onclick="clearCardAndModeFilters()">Clear All</button></div>`;
+  html += `<div class="muted" style="margin-bottom:5px">Payment Mode:</div><div class="row" style="gap:5px;margin-bottom:10px">` +
+    getPayModes().map(m => `<span class="pill sm-chip ${selectedModeFilters.has(m)?'on':''}" onclick="toggleModeFilter('${esc(m)}')">${modeIcon(m)}${esc(m)}</span>`).join('') + `</div>`;
+
+  if (unassignedCnt > 0) {
+    html += `<label class="row" style="padding:6px 8px;background:#451a03;border:1px solid var(--warn);border-radius:6px;margin-bottom:8px;cursor:pointer;font-size:12.5px">
+      <input type="checkbox" ${selectedCardFilters.has('__UNASSIGNED__')?'checked':''} onchange="toggleUnassignedCardFilter()">
+      <strong style="color:#fde68a">⚠️ Unassigned Card (${unassignedCnt})</strong>
+    </label>`;
+  }
+
+  owners.forEach(owner => {
+    const mains = state.cards.filter(c => !c.Parent_Card_Hash && c.Owner_Name === owner);
+    if (!mains.length) return;
+    html += `<div style="margin-bottom:8px"><div class="muted" style="font-weight:700;color:#cbd5e1;margin-bottom:4px">👤 ${esc(owner)}</div>`;
+    mains.forEach(m => {
+      const subs = state.cards.filter(s => String(s.Parent_Card_Hash) === String(m.Card_Hash));
+      const allHashes = [m.Card_Hash, ...subs.map(s => s.Card_Hash)];
+      const allChecked = allHashes.every(h => selectedCardFilters.has(String(h)));
+      const grpCnt = allHashes.reduce((s, h) => s + (counts[h] || 0), 0);
+      html += `<label class="row between" style="padding:4px 6px;border-radius:6px;background:var(--card2);margin-bottom:3px;cursor:pointer;font-size:12.5px">
+        <span class="row" style="gap:6px"><input type="checkbox" ${allChecked?'checked':''} onchange="toggleMainCardFilter('${esc(m.Card_Hash)}')"><strong>🏦 ${esc(m.Masked_Label)}</strong></span>
+        <span class="muted">${grpCnt}</span>
+      </label>`;
+      if (subs.length) {
+        const directCnt = counts[m.Card_Hash] || 0;
+        html += `<div style="padding-left:18px;margin-bottom:4px">
+          <label class="row between" style="padding:2px 4px;cursor:pointer;font-
