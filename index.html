@@ -1116,7 +1116,31 @@ async function togglePersonDefault(idx) {
   try { await api({ action: 'setPersonDefault', personId: p.Person_ID, isDefault: nextVal }); }
   catch (e) { p.Default_Split = !nextVal; renderPeople(); alert('Failed to update default: ' + e.message); }
 }
-
+function getRentDefaultPeopleList() {
+  const defs = state.people.filter(p => p.Rent_Default).map(p => p.Display_Name);
+  return defs.length ? defs : getDefaultPeopleList();
+}
+function getRentDiscountDefaultPerson() {
+  const p = state.people.find(x => x.Rent_Discount_Default);
+  return p ? p.Display_Name : '';
+}
+async function togglePersonRentDefault(idx) {
+  if (!hasPerm('can_add_bills')) return alert('Permission required.');
+  const p = state.people[idx], cur = getRentDefaultPeopleList(), nextVal = !p.Rent_Default;
+  if (!nextVal && cur.length <= 1) return alert('Keep at least 1 person selected for Rent.');
+  p.Rent_Default = nextVal; renderPeople();
+  try { await api({ action: 'setPersonRentDefault', personId: p.Person_ID, isRentDefault: nextVal }); }
+  catch (e) { p.Rent_Default = !nextVal; renderPeople(); alert('Failed: ' + e.message); }
+}
+async function togglePersonRentDiscountDefault(idx) {
+  if (!hasPerm('can_add_bills')) return alert('Permission required.');
+  const p = state.people[idx], nextVal = !p.Rent_Discount_Default;
+  const prevMap = state.people.map(x => Boolean(x.Rent_Discount_Default));
+  state.people.forEach((x, i) => { x.Rent_Discount_Default = (i === idx) ? nextVal : false; });
+  renderPeople();
+  try { await api({ action: 'setPersonRentDiscountDefault', personId: p.Person_ID, isDiscountDefault: nextVal }); }
+  catch (e) { state.people.forEach((x, i) => { x.Rent_Discount_Default = prevMap[i]; }); renderPeople(); alert('Failed: ' + e.message); }
+}
 async function api(payload, timeoutMs = 60000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -2874,10 +2898,38 @@ async function submitTextToAI() {
   document.getElementById('overlayLoading').classList.remove('hidden'); document.getElementById('overlayContent').classList.add('hidden');
   document.getElementById('overlayLoadingText').textContent = 'Parsing text with Gemini AI...';
   try {
-    const res = await api({ action: 'parseTextReceipt', text: txt });
-    document.getElementById('aiTextInput').value = ''; document.getElementById('textAiBox').classList.add('hidden');
-    document.getElementById('overlayLoading').classList.add('hidden'); document.getElementById('overlayContent').classList.remove('hidden');
-    loadExtractedIntoReview(res, []);
+    const res = await api({ action: 'parseTextReceipt', text: txt }, 90000);
+    const list = Array.isArray(res.bills) ? res.bills : [res];
+    document.getElementById('aiTextInput').value = '';
+    document.getElementById('textAiBox').classList.add('hidden');
+    document.getElementById('overlayLoading').classList.add('hidden');
+    document.getElementById('overlayContent').classList.remove('hidden');
+
+    if (list.length === 1) {
+      loadExtractedIntoReview(list[0], []);
+    } else {
+      const baseId = 'QT' + Date.now() + '_';
+      let firstQueuedId = '';
+      list.forEach((bRes, idx) => {
+        const qid = baseId + idx;
+        if (!firstQueuedId) firstQueuedId = qid;
+        const ext = bRes.extracted || {};
+        batchQueue.push({
+          id: qid,
+          fileName: `AI Text #${idx + 1} (${fmtDate(ext.date) || 'No date'})`,
+          hash: '',
+          mimeType: 'text/plain',
+          pageCount: 0,
+          status: bRes.duplicate ? 'already_exists' : 'ready',
+          existingBillId: (bRes.duplicate && bRes.duplicate.existing) ? bRes.duplicate.existing.Bill_ID : '',
+          extracted: bRes,
+          label: `${ext.store || 'Expense'} (${fmtMoney(ext.grand_total)})`
+        });
+      });
+      persistQueueMeta();
+      setScanStatus(`Parsed ${list.length} bills from pasted text — added to Batch Queue.`);
+      openQueueItem(firstQueuedId);
+    }
   } catch (e) { closeBillOverlay(); alert('AI text parse failed: ' + e.message); }
 }
 
@@ -2933,11 +2985,26 @@ function closeBillOverlay() {
 
 function loadExtractedIntoReview(res, pages) {
   currentBill = { ...res.extracted, ...res.meta, pages: pages || [], duplicate: res.duplicate };
-  const defPeople = getDefaultPeopleList(); involved = new Set(defPeople);
-  currentBill.items = (currentBill.items || []).map(it => ({
-    ...it, raw_name: it.raw_name || it.name || '', item_code: it.item_code || '',
-    discount: Number(it.discount || 0), category: it.category || 'Other', splitBetween: [...defPeople]
-  }));
+  const isRentBill = Boolean(res.extracted && res.extracted.is_rent_bill) ||
+    /\b(conservice|rent|lease)\b/i.test(String(currentBill.store || ''));
+  const basePeople = isRentBill ? getRentDefaultPeopleList() : getDefaultPeopleList();
+  const rentDiscPerson = isRentBill ? getRentDiscountDefaultPerson() : '';
+
+  involved = new Set(basePeople);
+  if (isRentBill && rentDiscPerson) involved.add(rentDiscPerson);
+
+  currentBill.items = (currentBill.items || []).map(it => {
+    const isRentDiscItem = isRentBill && (
+      Boolean(it.is_rent_discount) ||
+      (Number(it.price || 0) < 0 && /discount|credit|concession|employee/i.test(String(it.name || '')))
+    );
+    const splitArr = (isRentDiscItem && rentDiscPerson) ? [rentDiscPerson] : [...basePeople];
+    return {
+      ...it, raw_name: it.raw_name || it.name || '', item_code: it.item_code || '',
+      discount: Number(it.discount || 0), category: it.category || (isRentBill ? 'Rent' : 'Other'),
+      splitBetween: splitArr
+    };
+  });
   renderReview();
 }
 
@@ -4327,7 +4394,9 @@ function renderPeople() {
         <div class="muted" style="font-size:11px;color:#93c5fd">Privileges: ${esc(grantedSummary)}</div>
       </div>
       <div class="row" style="gap:6px">
-        <button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})">${isDef?'⭐ Default':'☆ Default'}</button>
+        <button class="sm ${isDef?'def-on':''}" onclick="togglePersonDefault(${idx})" title="Auto-selected on regular bills">${isDef?'⭐ Default':'☆ Default'}</button>
+        <button class="sm ${p.Rent_Default?'def-on':''}" onclick="togglePersonRentDefault(${idx})" title="Auto-selected on Rent statements">${p.Rent_Default?'🏠 Rent':'🏠 Rent'}</button>
+        <button class="sm ${p.Rent_Discount_Default?'active-21':''}" onclick="togglePersonRentDiscountDefault(${idx})" title="Default recipient of Rent discounts (only applies to Rent bills)">${p.Rent_Discount_Default?'🏷️ Rent Disc ✓':'🏷️ Rent Disc'}</button>
         ${canEdit ? `<button class="sm" onclick="openEditPersonModal(${idx})">✏️ Edit</button>` : ''}
         ${state.isAdmin ? `<button class="err sm" onclick="removePerson('${esc(p.Person_ID)}')">🗑️ Del</button>` : ''}
       </div>
